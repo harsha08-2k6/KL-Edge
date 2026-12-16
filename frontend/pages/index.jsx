@@ -220,7 +220,7 @@ export default function Home() {
       // Dispatch all modules concurrently using Promise.allSettled for individual non-blocking loading
       const attendancePromise = syncAttendanceOnly(baseParams)
         .then((res) => {
-          if (res?.attendance?.length > 0) {
+          if (Array.isArray(res?.attendance) && (res.attendance.length > 0 || res?.status === "ok")) {
             writeLocal(STORAGE_KEYS.attendance, res.attendance);
             loadLocalData();
           }

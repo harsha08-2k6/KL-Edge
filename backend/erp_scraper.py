@@ -143,6 +143,8 @@ def get_cached_term_ids(academic_year: str = "", semester_id: str = "") -> Optio
                     return data
             except Exception:
                 pass
+        # Do NOT fall back to "latest" (Odd Sem) when an explicit year+semester was requested
+        return None
     if "latest" in _term_id_cache:
         return _term_id_cache["latest"]
     if redis_client:
@@ -1729,12 +1731,12 @@ async def sync_attendance(payload: Dict[str, str], session: Optional[httpx.Async
     acad_year = str(payload.get("academicYear") or "").strip()
     sem_id = str(payload.get("semesterId") or "").strip()
 
-    # Fast Path: If resolved option IDs are cached or provided as digits, POST directly to courselist
+    # Fast Path: Only use cached IDs if they match the exact requested academicYear + semesterId
     cached_ids = get_cached_term_ids(acad_year, sem_id) if (acad_year and sem_id) else get_cached_term_ids()
     acad_val = (acad_year if acad_year.isdigit() else (cached_ids.get("acad_id") if cached_ids else None))
     sem_val = (sem_id if sem_id.isdigit() else (cached_ids.get("sem_id") if cached_ids else None))
 
-    if not (acad_val and sem_val):
+    if not (acad_val and sem_val) and not (acad_year and sem_id):
         latest = get_cached_term_ids()
         if latest:
             acad_val = acad_val or latest.get("acad_id")
@@ -1783,17 +1785,44 @@ async def sync_attendance(payload: Dict[str, str], session: Optional[httpx.Async
     resolved_acad = attendance_data.get("DynamicModel[academicyear]") or attendance_data.get(str(attendance_form.get("academicSelect", "")))
     resolved_sem = attendance_data.get("DynamicModel[semesterid]") or attendance_data.get(str(attendance_form.get("semesterSelect", "")))
 
-    # If semester dropdown is dynamic, resolve via AJAX
-    if not resolved_sem and resolved_acad:
+    # If semester dropdown is dynamic (or fell back to raw text like "Even Sem"), resolve via AJAX
+    if (not resolved_sem or not str(resolved_sem).strip().isdigit()) and resolved_acad:
         try:
             soup = BeautifulSoup(attendance_html, "html.parser")
             form_tag = soup.find("form")
             dep_options = await resolve_dependent_options(
                 session, soup, form_tag, attendance_form.get("academicSelect", ""), resolved_acad, attendance_url
             )
+            sem_val = None
             if dep_options:
                 target_key = sem_id.lower() if sem_id else ""
-                sem_val = dep_options.get(target_key) or list(dep_options.values())[0]
+                if target_key in dep_options:
+                    sem_val = dep_options[target_key]
+                else:
+                    for opt_text, opt_val in dep_options.items():
+                        if "even" in target_key and ("even" in opt_text or opt_val == "2" or "sem 2" in opt_text):
+                            sem_val = opt_val
+                            break
+                        if "odd" in target_key and ("odd" in opt_text or opt_val == "1" or "sem 1" in opt_text):
+                            sem_val = opt_val
+                            break
+                        if "summer" in target_key and ("summer" in opt_text or opt_val == "3"):
+                            sem_val = opt_val
+                            break
+                        if "term" in target_key and ("term" in opt_text or opt_val == "4"):
+                            sem_val = opt_val
+                            break
+                if not sem_val:
+                    sem_val = list(dep_options.values())[0]
+            elif sem_id:
+                target_key = sem_id.lower()
+                if "even" in target_key:
+                    sem_val = "2"
+                elif "odd" in target_key:
+                    sem_val = "1"
+                elif "summer" in target_key:
+                    sem_val = "3"
+            if sem_val:
                 attendance_data[attendance_form.get("semesterSelect", "DynamicModel[semesterid]")] = sem_val
                 resolved_sem = sem_val
         except Exception as exc:

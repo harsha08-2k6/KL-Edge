@@ -26,19 +26,19 @@ const links = [
     href: SOCIAL_LINKS.github,
     label: "GitHub",
     icon: GitHubLogo,
-    className: "hover:text-ink"
+    className: "text-white hover:bg-white/[0.16] hover:text-[#e9dcc9]"
   },
   {
     href: SOCIAL_LINKS.linkedin,
     label: "LinkedIn",
     icon: LinkedInLogo,
-    className: "hover:text-[#0a66c2]"
+    className: "text-sky-300 hover:bg-sky-500/20 hover:text-sky-200"
   }
 ];
 
 export function SocialLinks({ showLinkedIn = true }) {
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex items-center gap-2">
       {links.map((item) => {
         if (item.label === "LinkedIn" && !showLinkedIn) return null;
         const Icon = item.icon;
@@ -49,7 +49,7 @@ export function SocialLinks({ showLinkedIn = true }) {
             href={item.href}
             target="_blank"
             rel="noreferrer"
-            className={`tap inline-flex h-9 w-9 items-center justify-center rounded-lg border border-ink/10 bg-white text-ink/70 shadow-soft transition-colors ${item.className}`}
+            className={`tap inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-white/[0.16] bg-white/[0.08] backdrop-blur-xl shadow-glass-sm transition-all ${item.className}`}
             title={item.label}
             aria-label={item.label}
           >
