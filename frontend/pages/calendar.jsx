@@ -459,7 +459,7 @@ export default function CalendarPage() {
             className={`tap inline-flex h-9 items-center gap-2 rounded-lg border px-2.5 md:px-3 text-xs font-bold transition-all shadow-xs ${
               reminderPrefs?.academicNotificationsEnabled !== false
                 ? "border-mint/30 bg-mint/10 text-mint hover:bg-mint/20"
-                : "border-ink/15 bg-white text-ink/60 hover:bg-surface"
+                : "border-white/[0.16] bg-white/[0.08] backdrop-blur-[20px] text-slate-300 hover:bg-surface"
             }`}
             title={
               reminderPrefs?.academicNotificationsEnabled !== false
@@ -470,7 +470,7 @@ export default function CalendarPage() {
             {reminderPrefs?.academicNotificationsEnabled !== false ? (
               <Bell size={14} className="text-mint shrink-0" />
             ) : (
-              <BellOff size={14} className="text-ink/40 shrink-0" />
+              <BellOff size={14} className="text-slate-400 shrink-0" />
             )}
             <span className="hidden sm:inline">Reminders:</span>
             {/* Interactive Switch Indicator */}
@@ -480,14 +480,14 @@ export default function CalendarPage() {
               }`}
             >
               <span
-                className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform shadow-xs ${
+                className={`inline-block h-3 w-3 transform rounded-full bg-white/[0.08] backdrop-blur-[20px] transition-transform shadow-xs ${
                   reminderPrefs?.academicNotificationsEnabled !== false ? "translate-x-3.5" : "translate-x-0.5"
                 }`}
               />
             </div>
             <span
               className={`text-[10px] font-black uppercase ${
-                reminderPrefs?.academicNotificationsEnabled !== false ? "text-mint" : "text-ink/60"
+                reminderPrefs?.academicNotificationsEnabled !== false ? "text-mint" : "text-slate-300"
               }`}
             >
               {reminderPrefs?.academicNotificationsEnabled !== false ? "ON" : "OFF"}
@@ -498,7 +498,7 @@ export default function CalendarPage() {
           <button
             type="button"
             onClick={() => downloadICalendar(selectedProgramKey)}
-            className="tap inline-flex h-9 items-center gap-1.5 rounded-lg border border-ink/10 bg-white px-2.5 md:px-3 text-xs font-bold text-ink/75 shadow-soft transition-all hover:bg-surface hover:text-ink"
+            className="tap inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/[0.15] bg-white/[0.08] backdrop-blur-[20px] px-2.5 md:px-3 text-xs font-bold text-ink/75 shadow-soft transition-all hover:bg-surface hover:text-ink"
             title="Download iCal file to import into Google/Apple Calendar"
           >
             <Download size={14} className="text-mint" />
@@ -512,7 +512,7 @@ export default function CalendarPage() {
             disabled={reminderPrefs?.academicNotificationsEnabled === false}
             className={`tap inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 md:px-3 text-xs font-bold transition-all ${
               reminderPrefs?.academicNotificationsEnabled === false
-                ? "border-ink/10 bg-surface text-ink/40 cursor-not-allowed"
+                ? "border-white/[0.15] bg-surface text-slate-400 cursor-not-allowed"
                 : "border-mint/30 bg-mint/10 text-mint hover:bg-mint/20"
             }`}
             title={
@@ -527,7 +527,7 @@ export default function CalendarPage() {
 
           <Link
             to="/timetable"
-            className="tap inline-flex h-9 items-center gap-1.5 rounded-lg border border-ink/10 bg-white px-2.5 md:px-3 text-xs font-bold text-ink/75 shadow-soft transition-all hover:text-ink"
+            className="tap inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/[0.15] bg-white/[0.08] backdrop-blur-[20px] px-2.5 md:px-3 text-xs font-bold text-ink/75 shadow-soft transition-all hover:text-ink"
           >
             <Clock size={14} />
             <span className="hidden sm:inline">Timetable</span>
@@ -550,14 +550,14 @@ export default function CalendarPage() {
           </div>
         )}
         {notificationSyncStatus === "reminders_off" && (
-          <div className="rounded-xl border border-ink/15 bg-surface p-3 text-xs font-bold text-ink/75 flex items-center gap-2 shadow-soft animate-in fade-in slide-in-from-top-2">
-            <BellOff size={16} className="text-ink/50" />
+          <div className="rounded-xl border border-white/[0.16] bg-surface p-3 text-xs font-bold text-ink/75 flex items-center gap-2 shadow-soft animate-in fade-in slide-in-from-top-2">
+            <BellOff size={16} className="text-slate-400" />
             <span>Academic Reminders turned OFF. Alerts are paused with zero backlog delivery.</span>
           </div>
         )}
 
         {/* 1. Compact Selectable Student Program Card */}
-        <div className="rounded-2xl border border-ink/10 bg-white p-3.5 md:p-4 shadow-soft space-y-2.5 relative">
+        <div className="rounded-2xl border border-white/[0.15] bg-white/[0.08] backdrop-blur-[20px] p-3.5 md:p-4 shadow-soft space-y-2.5 relative">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             {/* Left: Active Program Details */}
             <div className="flex items-center gap-3">
@@ -567,10 +567,10 @@ export default function CalendarPage() {
               <div>
                 <div className="flex items-center gap-2">
                   <span className="flex h-2 w-2 rounded-full bg-mint animate-pulse" />
-                  <span className="text-[10px] font-black uppercase tracking-widest text-ink/50">
+                  <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
                     Active Program
                   </span>
-                  <span className="rounded-md bg-ink/5 px-1.5 py-0.2 text-[10px] font-black text-ink/70">
+                  <span className="rounded-md bg-white/[0.06] px-1.5 py-0.2 text-[10px] font-black text-slate-300">
                     {currentProgram.batch}
                   </span>
                   <span className="hidden sm:inline text-[10px] font-bold text-mint bg-mint/10 px-2 py-0.2 rounded-md">
@@ -580,7 +580,7 @@ export default function CalendarPage() {
                 <h2 className="text-sm md:text-base font-black text-ink mt-0.5">
                   {currentProgram.name}
                 </h2>
-                <p className="text-[11px] font-bold text-ink/50 sm:hidden">
+                <p className="text-[11px] font-bold text-slate-400 sm:hidden">
                   {dashboardStats.currentTerm} • {currentProgram.system}
                 </p>
               </div>
@@ -591,7 +591,7 @@ export default function CalendarPage() {
               <button
                 type="button"
                 onClick={() => setIsProgramDropdownOpen(!isProgramDropdownOpen)}
-                className="tap w-full sm:w-auto inline-flex items-center justify-between gap-2.5 rounded-xl border border-ink/15 bg-surface/50 hover:bg-surface px-3.5 py-2 text-xs font-bold text-ink shadow-sm transition-all focus:border-mint focus:outline-none"
+                className="tap w-full sm:w-auto inline-flex items-center justify-between gap-2.5 rounded-xl border border-white/[0.16] bg-surface/50 hover:bg-surface px-3.5 py-2 text-xs font-bold text-ink shadow-sm transition-all focus:border-mint focus:outline-none"
                 aria-haspopup="true"
                 aria-expanded={isProgramDropdownOpen}
               >
@@ -605,14 +605,14 @@ export default function CalendarPage() {
                 </div>
                 <ChevronDown
                   size={14}
-                  className={`text-ink/40 transition-transform duration-200 ${isProgramDropdownOpen ? "rotate-180 text-mint" : ""}`}
+                  className={`text-slate-400 transition-transform duration-200 ${isProgramDropdownOpen ? "rotate-180 text-mint" : ""}`}
                 />
               </button>
 
               {/* Dropdown Popover */}
               {isProgramDropdownOpen && (
-                <div className="absolute right-0 top-full mt-2 w-full sm:w-80 rounded-2xl border border-ink/15 bg-white p-2 shadow-soft z-30 animate-in fade-in slide-in-from-top-2">
-                  <div className="px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-ink/40 border-b border-ink/5 mb-1">
+                <div className="absolute right-0 top-full mt-2 w-full sm:w-80 rounded-2xl border border-white/[0.16] bg-white/[0.08] backdrop-blur-[20px] p-2 shadow-soft z-30 animate-in fade-in slide-in-from-top-2">
+                  <div className="px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-slate-400 border-b border-white/[0.08] mb-1">
                     Select Academic Program
                   </div>
                   <div className="space-y-1">
@@ -635,13 +635,13 @@ export default function CalendarPage() {
                           <div>
                             <div className="flex items-center gap-1.5">
                               <span className={`text-[10px] font-black px-1.5 py-0.5 rounded ${
-                                isSelected ? "bg-mint text-white" : "bg-ink/5 text-ink/60"
+                                isSelected ? "bg-mint text-white" : "bg-white/[0.06] text-slate-300"
                               }`}>
                                 {prog.batch}
                               </span>
                               <span className="text-xs">{prog.shortName}</span>
                             </div>
-                            <span className="text-[10px] font-medium text-ink/45 block mt-0.5 pl-6">
+                            <span className="text-[10px] font-medium text-slate-400 block mt-0.5 pl-6">
                               {prog.system}
                             </span>
                           </div>
@@ -658,12 +658,12 @@ export default function CalendarPage() {
           </div>
 
           {/* Bottom subtle metadata */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ink/5 pt-2 text-[10px] md:text-[11px] text-ink/50">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] pt-2 text-[10px] md:text-[11px] text-slate-400">
             <div className="flex items-center gap-2">
               <span className="font-semibold">Curriculum System:</span>
-              <span className="font-bold text-ink/70">{currentProgram.system}</span>
+              <span className="font-bold text-slate-300">{currentProgram.system}</span>
             </div>
-            <div className="italic text-ink/40 truncate max-w-xs md:max-w-md">
+            <div className="italic text-slate-400 truncate max-w-xs md:max-w-md">
               Source: {currentProgram.sourcePdf}
             </div>
           </div>
@@ -686,7 +686,7 @@ export default function CalendarPage() {
                 Special Occasion: {todayHoliday.subEvent}
               </p>
             )}
-            <p className="mt-1.5 text-xs text-ink/70 leading-relaxed">
+            <p className="mt-1.5 text-xs text-slate-300 leading-relaxed">
               Timetable suspended today • Regular instructional classes do not convene on confirmed official holidays.
             </p>
           </div>
@@ -718,11 +718,11 @@ export default function CalendarPage() {
                   </p>
                 </>
               ) : (
-                <p className="mt-2 text-xs text-ink/40 italic">No upcoming exams listed.</p>
+                <p className="mt-2 text-xs text-slate-400 italic">No upcoming exams listed.</p>
               )}
             </div>
             <div className="mt-3 flex items-center justify-between border-t border-rose-100/80 pt-2 text-[10px]">
-              <span className="font-semibold text-ink/60">
+              <span className="font-semibold text-slate-300">
                 {dashboardStats.nextExam ? getDaysUntil(dashboardStats.nextExam.startDate)?.label : "Up to date"}
               </span>
               <span className="font-bold text-rose-700 flex items-center gap-0.5 group-hover:translate-x-1 transition-transform">
@@ -755,11 +755,11 @@ export default function CalendarPage() {
                   </p>
                 </>
               ) : (
-                <p className="mt-2 text-xs text-ink/40 italic">No upcoming holidays listed.</p>
+                <p className="mt-2 text-xs text-slate-400 italic">No upcoming holidays listed.</p>
               )}
             </div>
             <div className="mt-3 flex items-center justify-between border-t border-emerald-100/80 pt-2 text-[10px]">
-              <span className="font-semibold text-ink/60">
+              <span className="font-semibold text-slate-300">
                 Timetable Suspended
               </span>
               <span className="font-bold text-emerald-700 flex items-center gap-0.5 group-hover:translate-x-1 transition-transform">
@@ -792,11 +792,11 @@ export default function CalendarPage() {
                   </p>
                 </>
               ) : (
-                <p className="mt-2 text-xs text-ink/40 italic">No upcoming deadlines.</p>
+                <p className="mt-2 text-xs text-slate-400 italic">No upcoming deadlines.</p>
               )}
             </div>
             <div className="mt-3 flex items-center justify-between border-t border-amber-100/80 pt-2 text-[10px]">
-              <span className="font-semibold text-ink/60">
+              <span className="font-semibold text-slate-300">
                 {dashboardStats.nextDeadline ? getDaysUntil(dashboardStats.nextDeadline.startDate)?.label : "All clear"}
               </span>
               <span className="font-bold text-amber-800 flex items-center gap-0.5 group-hover:translate-x-1 transition-transform">
@@ -829,11 +829,11 @@ export default function CalendarPage() {
                   </p>
                 </>
               ) : (
-                <p className="mt-2 text-xs text-ink/40 italic">No academic event listed.</p>
+                <p className="mt-2 text-xs text-slate-400 italic">No academic event listed.</p>
               )}
             </div>
             <div className="mt-3 flex items-center justify-between border-t border-indigo-100/80 pt-2 text-[10px]">
-              <span className="font-semibold text-ink/60">
+              <span className="font-semibold text-slate-300">
                 Term: {dashboardStats.nextAcademic?.term || "General"}
               </span>
               <span className="font-bold text-indigo-800 flex items-center gap-0.5 group-hover:translate-x-1 transition-transform">
@@ -844,7 +844,7 @@ export default function CalendarPage() {
         </div>
 
         {/* 4. Controls: Category Tabs & View Switcher */}
-        <div className="rounded-2xl border border-ink/10 bg-white p-3 md:p-4 shadow-soft space-y-3">
+        <div className="rounded-2xl border border-white/[0.15] bg-white/[0.08] backdrop-blur-[20px] p-3 md:p-4 shadow-soft space-y-3">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
             {/* Scrollable Category Tabs */}
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
@@ -855,9 +855,9 @@ export default function CalendarPage() {
                 const isActive = activeTab === tab.id;
                 const count = categoryCounts[tab.countKey];
 
-                let badgeColorClass = "bg-ink/5 text-ink/60";
+                let badgeColorClass = "bg-white/[0.06] text-slate-300";
                 if (isActive) {
-                  badgeColorClass = "bg-white/20 text-white";
+                  badgeColorClass = "bg-white/[0.08] backdrop-blur-[20px]/20 text-white";
                 } else if (tab.id === EVENT_CATEGORIES.EXAM) {
                   badgeColorClass = "bg-rose-50 text-rose-700 border border-rose-200/60";
                 } else if (tab.id === EVENT_CATEGORIES.HOLIDAY) {
@@ -877,14 +877,14 @@ export default function CalendarPage() {
                     onClick={() => setActiveTab(tab.id)}
                     className={`tap flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition-all ${
                       isActive
-                        ? "bg-ink text-paper shadow-sm scale-[1.02]"
+                        ? "bg-[#e9dcc9] text-[#0b0e14] shadow-sm scale-[1.02]"
                         : "bg-surface/50 text-ink/65 hover:bg-surface hover:text-ink"
                     }`}
                   >
-                    <Icon size={14} className={isRemindersOff && !isActive ? "text-ink/40" : ""} />
+                    <Icon size={14} className={isRemindersOff && !isActive ? "text-slate-400" : ""} />
                     <span>{tab.label}</span>
                     {isRemindersOff ? (
-                      <span className="text-[10px] font-black px-1.5 py-0.2 rounded-full bg-ink/10 text-ink/50">
+                      <span className="text-[10px] font-black px-1.5 py-0.2 rounded-full bg-white/[0.10] text-slate-400">
                         OFF
                       </span>
                     ) : count !== undefined ? (
@@ -904,8 +904,8 @@ export default function CalendarPage() {
                 onClick={() => setViewStyle("list")}
                 className={`tap flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
                   viewStyle === "list"
-                    ? "bg-white text-ink shadow-sm"
-                    : "text-ink/60 hover:text-ink"
+                    ? "bg-white/[0.08] backdrop-blur-[20px] text-ink shadow-sm"
+                    : "text-slate-300 hover:text-ink"
                 }`}
               >
                 <List size={14} />
@@ -916,8 +916,8 @@ export default function CalendarPage() {
                 onClick={() => setViewStyle("month")}
                 className={`tap flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
                   viewStyle === "month"
-                    ? "bg-white text-ink shadow-sm"
-                    : "text-ink/60 hover:text-ink"
+                    ? "bg-white/[0.08] backdrop-blur-[20px] text-ink shadow-sm"
+                    : "text-slate-300 hover:text-ink"
                 }`}
               >
                 <CalendarDays size={14} />
@@ -927,21 +927,21 @@ export default function CalendarPage() {
           </div>
 
           {/* Search Bar & Dropdown Filters */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 pt-2.5 border-t border-ink/5">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 pt-2.5 border-t border-white/[0.08]">
             <div className="relative flex-1">
-              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink/40" />
+              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
                 placeholder="Search exams, deadlines, holidays, or events..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full rounded-xl border border-ink/10 bg-surface/30 py-2 pl-9 pr-8 text-xs md:text-sm font-semibold text-ink placeholder:text-ink/35 focus:border-mint focus:outline-none focus:ring-1 focus:ring-mint"
+                className="w-full rounded-xl border border-white/[0.15] bg-surface/30 py-2 pl-9 pr-8 text-xs md:text-sm font-semibold text-ink placeholder:text-ink/35 focus:border-mint focus:outline-none focus:ring-1 focus:ring-mint"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink/40 hover:text-ink"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-ink"
                 >
                   <X size={14} />
                 </button>
@@ -953,7 +953,7 @@ export default function CalendarPage() {
               <select
                 value={selectedTermFilter}
                 onChange={(e) => setSelectedTermFilter(e.target.value)}
-                className="rounded-xl border border-ink/10 bg-surface/40 px-3 py-2 text-xs font-bold text-ink/80 focus:border-mint focus:outline-none"
+                className="rounded-xl border border-white/[0.15] bg-surface/40 px-3 py-2 text-xs font-bold text-slate-200 focus:border-mint focus:outline-none"
               >
                 <option value="ALL">All Terms</option>
                 {availableTerms.map((t) => (
@@ -967,7 +967,7 @@ export default function CalendarPage() {
               <select
                 value={selectedStatusFilter}
                 onChange={(e) => setSelectedStatusFilter(e.target.value)}
-                className="rounded-xl border border-ink/10 bg-surface/40 px-3 py-2 text-xs font-bold text-ink/80 focus:border-mint focus:outline-none"
+                className="rounded-xl border border-white/[0.15] bg-surface/40 px-3 py-2 text-xs font-bold text-slate-200 focus:border-mint focus:outline-none"
               >
                 <option value="ALL">All Status ({statusFilterCounts.all})</option>
                 <option value="upcoming">Upcoming ({statusFilterCounts.upcoming})</option>
@@ -981,7 +981,7 @@ export default function CalendarPage() {
 
         {/* Option A: Monthly Calendar Grid View */}
         {viewStyle === "month" && (
-          <div className="rounded-2xl border border-ink/10 bg-white p-4 shadow-soft space-y-4">
+          <div className="rounded-2xl border border-white/[0.15] bg-white/[0.08] backdrop-blur-[20px] p-4 shadow-soft space-y-4">
             {/* Month Header Navigation */}
             <div className="flex items-center justify-between">
               <button
@@ -994,7 +994,7 @@ export default function CalendarPage() {
                     setCalendarMonth(m => m - 1);
                   }
                 }}
-                className="tap flex h-9 w-9 items-center justify-center rounded-xl border border-ink/10 bg-surface/50 text-ink/70 hover:bg-surface"
+                className="tap flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.15] bg-surface/50 text-slate-300 hover:bg-surface"
               >
                 <ChevronLeft size={16} />
               </button>
@@ -1012,14 +1012,14 @@ export default function CalendarPage() {
                     setCalendarMonth(m => m + 1);
                   }
                 }}
-                className="tap flex h-9 w-9 items-center justify-center rounded-xl border border-ink/10 bg-surface/50 text-ink/70 hover:bg-surface"
+                className="tap flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.15] bg-surface/50 text-slate-300 hover:bg-surface"
               >
                 <ChevronRight size={16} />
               </button>
             </div>
 
             {/* Days Short Header */}
-            <div className="grid grid-cols-7 gap-1 text-center text-[10px] md:text-xs font-black uppercase text-ink/40">
+            <div className="grid grid-cols-7 gap-1 text-center text-[10px] md:text-xs font-black uppercase text-slate-400">
               {DAYS_SHORT.map((day) => (
                 <div key={day} className="py-1">
                   {day}
@@ -1056,20 +1056,20 @@ export default function CalendarPage() {
                         ? "border-mint ring-2 ring-mint/30 bg-mint/5"
                         : isPastDate
                         ? hasEvents
-                          ? "border-ink/10 bg-surface/30 opacity-70 cursor-pointer"
-                          : "border-ink/5 bg-surface/20 text-ink/40"
+                          ? "border-white/[0.15] bg-surface/30 opacity-70 cursor-pointer"
+                          : "border-white/[0.08] bg-surface/20 text-slate-400"
                         : hasEvents
-                        ? "border-ink/15 bg-surface/30 hover:bg-surface/60 cursor-pointer"
+                        ? "border-white/[0.16] bg-surface/30 hover:bg-surface/60 cursor-pointer"
                         : item.isSunday
-                        ? "border-ink/5 bg-surface/20 text-ink/45"
-                        : "border-ink/5 bg-paper hover:bg-surface/40"
+                        ? "border-white/[0.08] bg-surface/20 text-slate-400"
+                        : "border-white/[0.08] bg-paper hover:bg-surface/40"
                     } ${
                       isSelected ? "ring-2 ring-ink ring-offset-1" : ""
                     }`}
                   >
                     <div className="flex items-center justify-between w-full">
                       <span className={`text-xs md:text-sm font-bold ${
-                        item.isToday ? "text-mint font-black" : isPastDate ? "text-ink/40" : "text-ink"
+                        item.isToday ? "text-mint font-black" : isPastDate ? "text-slate-400" : "text-ink"
                       }`}>
                         {item.dayNumber}
                       </span>
@@ -1101,7 +1101,7 @@ export default function CalendarPage() {
                           );
                         })}
                         {item.events.length > 2 && (
-                          <span className="text-[9px] text-ink/50 font-bold block px-1">
+                          <span className="text-[9px] text-slate-400 font-bold block px-1">
                             +{item.events.length - 2} more
                           </span>
                         )}
@@ -1114,22 +1114,22 @@ export default function CalendarPage() {
 
             {/* Selected Date Detail Drawer in Month View */}
             {selectedMonthDateDetail && (
-              <div className="rounded-xl border border-ink/15 bg-surface/40 p-4 space-y-2.5 animate-in fade-in">
-                <div className="flex items-center justify-between border-b border-ink/5 pb-2">
+              <div className="rounded-xl border border-white/[0.16] bg-surface/40 p-4 space-y-2.5 animate-in fade-in">
+                <div className="flex items-center justify-between border-b border-white/[0.08] pb-2">
                   <h4 className="text-xs md:text-sm font-black text-ink">
                     Activities on {formatDDMMMYYYY(selectedMonthDateDetail.dateKey)}
                   </h4>
                   <button
                     type="button"
                     onClick={() => setSelectedMonthDateDetail(null)}
-                    className="text-xs font-bold text-ink/50 hover:text-ink"
+                    className="text-xs font-bold text-slate-400 hover:text-ink"
                   >
                     Close
                   </button>
                 </div>
                 <div className="space-y-2">
                   {selectedMonthDateDetail.events.map((ev) => (
-                    <div key={ev.id} className="rounded-lg bg-white p-3 border border-ink/10 flex items-start justify-between gap-2">
+                    <div key={ev.id} className="rounded-lg bg-white/[0.08] backdrop-blur-[20px] p-3 border border-white/[0.15] flex items-start justify-between gap-2">
                       <div>
                         <div className="flex items-center gap-2">
                           <h5 className="text-xs md:text-sm font-black text-ink">{ev.title}</h5>
@@ -1139,7 +1139,7 @@ export default function CalendarPage() {
                             </span>
                           )}
                         </div>
-                        <p className="text-[11px] text-ink/60 mt-0.5">{ev.displayDates} • {ev.term}</p>
+                        <p className="text-[11px] text-slate-300 mt-0.5">{ev.displayDates} • {ev.term}</p>
                         {ev.description && <p className="text-xs text-ink/75 mt-1">{ev.description}</p>}
                       </div>
                       <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
@@ -1164,14 +1164,14 @@ export default function CalendarPage() {
         {/* Option B: Smart Reminders Tab */}
         {activeTab === "REMINDERS" && (
           <div className="space-y-4">
-            <div className="rounded-2xl border border-ink/10 bg-white p-4 md:p-5 shadow-soft space-y-3.5">
+            <div className="rounded-2xl border border-white/[0.15] bg-white/[0.08] backdrop-blur-[20px] p-4 md:p-5 shadow-soft space-y-3.5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h3 className="text-base font-black text-ink flex items-center gap-2">
                     <Sliders size={18} className="text-mint" />
                     Automated Academic Reminders
                   </h3>
-                  <p className="mt-0.5 text-xs text-ink/60 leading-relaxed">
+                  <p className="mt-0.5 text-xs text-slate-300 leading-relaxed">
                     Personalized to <strong>{currentProgram.shortName}</strong>. Evaluated in <strong>Asia/Kolkata</strong> timezone.
                   </p>
                 </div>
@@ -1181,7 +1181,7 @@ export default function CalendarPage() {
                   disabled={reminderPrefs?.academicNotificationsEnabled === false}
                   className={`tap flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold shadow-soft self-start sm:self-auto transition-all ${
                     reminderPrefs?.academicNotificationsEnabled === false
-                      ? "bg-surface text-ink/40 cursor-not-allowed border border-ink/10"
+                      ? "bg-surface text-slate-400 cursor-not-allowed border border-white/[0.15]"
                       : "bg-mint text-white hover:bg-mint/90"
                   }`}
                 >
@@ -1191,16 +1191,16 @@ export default function CalendarPage() {
               </div>
 
               {/* Master Academic Notifications Toggle Switch */}
-              <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 bg-surface/50 rounded-xl border border-ink/5">
+              <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 bg-surface/50 rounded-xl border border-white/[0.08]">
                 <div className="flex items-center gap-2.5">
                   <span className={`flex h-8 w-8 items-center justify-center rounded-lg text-sm shrink-0 ${
-                    reminderPrefs?.academicNotificationsEnabled !== false ? "bg-mint text-white shadow-xs" : "bg-ink/10 text-ink/40"
+                    reminderPrefs?.academicNotificationsEnabled !== false ? "bg-mint text-white shadow-xs" : "bg-white/[0.10] text-slate-400"
                   }`}>
                     {reminderPrefs?.academicNotificationsEnabled !== false ? <Bell size={16} /> : <BellOff size={16} />}
                   </span>
                   <div>
                     <span className="text-xs font-black text-ink block">Academic Notifications</span>
-                    <span className="text-[11px] text-ink/60 block">
+                    <span className="text-[11px] text-slate-300 block">
                       {reminderPrefs?.academicNotificationsEnabled !== false
                         ? "Active — Showing events in 7-day window (Asia/Kolkata)"
                         : "Turned OFF — Reminders muted, zero backlog delivery"}
@@ -1218,13 +1218,13 @@ export default function CalendarPage() {
                     title="Toggle Academic Notifications"
                   >
                     <span
-                      className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform shadow-xs ${
+                      className={`inline-block h-4 w-4 transform rounded-full bg-white/[0.08] backdrop-blur-[20px] transition-transform shadow-xs ${
                         reminderPrefs?.academicNotificationsEnabled !== false ? "translate-x-6" : "translate-x-1"
                       }`}
                     />
                   </button>
                   <span className={`text-xs font-black uppercase tracking-wider ${
-                    reminderPrefs?.academicNotificationsEnabled !== false ? "text-mint" : "text-ink/40"
+                    reminderPrefs?.academicNotificationsEnabled !== false ? "text-mint" : "text-slate-400"
                   }`}>
                     {reminderPrefs?.academicNotificationsEnabled !== false ? "ON" : "OFF"}
                   </span>
@@ -1233,30 +1233,30 @@ export default function CalendarPage() {
 
               {/* 7-Day Window Activation Rule Highlights */}
               <div className="pt-2">
-                <span className="text-[10px] font-black uppercase tracking-wider text-ink/50 block mb-2">
+                <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-2">
                   Reminder Activation Rules (Asia/Kolkata Timezone):
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5 text-xs">
-                  <div className="p-3 rounded-xl bg-surface/50 border border-ink/5">
-                    <span className="text-[10px] font-bold uppercase text-ink/60 block">⏳ 7-Day Activation</span>
+                  <div className="p-3 rounded-xl bg-surface/50 border border-white/[0.08]">
+                    <span className="text-[10px] font-bold uppercase text-slate-300 block">⏳ 7-Day Activation</span>
                     <span className="text-xs text-ink/75 mt-1 block">
                       Starts only 7 days before event. Distant dates (&gt;7d) suppressed.
                     </span>
                   </div>
-                  <div className="p-3 rounded-xl bg-surface/50 border border-ink/5">
-                    <span className="text-[10px] font-bold uppercase text-ink/60 block">📝 Examinations</span>
+                  <div className="p-3 rounded-xl bg-surface/50 border border-white/[0.08]">
+                    <span className="text-[10px] font-bold uppercase text-slate-300 block">📝 Examinations</span>
                     <span className="text-xs text-ink/75 mt-1 block">
                       Alerts at 7d, 3d, 1d & on Start Date
                     </span>
                   </div>
-                  <div className="p-3 rounded-xl bg-surface/50 border border-ink/5">
-                    <span className="text-[10px] font-bold uppercase text-ink/60 block">💳 Exam Fees</span>
+                  <div className="p-3 rounded-xl bg-surface/50 border border-white/[0.08]">
+                    <span className="text-[10px] font-bold uppercase text-slate-300 block">💳 Exam Fees</span>
                     <span className="text-xs text-ink/75 mt-1 block">
                       7d prior to deadline. Daily alerts continue if overdue.
                     </span>
                   </div>
-                  <div className="p-3 rounded-xl bg-surface/50 border border-ink/5">
-                    <span className="text-[10px] font-bold uppercase text-ink/60 block">🛑 Stop On Complete</span>
+                  <div className="p-3 rounded-xl bg-surface/50 border border-white/[0.08]">
+                    <span className="text-[10px] font-bold uppercase text-slate-300 block">🛑 Stop On Complete</span>
                     <span className="text-xs text-ink/75 mt-1 block">
                       Marking a fee as Completed halts all reminders immediately.
                     </span>
@@ -1268,7 +1268,7 @@ export default function CalendarPage() {
             {/* Generated Upcoming Reminders or Disabled State */}
             <div className="space-y-2.5">
               <div className="flex items-center justify-between px-1">
-                <h4 className="text-xs font-black uppercase tracking-wider text-ink/50">
+                <h4 className="text-xs font-black uppercase tracking-wider text-slate-400">
                   Active Reminders Within 7-Day Window ({personalizedReminders.length})
                 </h4>
                 {completedFeeIds.length > 0 && (
@@ -1279,12 +1279,12 @@ export default function CalendarPage() {
               </div>
 
               {reminderPrefs?.academicNotificationsEnabled === false ? (
-                <div className="rounded-2xl border-2 border-dashed border-ink/20 bg-white p-8 text-center shadow-soft space-y-3">
-                  <div className="flex h-12 w-12 mx-auto items-center justify-center rounded-2xl bg-ink/5 text-ink/40">
+                <div className="rounded-2xl border-2 border-dashed border-white/[0.18] bg-white/[0.08] backdrop-blur-[20px] p-8 text-center shadow-soft space-y-3">
+                  <div className="flex h-12 w-12 mx-auto items-center justify-center rounded-2xl bg-white/[0.06] text-slate-400">
                     <BellOff size={24} />
                   </div>
                   <h4 className="text-sm md:text-base font-black text-ink">Academic Notifications are Paused</h4>
-                  <p className="text-xs text-ink/60 max-w-md mx-auto leading-relaxed">
+                  <p className="text-xs text-slate-300 max-w-md mx-auto leading-relaxed">
                     If academic notifications are OFF, reminders are not displayed. Turn notifications ON to view and receive reminders for events within their 7-day window.
                   </p>
                   <button
@@ -1297,12 +1297,12 @@ export default function CalendarPage() {
                   </button>
                 </div>
               ) : personalizedReminders.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-ink/20 bg-white p-8 text-center shadow-soft space-y-2">
+                <div className="rounded-2xl border border-dashed border-white/[0.18] bg-white/[0.08] backdrop-blur-[20px] p-8 text-center shadow-soft space-y-2">
                   <div className="flex h-10 w-10 mx-auto items-center justify-center rounded-xl bg-mint/10 text-mint">
                     <Sparkles size={20} />
                   </div>
                   <h4 className="text-sm font-black text-ink">No Events Currently Within the 7-Day Window</h4>
-                  <p className="text-xs text-ink/60 max-w-lg mx-auto leading-relaxed">
+                  <p className="text-xs text-slate-300 max-w-lg mx-auto leading-relaxed">
                     In compliance with the <strong>7-Day Activation Rule</strong>, reminders for examinations, fee deadlines, and academic events do not activate prematurely while they are more than 7 days away. Alerts will appear automatically as each event enters its 7-day window.
                   </p>
                 </div>
@@ -1310,23 +1310,23 @@ export default function CalendarPage() {
                 personalizedReminders.map((rem) => (
                   <div
                     key={rem.id}
-                    className={`rounded-2xl border bg-white p-3.5 md:p-4 shadow-soft flex flex-col sm:flex-row sm:items-start justify-between gap-3 transition-all ${
+                    className={`rounded-2xl border bg-white/[0.08] backdrop-blur-[20px] p-3.5 md:p-4 shadow-soft flex flex-col sm:flex-row sm:items-start justify-between gap-3 transition-all ${
                       rem.isOverdue
-                        ? "border-l-3 border-l-stone-700 border-ink/10"
+                        ? "border-l-3 border-l-stone-700 border-white/[0.15]"
                         : rem.isDueToday
-                        ? "border-l-3 border-l-mint border-ink/10"
-                        : "border-ink/10"
+                        ? "border-l-3 border-l-mint border-white/[0.15]"
+                        : "border-white/[0.15]"
                     }`}
                   >
                     <div className="flex items-start gap-3 flex-1">
-                      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-xl text-xs font-bold bg-surface text-ink/70">
-                        {rem.isOverdue ? <AlertTriangle size={14} className="text-ink/80" /> : <Bell size={13} />}
+                      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-xl text-xs font-bold bg-surface text-slate-300">
+                        {rem.isOverdue ? <AlertTriangle size={14} className="text-slate-200" /> : <Bell size={13} />}
                       </span>
                       <div className="space-y-1 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <h5 className="text-xs md:text-sm font-bold text-ink">{rem.title}</h5>
                           {rem.isOverdue && (
-                            <span className="rounded-full bg-surface text-ink/85 border border-ink/15 text-[9px] font-bold px-2 py-0.2 uppercase tracking-wider">
+                            <span className="rounded-full bg-surface text-ink/85 border border-white/[0.16] text-[9px] font-bold px-2 py-0.2 uppercase tracking-wider">
                               Action Required
                             </span>
                           )}
@@ -1335,12 +1335,12 @@ export default function CalendarPage() {
                               Due Today
                             </span>
                           )}
-                          <span className="rounded-full bg-surface text-ink/50 border border-ink/5 text-[9px] font-medium px-2 py-0.2 uppercase">
+                          <span className="rounded-full bg-surface text-slate-400 border border-white/[0.08] text-[9px] font-medium px-2 py-0.2 uppercase">
                             7-Day Window
                           </span>
                         </div>
                         <p className="text-xs text-ink/65 leading-relaxed">{rem.message}</p>
-                        <div className="flex flex-wrap items-center gap-3 pt-1 text-[10px] font-medium text-ink/50">
+                        <div className="flex flex-wrap items-center gap-3 pt-1 text-[10px] font-medium text-slate-400">
                           <span>
                             Trigger: {formatDDMMMYYYY(rem.triggerDate)} ({rem.daysBefore >= 0 ? `${rem.daysBefore}d before` : `${Math.abs(rem.daysBefore)}d overdue`})
                           </span>
@@ -1350,9 +1350,9 @@ export default function CalendarPage() {
 
                         {/* If this is a fee reminder, provide 1-click completion button */}
                         {rem.isFee && (
-                          <div className="mt-2.5 pt-2 border-t border-ink/10 flex items-center justify-between gap-2 flex-wrap">
-                            <span className="text-[11px] font-medium text-ink/70 flex items-center gap-1.5">
-                              <CreditCard size={13} className="text-ink/50" />
+                          <div className="mt-2.5 pt-2 border-t border-white/[0.15] flex items-center justify-between gap-2 flex-wrap">
+                            <span className="text-[11px] font-medium text-slate-300 flex items-center gap-1.5">
+                              <CreditCard size={13} className="text-slate-400" />
                               Fee Status: Pending Payment
                             </span>
                             <button
@@ -1368,7 +1368,7 @@ export default function CalendarPage() {
                         )}
                       </div>
                     </div>
-                    <span className="rounded-lg bg-surface px-2.5 py-1 text-[10px] font-bold text-ink/70 whitespace-nowrap self-start">
+                    <span className="rounded-lg bg-surface px-2.5 py-1 text-[10px] font-bold text-slate-300 whitespace-nowrap self-start">
                       {rem.term}
                     </span>
                   </div>
@@ -1382,13 +1382,13 @@ export default function CalendarPage() {
         {activeTab === "TIMELINE" && (
           <div className="space-y-6">
             {Object.entries(timelineGrouped).map(([termName, items]) => (
-              <div key={termName} className="rounded-2xl border border-ink/10 bg-white p-4 md:p-5 shadow-soft space-y-3">
-                <div className="flex items-center justify-between border-b border-ink/5 pb-2.5">
+              <div key={termName} className="rounded-2xl border border-white/[0.15] bg-white/[0.08] backdrop-blur-[20px] p-4 md:p-5 shadow-soft space-y-3">
+                <div className="flex items-center justify-between border-b border-white/[0.08] pb-2.5">
                   <h3 className="text-sm md:text-base font-black text-ink flex items-center gap-2">
                     <CalendarDays size={18} className="text-mint" />
                     {termName}
                   </h3>
-                  <span className="rounded-full bg-surface px-2.5 py-0.5 text-xs font-bold text-ink/60">
+                  <span className="rounded-full bg-surface px-2.5 py-0.5 text-xs font-bold text-slate-300">
                     {items.length} Milestones
                   </span>
                 </div>
@@ -1429,8 +1429,8 @@ export default function CalendarPage() {
                           isOngoing
                             ? "border-mint ring-2 ring-mint/30 bg-mint/5"
                             : isCompleted
-                            ? "bg-surface/30 border-ink/10 hover:bg-surface/50"
-                            : "bg-white border-ink/15 hover:border-ink/25"
+                            ? "bg-surface/30 border-white/[0.15] hover:bg-surface/50"
+                            : "bg-white/[0.08] backdrop-blur-[20px] border-white/[0.16] hover:border-ink/25"
                         }`}
                       >
                         <div>
@@ -1444,7 +1444,7 @@ export default function CalendarPage() {
                               </span>
                             )}
                             {isCompleted && (
-                              <span className="rounded-full bg-ink/10 text-ink/75 border border-ink/15 px-2 py-0.5 text-xs font-bold flex items-center gap-1">
+                              <span className="rounded-full bg-white/[0.10] text-ink/75 border border-white/[0.16] px-2 py-0.5 text-xs font-bold flex items-center gap-1">
                                 <span>✓</span> Past Milestone
                               </span>
                             )}
@@ -1478,7 +1478,7 @@ export default function CalendarPage() {
             {/* Quick Status Filter Pills for 1-Tap Access */}
             <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 pt-1">
               <div className="flex items-center gap-2 overflow-x-auto pb-1">
-                <span className="text-xs font-black uppercase tracking-wider text-ink/60 mr-1 shrink-0">
+                <span className="text-xs font-black uppercase tracking-wider text-slate-300 mr-1 shrink-0">
                   Filter Status:
                 </span>
                 <button
@@ -1486,8 +1486,8 @@ export default function CalendarPage() {
                   onClick={() => setSelectedStatusFilter("ALL")}
                   className={`tap rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all ${
                     selectedStatusFilter === "ALL"
-                      ? "bg-ink text-paper shadow-xs"
-                      : "bg-white text-ink/75 border border-ink/15 hover:bg-surface"
+                      ? "bg-[#e9dcc9] text-[#0b0e14] shadow-xs"
+                      : "bg-white/[0.08] backdrop-blur-[20px] text-ink/75 border border-white/[0.16] hover:bg-surface"
                   }`}
                 >
                   All Events ({statusFilterCounts.all})
@@ -1497,8 +1497,8 @@ export default function CalendarPage() {
                   onClick={() => setSelectedStatusFilter("upcoming")}
                   className={`tap rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all ${
                     selectedStatusFilter === "upcoming"
-                      ? "bg-ink text-paper shadow-xs"
-                      : "bg-white text-ink/75 border border-ink/15 hover:bg-surface"
+                      ? "bg-[#e9dcc9] text-[#0b0e14] shadow-xs"
+                      : "bg-white/[0.08] backdrop-blur-[20px] text-ink/75 border border-white/[0.16] hover:bg-surface"
                   }`}
                 >
                   Upcoming Events ({statusFilterCounts.upcoming})
@@ -1508,8 +1508,8 @@ export default function CalendarPage() {
                   onClick={() => setSelectedStatusFilter("completed")}
                   className={`tap rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all ${
                     selectedStatusFilter === "completed"
-                      ? "bg-ink text-paper shadow-xs"
-                      : "bg-white text-ink/75 border border-ink/15 hover:bg-surface"
+                      ? "bg-[#e9dcc9] text-[#0b0e14] shadow-xs"
+                      : "bg-white/[0.08] backdrop-blur-[20px] text-ink/75 border border-white/[0.16] hover:bg-surface"
                   }`}
                 >
                   Past Events ({statusFilterCounts.completed})
@@ -1536,7 +1536,7 @@ export default function CalendarPage() {
             </div>
 
             {filteredEvents.length === 0 ? (
-              <div className="rounded-2xl border-2 border-dashed border-ink/20 bg-white p-10 text-center shadow-soft">
+              <div className="rounded-2xl border-2 border-dashed border-white/[0.18] bg-white/[0.08] backdrop-blur-[20px] p-10 text-center shadow-soft">
                 <p className="text-base font-black text-ink">No events found matching your search or filters.</p>
                 <button
                   type="button"
@@ -1561,7 +1561,7 @@ export default function CalendarPage() {
 
                 if (isCompleted) {
                   theme = {
-                    cardBorder: "border-l-4 border-l-stone-300 border-ink/10 bg-stone-50/40 opacity-75 hover:opacity-95",
+                    cardBorder: "border-l-4 border-l-stone-300 border-white/[0.15] bg-stone-50/40 opacity-75 hover:opacity-95",
                     iconBg: "bg-stone-100 text-stone-600 border border-stone-200/60",
                     titleColor: "text-ink/65 font-semibold",
                     badge: "bg-stone-100 text-stone-600 border border-stone-200 font-medium",
@@ -1575,7 +1575,7 @@ export default function CalendarPage() {
                   };
                 } else if (isHoliday) {
                   theme = {
-                    cardBorder: "border-l-4 border-l-emerald-600 border-ink/10 bg-white hover:border-emerald-300",
+                    cardBorder: "border-l-4 border-l-emerald-600 border-white/[0.15] bg-white/[0.08] backdrop-blur-[20px] hover:border-emerald-300",
                     iconBg: "bg-emerald-50 text-emerald-700 border border-emerald-200/80",
                     titleColor: "text-ink font-bold",
                     badge: "bg-emerald-50 text-emerald-800 border border-emerald-200/80 font-semibold",
@@ -1589,7 +1589,7 @@ export default function CalendarPage() {
                   };
                 } else if (isExam) {
                   theme = {
-                    cardBorder: "border-l-4 border-l-rose-500 border-ink/10 bg-white hover:border-rose-300",
+                    cardBorder: "border-l-4 border-l-rose-500 border-white/[0.15] bg-white/[0.08] backdrop-blur-[20px] hover:border-rose-300",
                     iconBg: "bg-rose-50 text-rose-700 border border-rose-200/80",
                     titleColor: "text-ink font-bold",
                     badge: "bg-rose-50 text-rose-800 border border-rose-200/80 font-semibold",
@@ -1603,7 +1603,7 @@ export default function CalendarPage() {
                   };
                 } else if (isDeadline) {
                   theme = {
-                    cardBorder: "border-l-4 border-l-amber-500 border-ink/10 bg-white hover:border-amber-300",
+                    cardBorder: "border-l-4 border-l-amber-500 border-white/[0.15] bg-white/[0.08] backdrop-blur-[20px] hover:border-amber-300",
                     iconBg: "bg-amber-50 text-amber-800 border border-amber-200/80",
                     titleColor: "text-ink font-bold",
                     badge: "bg-amber-50 text-amber-900 border border-amber-200/80 font-semibold",
@@ -1617,7 +1617,7 @@ export default function CalendarPage() {
                   };
                 } else {
                   theme = {
-                    cardBorder: "border-l-4 border-l-indigo-500 border-ink/10 bg-white hover:border-indigo-300",
+                    cardBorder: "border-l-4 border-l-indigo-500 border-white/[0.15] bg-white/[0.08] backdrop-blur-[20px] hover:border-indigo-300",
                     iconBg: "bg-indigo-50 text-indigo-700 border border-indigo-200/80",
                     titleColor: "text-ink font-bold",
                     badge: "bg-indigo-50 text-indigo-900 border border-indigo-200/80 font-semibold",
@@ -1663,7 +1663,7 @@ export default function CalendarPage() {
                             </span>
                           )}
                           {isCompleted && (
-                            <span className="rounded-full bg-ink/10 text-ink/75 border border-ink/15 px-2.5 py-0.5 text-xs font-bold flex items-center gap-1">
+                            <span className="rounded-full bg-white/[0.10] text-ink/75 border border-white/[0.16] px-2.5 py-0.5 text-xs font-bold flex items-center gap-1">
                               <span>✓</span> Completed
                             </span>
                           )}
@@ -1676,7 +1676,7 @@ export default function CalendarPage() {
 
                         {/* Prominent, readable date display */}
                         <div className={`inline-flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-xl text-xs md:text-sm ${theme.dateChip}`}>
-                          <CalendarIcon size={16} className={`shrink-0 ${isCompleted ? "text-ink/50" : "text-ink"}`} />
+                          <CalendarIcon size={16} className={`shrink-0 ${isCompleted ? "text-slate-400" : "text-ink"}`} />
                           <span>{item.displayDates}</span>
                           {item.dayDescription && (
                             <span className="font-bold opacity-80">({item.dayDescription})</span>
@@ -1738,8 +1738,8 @@ export default function CalendarPage() {
 
                     {/* Sub-events for multi-day vacations like Pongal / Dussehra */}
                     {item.subEvents && (
-                      <div className={`mt-3.5 pt-3 border-t ${isCompleted ? "border-ink/5" : "border-ink/10"} space-y-2`}>
-                        <span className={`text-xs uppercase tracking-wider block ${isCompleted ? "text-ink/40 font-medium" : "text-ink/60 font-semibold"}`}>
+                      <div className={`mt-3.5 pt-3 border-t ${isCompleted ? "border-white/[0.08]" : "border-white/[0.15]"} space-y-2`}>
+                        <span className={`text-xs uppercase tracking-wider block ${isCompleted ? "text-slate-400 font-medium" : "text-slate-300 font-semibold"}`}>
                           Special Festival Occasions:
                         </span>
                         <div className="flex flex-wrap gap-2">
@@ -1750,8 +1750,8 @@ export default function CalendarPage() {
                             >
                               <span>✨</span>
                               <span>{sub.name}:</span>
-                              <span className={`font-bold ${isCompleted ? "text-ink/50" : "text-ink"}`}>{formatDDMMMYYYY(sub.date)}</span>
-                              <span className="text-ink/50 font-normal">({sub.day})</span>
+                              <span className={`font-bold ${isCompleted ? "text-slate-400" : "text-ink"}`}>{formatDDMMMYYYY(sub.date)}</span>
+                              <span className="text-slate-400 font-normal">({sub.day})</span>
                             </div>
                           ))}
                         </div>
@@ -1804,8 +1804,8 @@ export default function CalendarPage() {
         )}
 
         {/* 6. Optional Holidays Policy Notice Footer */}
-        <div className="rounded-2xl border border-ink/10 bg-surface/40 p-4 text-xs text-ink/70 flex items-start gap-2.5 shadow-soft">
-          <Info size={16} className="text-ink/50 shrink-0 mt-0.5" />
+        <div className="rounded-2xl border border-white/[0.15] bg-surface/40 p-4 text-xs text-slate-300 flex items-start gap-2.5 shadow-soft">
+          <Info size={16} className="text-slate-400 shrink-0 mt-0.5" />
           <div className="leading-relaxed">
             <span className="font-bold text-ink">University Holiday Exclusions: </span>
             <span>Optional holidays (Good Friday and Eid al-Adha / Bakrid) are strictly excluded from official holiday lists and counts in compliance with KL University guidelines. Regular academic classes convene normally on optional holiday dates.</span>

@@ -13,20 +13,33 @@ export default {
   theme: {
     extend: {
       colors: {
-        ink: "#12151f",
-        paper: "#f7f4ee",
-        surface: "#ede8dd",
-        mint: "#2f9d83",
+        ink: "#f8fafc",
+        paper: "#0b0e14",
+        surface: "rgba(255, 255, 255, 0.08)",
+        cream: {
+          DEFAULT: "#e9dcc9",
+          soft: "#f3eadb",
+          muted: "#c7b8a3",
+        },
+        mist: "#94a3b8",
+        navy: "#162033",
+        mint: "#34d399",
         lime: "#b9d957",
-        coral: "#ef6f61",
+        coral: "#fb7185",
         amber: {
           ...colors.amber,
-          DEFAULT: "#e3a72f",
+          DEFAULT: "#fbbf24",
         },
-        violet: "#7867d8",
+        violet: "#a78bfa",
+      },
+      borderRadius: {
+        glass: "24px",
+        "glass-lg": "28px",
       },
       boxShadow: {
-        soft: "0 14px 36px rgba(18,21,31,0.10)",
+        soft: "0 16px 40px rgba(0, 0, 0, 0.42)",
+        glass: "0 20px 50px rgba(0, 0, 0, 0.50), inset 0 1px 0 rgba(255, 255, 255, 0.12)",
+        "glass-sm": "0 8px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.10)",
       },
     },
   },

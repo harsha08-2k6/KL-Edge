@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { Settings, RefreshCw, Calendar, MapPin, Armchair, Clock } from "lucide-react";
 import { Layout } from "../components/Layout.jsx";
+import { GlassPanel, GlassCard, GlassButton } from "../components/glass/index.js";
 import { readLocal, STORAGE_KEYS, writeLocal, mergeSeatingPlans } from "../utils/storage.js";
 import { fetchSeatingPlan, fetchTimetable, syncSeatingPlanOnly } from "../utils/api.js";
 import {
@@ -290,125 +291,108 @@ export default function SeatingPlan() {
   return (
     <Layout
       title={pageHeading}
+      subtitle="EXAMINATION SEATING"
       action={
         <div className="flex items-center gap-2">
-          <button
+          <GlassButton
             onClick={handleRefreshSeating}
             disabled={isRefreshing}
-            className="tap inline-flex h-9 items-center gap-1.5 rounded-lg border border-ink/10 bg-white px-3 text-xs font-bold text-ink/70 shadow-soft transition-colors hover:text-ink disabled:opacity-50"
+            variant="primary"
+            className="h-10"
             title="Sync latest seating arrangements from ERP"
           >
-            <RefreshCw size={14} className={isRefreshing ? "animate-spin text-mint" : ""} />
+            <RefreshCw size={14} className={isRefreshing ? "animate-spin" : ""} />
             <span className="hidden sm:inline">{isRefreshing ? "Syncing..." : "Sync Seating"}</span>
-          </button>
-          <Link
-            to="/settings"
-            className="tap inline-flex h-9 items-center gap-1.5 rounded-lg border border-ink/10 bg-white px-3 text-xs font-bold text-ink/70 shadow-soft transition-colors hover:text-ink"
-            title="Configure Academic Year & Semester in Login Settings"
-          >
-            <Settings size={14} />
-            <span className="hidden sm:inline">Settings</span>
-          </Link>
+          </GlassButton>
         </div>
       }
     >
-      <div className="space-y-4">
-        {/* Refresh feedback toast */}
+      <div className="space-y-5">
         {refreshMessage && (
-          <div className="rounded-xl border border-ink/10 bg-surface p-3 text-xs font-bold text-ink transition-all">
+          <div className="rounded-2xl border border-white/[0.15] bg-white/[0.08] px-4 py-3 text-xs font-bold text-[#e9dcc9] backdrop-blur-xl">
             {refreshMessage}
           </div>
         )}
 
-        {/* Active Session Card referencing Login Settings as Single Source of Truth */}
-        <section className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-ink/10 bg-white p-3.5 shadow-soft">
+        {/* Active Session Card */}
+        <GlassPanel className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 md:p-5">
           <div>
-            <p className="text-[10px] font-black uppercase tracking-widest text-ink/40">
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">
               Active Session from Login Settings
             </p>
-            <div className="mt-1 flex flex-wrap items-center gap-2">
-              <span className="rounded-md bg-ink px-2.5 py-0.5 text-xs font-black text-paper">
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-[#e9dcc9] px-3 py-1 text-xs font-black text-[#0b0e14]">
                 {syncOptions.academicYear || "Academic Year Not Set"}
               </span>
-              <span className="rounded-md bg-surface px-2.5 py-0.5 text-xs font-black text-ink">
+              <span className="rounded-full border border-white/[0.14] bg-white/[0.08] px-3 py-1 text-xs font-bold text-white">
                 {syncOptions.semesterId || "Semester Not Set"}
               </span>
               {matchingEntries.length > 0 && (
-                <span className="rounded-full bg-surface px-2 py-0.5 text-[10px] font-bold text-ink/50">
+                <span className="rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-[11px] font-bold text-slate-300">
                   {matchingEntries.length} exam{matchingEntries.length === 1 ? "" : "s"}
                 </span>
               )}
             </div>
           </div>
           <div className="flex items-center gap-2 self-start sm:self-auto">
-            <button
-              onClick={handleRefreshSeating}
-              disabled={isRefreshing}
-              className="tap inline-flex items-center gap-1.5 rounded-lg border border-ink/10 bg-surface px-3 py-1.5 text-xs font-bold text-ink/70 hover:text-ink hover:bg-surface/80 transition-colors disabled:opacity-50"
-            >
-              <RefreshCw size={13} className={isRefreshing ? "animate-spin text-ink/40" : "text-ink/40"} />
+            <GlassButton onClick={handleRefreshSeating} disabled={isRefreshing} variant="glass">
+              <RefreshCw size={13} className={isRefreshing ? "animate-spin" : ""} />
               <span>{isRefreshing ? "Syncing..." : "Sync Seating"}</span>
-            </button>
+            </GlassButton>
             <Link
               to="/settings"
-              className="tap inline-flex items-center gap-1 rounded-lg border border-ink/10 bg-surface px-3 py-1.5 text-xs font-bold text-ink/70 hover:text-ink hover:bg-surface/80 transition-colors"
+              className="tap inline-flex items-center gap-1.5 rounded-2xl border border-white/[0.14] bg-white/[0.06] px-3.5 py-2 text-xs font-bold text-slate-200 hover:bg-white/[0.12] hover:text-white transition-colors"
             >
-              <Settings size={13} className="text-ink/40" />
+              <Settings size={13} />
               <span>Settings</span>
             </Link>
           </div>
-        </section>
+        </GlassPanel>
 
         {/* Content Section or Empty State */}
         {matchingEntries.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-ink/25 bg-white p-8 text-center shadow-soft space-y-3">
-            <Armchair className="mx-auto text-ink/30" size={36} />
-            <p className="font-black text-ink/70 text-base">
+          <GlassCard className="p-10 text-center space-y-3">
+            <Armchair className="mx-auto text-slate-500" size={36} />
+            <p className="font-black text-white text-base">
               No seating plan available for the selected academic year and semester.
             </p>
-            <p className="text-xs text-ink/45 max-w-md mx-auto">
-              Currently filtering for <b>{syncOptions.academicYear || "unspecified year"}</b> •{" "}
-              <b>{syncOptions.semesterId || "unspecified semester"}</b>. You can synchronize your latest ERP seating
-              arrangements or modify your session in Settings.
+            <p className="text-xs text-slate-400 max-w-md mx-auto">
+              Currently filtering for <b className="text-slate-200">{syncOptions.academicYear || "unspecified year"}</b> •{" "}
+              <b className="text-slate-200">{syncOptions.semesterId || "unspecified semester"}</b>.
             </p>
-            <div className="flex flex-wrap justify-center gap-2 pt-2">
-              <button
-                onClick={handleRefreshSeating}
-                disabled={isRefreshing}
-                className="tap inline-flex items-center gap-1.5 rounded-lg bg-mint px-4 py-2 text-xs font-black text-ink shadow-soft hover:bg-mint/90 transition-colors disabled:opacity-50"
-              >
+            <div className="flex flex-wrap justify-center gap-2.5 pt-2">
+              <GlassButton onClick={handleRefreshSeating} disabled={isRefreshing} variant="primary">
                 <RefreshCw size={14} className={isRefreshing ? "animate-spin" : ""} />
                 <span>{isRefreshing ? "Syncing ERP..." : "Sync from ERP"}</span>
-              </button>
+              </GlassButton>
               <Link
                 to="/settings"
-                className="tap inline-flex items-center gap-1.5 rounded-lg border border-ink/10 bg-surface px-4 py-2 text-xs font-bold text-ink shadow-soft hover:bg-surface/80 transition-colors"
+                className="tap inline-flex items-center gap-1.5 rounded-2xl border border-white/[0.14] bg-white/[0.08] px-4 py-2 text-xs font-bold text-white hover:bg-white/[0.14] transition-colors"
               >
                 <Settings size={14} />
                 <span>Open Login Settings</span>
               </Link>
             </div>
-          </div>
+          </GlassCard>
         ) : (
-          <section className="space-y-4">
+          <section className="space-y-6">
             {groups.map((group) => (
-              <div key={group.id} className="space-y-2.5">
-                <div className="flex items-center justify-between border-b border-ink/5 pb-1.5">
-                  <div className="flex items-center gap-2">
-                    <span className="h-2 w-2 rounded-full bg-mint" />
-                    <h2 className="text-sm font-black text-ink tracking-tight">{group.label}</h2>
+              <div key={group.id} className="space-y-3">
+                <div className="flex items-center justify-between border-b border-white/[0.10] pb-2">
+                  <div className="flex items-center gap-2.5">
+                    <span className="h-2 w-2 rounded-full bg-[#e9dcc9]" />
+                    <h2 className="text-sm font-black text-white tracking-wide uppercase">{group.label}</h2>
                   </div>
-                  <span className="rounded-full bg-surface px-2.5 py-0.5 text-[10px] font-black text-ink/60">
+                  <span className="rounded-full border border-white/10 bg-white/[0.07] px-3 py-0.5 text-[10px] font-bold text-[#e9dcc9]">
                     {group.items.length} exam{group.items.length === 1 ? "" : "s"}
                   </span>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
                   {group.items.map((entry, index) => {
                     const code = (entry.courseCode || entry.code || entry.subjectCode || "").trim().toUpperCase();
                     const mappedSubject = code ? courseMap[code] : null;
                     let title = mappedSubject || entry.subject || entry.course || entry.title || code || "Seating";
 
-                    // Clean duplicate course code prefix from title if present (e.g. "24CS03EF - Enterprise Programming")
                     if (code && title.toUpperCase().startsWith(code)) {
                       const stripped = title.slice(code.length).replace(/^[\s\-:–—]+/, "").trim();
                       if (stripped) {
@@ -420,44 +404,43 @@ export default function SeatingPlan() {
                     const examTypeLabel = entry.examType || "EXAM";
 
                     return (
-                      <article
+                      <GlassCard
                         key={`${group.id}-${code || title}-${index}`}
-                        className="rounded-xl border border-ink/10 bg-white p-3.5 shadow-soft transition-all hover:border-ink/20"
+                        hover
+                        className="p-4 md:p-5 flex flex-col justify-between"
                       >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              {code && !isTitleSameAsCode && (
-                                <span className="text-[10px] font-bold uppercase tracking-wider text-ink/40">
-                                  {code}
-                                </span>
-                              )}
-                              {examTypeLabel && (
-                                <span className="rounded bg-surface px-1.5 py-0.5 text-[9px] font-bold uppercase text-ink/60">
-                                  {examTypeLabel}
-                                </span>
-                              )}
-                            </div>
-                            <p className="mt-1 font-black text-sm text-ink leading-tight">{title}</p>
+                        <div>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {code && !isTitleSameAsCode && (
+                              <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
+                                {code}
+                              </span>
+                            )}
+                            {examTypeLabel && (
+                              <span className="rounded-full border border-white/10 bg-white/[0.07] px-2 py-0.5 text-[9px] font-bold uppercase text-[#e9dcc9]">
+                                {examTypeLabel}
+                              </span>
+                            )}
                           </div>
+                          <p className="mt-1.5 font-black text-sm md:text-base text-white leading-snug">{title}</p>
                         </div>
 
                         {/* Room and Seat Highlights */}
-                        <div className="mt-2.5 flex flex-wrap items-center gap-2 pt-2 border-t border-ink/5 text-xs font-bold text-ink/80">
+                        <div className="mt-3.5 flex flex-wrap items-center gap-2 pt-3 border-t border-white/[0.08] text-xs font-bold">
                           {entry.room && (
-                            <span className="inline-flex items-center gap-1 rounded bg-surface px-2 py-0.5 font-bold text-ink">
-                              <MapPin size={12} className="text-ink/40" />
+                            <span className="inline-flex items-center gap-1.5 rounded-xl border border-[#e9dcc9]/25 bg-[#e9dcc9]/10 px-2.5 py-1 text-[#e9dcc9]">
+                              <MapPin size={12} />
                               <span>Room {entry.room}</span>
                             </span>
                           )}
                           {entry.seat && (
-                            <span className="inline-flex items-center gap-1 rounded bg-surface px-2 py-0.5 font-bold text-ink">
-                              <Armchair size={12} className="text-ink/40" />
+                            <span className="inline-flex items-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.07] px-2.5 py-1 text-white">
+                              <Armchair size={12} className="text-slate-300" />
                               <span>Seat {entry.seat}</span>
                             </span>
                           )}
                           {entry.block && (
-                            <span className="inline-flex items-center gap-1 rounded bg-surface px-2 py-0.5 text-xs text-ink/60">
+                            <span className="inline-flex items-center gap-1 rounded-xl border border-white/10 bg-white/[0.05] px-2.5 py-1 text-xs text-slate-300">
                               <span>Block {entry.block}</span>
                             </span>
                           )}
@@ -465,22 +448,22 @@ export default function SeatingPlan() {
 
                         {/* Date & Time Slot */}
                         {(entry.date || entry.time || entry.examSlot) && (
-                          <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] font-semibold text-ink/55">
+                          <div className="mt-2.5 flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-400">
                             {entry.date && (
-                              <span className="inline-flex items-center gap-1">
-                                <Calendar size={11} className="text-ink/40" />
+                              <span className="inline-flex items-center gap-1.5">
+                                <Calendar size={11} className="text-slate-400" />
                                 <span>{entry.date}</span>
                               </span>
                             )}
                             {(entry.time || entry.examSlot) && (
-                              <span className="inline-flex items-center gap-1">
-                                <Clock size={11} className="text-ink/40" />
+                              <span className="inline-flex items-center gap-1.5">
+                                <Clock size={11} className="text-slate-400" />
                                 <span>{formatSlotText(entry.time || entry.examSlot)}</span>
                               </span>
                             )}
                           </div>
                         )}
-                      </article>
+                      </GlassCard>
                     );
                   })}
                 </div>

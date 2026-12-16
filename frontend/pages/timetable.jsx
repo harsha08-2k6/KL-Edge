@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, Flag, Sparkles } from "lucide-react";
+import { CalendarDays, Flag, Clock, Calendar } from "lucide-react";
 import { Layout } from "../components/Layout.jsx";
+import { GlassPanel, GlassCard } from "../components/glass/index.js";
 import { readLocal, STORAGE_KEYS } from "../utils/storage.js";
 import { 
   buildSubjectNameMap, 
@@ -76,45 +77,47 @@ export default function Timetable() {
   return (
     <Layout
       title="Timetable"
+      subtitle="WEEKLY SCHEDULE"
       action={
         <Link
           to="/calendar"
-          className="tap inline-flex h-9 items-center gap-1.5 rounded-lg border border-ink/10 bg-white px-3 text-xs font-bold text-ink/70 shadow-soft transition-colors hover:text-ink"
+          className="tap inline-flex h-10 items-center gap-1.5 rounded-2xl border border-white/[0.15] bg-white/[0.08] px-3.5 text-xs font-bold text-[#e9dcc9] backdrop-blur-xl transition-all hover:bg-white/[0.14]"
         >
-          <CalendarDays size={14} />
-          Academic Calendar
+          <CalendarDays size={15} />
+          <span className="hidden sm:inline">Academic Calendar</span>
         </Link>
       }
     >
-
       {grid.length > 0 ? (
-        <div className="rounded-xl border border-ink/10 bg-white p-3 shadow-soft">
-          <div className="flex items-center justify-between gap-3">
+        <GlassPanel className="p-4 md:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-[10px] font-black uppercase tracking-widest text-ink/40">Selected Day</p>
-              <div className="flex items-center gap-2">
-                <h2 className="text-xl font-black text-ink">{selectedDay}</h2>
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">
+                Selected Day
+              </p>
+              <div className="mt-1 flex items-center gap-2.5">
+                <h2 className="text-xl md:text-2xl font-black text-white">{selectedDay}</h2>
                 {selectedDayInfo?.dateKey && (
-                  <span className="text-xs font-bold text-ink/40">
+                  <span className="text-xs font-semibold text-slate-400">
                     ({selectedDayInfo.dateKey})
                   </span>
                 )}
                 {isSelectedDayHoliday && (
-                  <span className="rounded-full bg-amber-100 text-amber-800 px-2 py-0.5 text-[10px] font-black uppercase">
+                  <span className="rounded-full border border-amber-400/25 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase text-amber-300">
                     Holiday
                   </span>
                 )}
               </div>
             </div>
-            <span className="rounded-full bg-surface px-2.5 py-1 text-xs font-black text-ink/60">
+            <span className="rounded-full border border-white/[0.12] bg-white/[0.08] px-3 py-1 text-xs font-bold text-[#e9dcc9]">
               {isSelectedDayHoliday && !showRegularWhenHoliday
                 ? "Holiday"
                 : `${totalSlots} slot${totalSlots === 1 ? "" : "s"}`}
             </span>
           </div>
 
-          {/* Day Selector Buttons */}
-          <div className="mt-3 flex flex-wrap gap-2">
+          {/* Day Selector Pills */}
+          <div className="mt-4 flex flex-wrap gap-2">
             {dayOrder.map((day) => {
               const dayInfo = weekMap[day];
               const isDayHoliday = !!dayInfo?.holiday;
@@ -128,83 +131,79 @@ export default function Timetable() {
                     setSelectedDay(day);
                     setShowRegularWhenHoliday(false);
                   }}
-                  className={`tap relative rounded-full px-3 py-1 text-xs font-black transition-colors flex items-center gap-1 ${
+                  className={`tap relative rounded-full px-3.5 py-1.5 text-xs font-bold transition-all flex items-center gap-1.5 ${
                     isSelected
-                      ? "bg-ink text-paper"
+                      ? "bg-[#e9dcc9] text-[#0b0e14] shadow-sm"
                       : isDayHoliday
-                      ? "bg-amber-100/70 text-amber-900 hover:bg-amber-200/80"
-                      : "bg-surface text-ink/60 hover:text-ink"
+                      ? "border border-amber-400/20 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20"
+                      : "border border-white/[0.12] bg-white/[0.06] text-slate-300 hover:bg-white/[0.12] hover:text-white"
                   }`}
                 >
                   <span>{day}</span>
-                  {isDayHoliday && (
-                    <span className="text-[11px]" title={`Holiday: ${dayInfo.holiday.name}`}>
-                      🌴
-                    </span>
-                  )}
                   {dayInfo?.isToday && (
-                    <span className="inline-block h-1.5 w-1.5 rounded-full bg-mint" title="Today" />
+                    <span
+                      className={`inline-block h-1.5 w-1.5 rounded-full ${
+                        isSelected ? "bg-[#0b0e14]" : "bg-[#e9dcc9]"
+                      }`}
+                      title="Today"
+                    />
                   )}
                 </button>
               );
             })}
           </div>
 
-          {/* When Selected Day is a Holiday */}
+          {/* Holiday View */}
           {isSelectedDayHoliday ? (
-            <div className="mt-3 space-y-3">
-              <div className="rounded-xl border border-amber-500/25 bg-gradient-to-br from-amber-500/10 via-orange-500/5 to-amber-500/10 p-5 text-center shadow-soft">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-amber-500/20 text-3xl">
-                  {selectedHoliday.isSocialService ? "🤝" : (selectedHoliday.isSundayFestival ? "🪔" : "🌴")}
+            <div className="mt-5 space-y-4">
+              <div className="rounded-[24px] border border-amber-400/25 bg-amber-500/[0.08] p-6 text-center">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-400/25 bg-amber-500/15 text-2xl">
+                  {selectedHoliday.isSocialService ? "🤝" : selectedHoliday.isSundayFestival ? "🪔" : "🌴"}
                 </div>
-                <span className="mt-2.5 inline-block rounded-full bg-amber-500/20 px-3 py-0.5 text-[10px] font-black text-amber-800 uppercase tracking-wider">
+                <span className="mt-3 inline-block rounded-full border border-amber-400/25 bg-amber-500/15 px-3 py-0.5 text-[10px] font-bold text-amber-200 uppercase tracking-wider">
                   {selectedHoliday.category}
                 </span>
-                <h3 className="mt-2 text-xl font-black text-ink">
+                <h3 className="mt-2 text-xl font-black text-white">
                   Holiday due to {selectedHoliday.name}
                 </h3>
                 {selectedHoliday.subEvent && (
-                  <p className="mt-1 text-sm font-bold text-amber-700">
-                    ✨ Special Occasion: {selectedHoliday.subEvent}
+                  <p className="mt-1 text-sm font-bold text-[#e9dcc9]">
+                    {selectedHoliday.subEvent}
                   </p>
                 )}
                 {selectedHoliday.activityNotes && (
-                  <div className="mt-3 mx-auto max-w-lg rounded-lg border border-amber-500/20 bg-white/90 p-3 text-left text-xs font-semibold text-ink/80 shadow-sm">
-                    <p className="font-bold flex items-center gap-1.5 text-amber-900">
+                  <div className="mt-4 mx-auto max-w-lg rounded-2xl border border-white/10 bg-white/[0.06] p-3.5 text-left text-xs text-slate-200">
+                    <p className="font-bold flex items-center gap-1.5 text-amber-300">
                       <Flag size={13} />
                       Mandatory University Requirements:
                     </p>
-                    <p className="mt-1 leading-relaxed pl-5">
+                    <p className="mt-1 leading-relaxed pl-5 text-slate-300">
                       {selectedHoliday.activityNotes}
                     </p>
                   </div>
                 )}
-                <p className="mt-3 text-xs font-bold text-ink/50">
+                <p className="mt-3 text-xs font-semibold text-slate-400">
                   Timetable is suspended on this day. No regular classes scheduled.
                 </p>
 
-                <div className="mt-4 pt-3 border-t border-amber-500/15 flex flex-wrap items-center justify-center gap-4">
+                <div className="mt-4 pt-4 border-t border-white/10 flex flex-wrap items-center justify-center gap-4">
                   <button
                     type="button"
                     onClick={() => setShowRegularWhenHoliday(!showRegularWhenHoliday)}
-                    className="text-xs font-bold text-ink/50 hover:text-ink underline transition-colors"
+                    className="text-xs font-bold text-slate-300 hover:text-white underline transition-colors"
                   >
                     {showRegularWhenHoliday ? "Hide regular weekday timetable" : "View regular timetable for reference"}
                   </button>
-                  <Link
-                    to="/calendar"
-                    className="text-xs font-bold text-mint hover:underline"
-                  >
+                  <Link to="/calendar" className="text-xs font-bold text-[#e9dcc9] hover:underline">
                     View Academic Calendar →
                   </Link>
                 </div>
               </div>
 
-              {/* Show regular schedule only if explicitly requested for reference */}
               {showRegularWhenHoliday && (
-                <div className="rounded-lg border border-dashed border-ink/20 p-3 space-y-2 bg-paper/50">
-                  <p className="text-[11px] font-black uppercase tracking-wider text-ink/50 text-center">
-                    Reference Only: Regular {selectedDay} Schedule (Classes Suspended Today)
+                <div className="rounded-2xl border border-dashed border-white/15 bg-white/[0.04] p-4 space-y-2.5">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 text-center">
+                    Reference Only: Regular {selectedDay} Schedule (Suspended)
                   </p>
                   {selectedRows.length ? (
                     selectedRows.map((item, index) => {
@@ -212,67 +211,90 @@ export default function Timetable() {
                       const subjectName = getSubjectDisplayName(courseCode, subjectMap);
 
                       return (
-                        <article key={`ref-${selectedDay}-${item.slot}-${index}`} className="rounded-lg border border-ink/10 bg-white/80 p-2.5 opacity-70">
-                          <p className="text-[10px] font-black uppercase tracking-wider text-ink/40">{formatSlotWithTime(item.slot)}</p>
-                          <p className="mt-1 text-sm font-black text-ink">
-                            {subjectName || courseCode}{classroom ? ` - ${classroom}` : ""}
-                          </p>
-                          {subjectName && (
-                            <p className="mt-0.5 text-[10px] font-semibold text-ink/40 uppercase tracking-wide">{courseCode}</p>
+                        <div
+                          key={`ref-${selectedDay}-${item.slot}-${index}`}
+                          className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.05] px-4 py-3 opacity-80"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-[#e9dcc9]">
+                              {formatSlotWithTime(item.slot)}
+                            </p>
+                            <p className="mt-0.5 text-sm font-black text-white truncate">
+                              {subjectName || courseCode}
+                            </p>
+                            {subjectName && (
+                              <p className="text-[10px] font-semibold text-slate-400 uppercase">{courseCode}</p>
+                            )}
+                          </div>
+                          {classroom && (
+                            <span className="shrink-0 rounded-xl border border-white/10 bg-white/[0.06] px-2.5 py-1 text-xs font-bold text-white">
+                              {classroom}
+                            </span>
                           )}
-                        </article>
+                        </div>
                       );
                     })
                   ) : (
-                    <p className="text-xs text-center text-ink/40 py-2">No regular classes on this weekday.</p>
+                    <p className="text-xs text-center text-slate-400 py-2">No regular classes on this weekday.</p>
                   )}
                 </div>
               )}
             </div>
           ) : selectedRows.length ? (
-            /* Normal Timetable Rows when NOT a holiday */
-            <div className="mt-3 space-y-2">
+            <div className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-3">
               {selectedRows.map((item, index) => {
                 const { courseCode, classroom } = parseCellValue(item.value);
                 const subjectName = getSubjectDisplayName(courseCode, subjectMap);
 
                 return (
-                  <article key={`${selectedDay}-${item.slot}-${index}`} className="rounded-lg border border-ink/10 bg-paper p-2.5">
-                    <p className="text-[10px] font-black uppercase tracking-wider text-ink/40">{formatSlotWithTime(item.slot)}</p>
-                    <p className="mt-1 text-sm font-black text-ink">
-                      {subjectName || courseCode}{classroom ? ` - ${classroom}` : ""}
-                    </p>
-                    {subjectName && (
-                      <p className="mt-0.5 text-[10px] font-semibold text-ink/40 uppercase tracking-wide">{courseCode}</p>
+                  <div
+                    key={`${selectedDay}-${item.slot}-${index}`}
+                    className="flex items-center justify-between gap-3 rounded-[22px] border border-white/[0.12] bg-white/[0.06] p-4 transition-all hover:bg-white/[0.10]"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#e9dcc9]">
+                        <Clock size={12} />
+                        <span>{formatSlotWithTime(item.slot)}</span>
+                      </div>
+                      <p className="mt-1.5 text-sm md:text-base font-black text-white leading-snug">
+                        {subjectName || courseCode}
+                      </p>
+                      {subjectName && (
+                        <p className="mt-0.5 text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+                          {courseCode}
+                        </p>
+                      )}
+                    </div>
+                    {classroom && (
+                      <span className="shrink-0 rounded-xl border border-white/[0.14] bg-white/[0.08] px-3 py-1.5 text-xs font-black text-white">
+                        {classroom}
+                      </span>
                     )}
-                  </article>
+                  </div>
                 );
               })}
             </div>
           ) : (
-            <div className="mt-3 rounded-lg border border-dashed border-ink/15 bg-paper p-4 text-center">
-              <p className="font-black text-ink/60">
+            <div className="mt-5 rounded-2xl border border-dashed border-white/15 bg-white/[0.04] py-10 text-center">
+              <Calendar size={28} className="mx-auto text-slate-500 mb-2" />
+              <p className="font-bold text-slate-300">
                 {selectedDay === "Sunday"
-                  ? "It's Sunday, enjoy your holiday! 🌴"
+                  ? "It's Sunday, enjoy your holiday!"
                   : `No classes scheduled for ${selectedDay}.`}
               </p>
             </div>
           )}
-        </div>
+        </GlassPanel>
       ) : (
-        <div className="rounded-lg border border-dashed border-ink/25 bg-white p-4 text-center shadow-soft md:p-5">
-          <p className="font-black text-ink/60">
+        <GlassCard className="p-10 text-center">
+          <Calendar size={34} className="mx-auto text-slate-500 mb-3" />
+          <p className="font-black text-white text-base">
             {syncStatus?.status === "empty" ? "Timetable not available from ERP" : "No timetable synced yet"}
           </p>
-          <p className="mt-2 text-sm text-ink/40">
-            {syncStatus?.message || "Configure credentials in Settings to fetch your timetable."}
+          <p className="mt-2 text-sm text-slate-400">
+            {syncStatus?.message || "Configure credentials in Settings or click Resync on the Dashboard."}
           </p>
-          {syncStatus?.status === "empty" && (
-            <p className="mt-2 text-xs font-semibold text-ink/35">
-              Attendance can update even when ERP returns an empty timetable page.
-            </p>
-          )}
-        </div>
+        </GlassCard>
       )}
     </Layout>
   );

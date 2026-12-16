@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Play, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Layout } from "../../components/Layout.jsx";
+import { GlassPanel, GlassButton } from "../../components/glass/index.js";
 
 const GRID_SIZE = 16;
 const INITIAL_SNAKE = [
@@ -132,50 +133,45 @@ export default function Snake() {
   ];
 
   return (
-    <Layout title="Snake" backTo="/more/games">
+    <Layout title="Snake" subtitle="MINI-GAMES ARCADE" backTo="/more/games">
       <div className="space-y-4">
         {/* Header / Stats Panel */}
-        <section className="relative overflow-hidden rounded-2xl border border-ink/10 bg-ink p-5 shadow-xl">
-          {/* Decorative background glow */}
-          <div className="absolute -right-20 -top-20 h-40 w-40 rounded-full bg-mint/20 blur-3xl" />
-          <div className="absolute -bottom-20 -left-20 h-40 w-40 rounded-full bg-cyan-500/20 blur-3xl" />
-          
-          <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
+        <GlassPanel className="p-5">
+          <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <span className="flex h-2 w-2 animate-pulse rounded-full bg-mint"></span>
-                <p className="text-[10px] font-black uppercase tracking-widest text-mint/80">Neon Arcade</p>
+                <span className="flex h-2 w-2 animate-pulse rounded-full bg-[#e9dcc9]" />
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#e9dcc9]">Glass Arcade</p>
               </div>
               <h2 className="mt-1 text-2xl font-black text-white">{statusText}</h2>
             </div>
-            
+
             <div className="flex gap-3">
-              <div className="flex flex-col items-center justify-center rounded-xl border border-white/10 bg-white/5 px-4 py-2 backdrop-blur-md">
-                <p className="text-[10px] font-black uppercase tracking-wider text-white/50">Score</p>
-                <p className="text-2xl font-black text-mint drop-shadow-[0_0_8px_rgba(16,185,129,0.5)]">{score}</p>
+              <div className="flex flex-col items-center justify-center rounded-2xl border border-white/12 bg-white/[0.06] px-4 py-2">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Score</p>
+                <p className="text-2xl font-black text-[#e9dcc9]">{score}</p>
               </div>
-              <div className="flex flex-col items-center justify-center rounded-xl border border-white/10 bg-white/5 px-4 py-2 backdrop-blur-md">
-                <p className="text-[10px] font-black uppercase tracking-wider text-white/50">Speed</p>
-                <p className="text-2xl font-black text-cyan-400 drop-shadow-[0_0_8px_rgba(34,211,238,0.5)]">
+              <div className="flex flex-col items-center justify-center rounded-2xl border border-white/12 bg-white/[0.06] px-4 py-2">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Speed</p>
+                <p className="text-2xl font-black text-white">
                   {Math.max(1, Math.round((210 - speed) / 18))}
                 </p>
               </div>
             </div>
           </div>
-        </section>
+        </GlassPanel>
 
         {/* Game Board */}
-        <section className="rounded-2xl border border-ink/10 bg-white p-4 shadow-soft">
-          <div className="snake-board relative mx-auto grid aspect-square w-full max-w-[28rem] overflow-hidden rounded-xl border-2 border-ink/20 bg-ink p-1.5 shadow-inner">
-            {/* Subtle grid background pattern */}
-            <div 
+        <GlassPanel className="p-4 md:p-6">
+          <div className="snake-board relative mx-auto grid aspect-square w-full max-w-[26rem] overflow-hidden rounded-2xl border border-white/15 bg-[#070a10] p-1.5 shadow-inner">
+            <div
               className="absolute inset-0 opacity-10 pointer-events-none"
               style={{
-                backgroundImage: 'linear-gradient(to right, #ffffff 1px, transparent 1px), linear-gradient(to bottom, #ffffff 1px, transparent 1px)',
+                backgroundImage: "linear-gradient(to right, #ffffff 1px, transparent 1px), linear-gradient(to bottom, #ffffff 1px, transparent 1px)",
                 backgroundSize: `${100 / GRID_SIZE}% ${100 / GRID_SIZE}%`
               }}
             />
-            
+
             {cells.map((cell) => {
               const segmentIndex = snake.findIndex((segment) => sameCell(segment, cell));
               const isSnake = segmentIndex !== -1;
@@ -184,18 +180,17 @@ export default function Snake() {
 
               let cellStyle = "bg-transparent";
               let shadow = "";
-              
+
               if (isHead) {
-                cellStyle = "bg-mint z-10 rounded-sm";
-                shadow = "0 0 10px rgba(16, 185, 129, 0.8)";
+                cellStyle = "bg-[#e9dcc9] z-10 rounded-sm";
+                shadow = "0 0 10px rgba(233, 220, 201, 0.7)";
               } else if (isSnake) {
-                // Gradient body effect based on distance from head
-                const opacity = Math.max(0.4, 1 - (segmentIndex / snake.length));
-                cellStyle = "bg-mint rounded-sm transition-all duration-100";
-                shadow = `0 0 5px rgba(16, 185, 129, ${opacity})`;
+                const opacity = Math.max(0.35, 1 - segmentIndex / snake.length);
+                cellStyle = "bg-[#e9dcc9]/80 rounded-sm transition-all duration-100";
+                shadow = `0 0 5px rgba(233, 220, 201, ${opacity * 0.5})`;
               } else if (isFood) {
-                cellStyle = "bg-coral rounded-full animate-pulse scale-75";
-                shadow = "0 0 15px rgba(244, 63, 94, 0.9)";
+                cellStyle = "bg-rose-400 rounded-full animate-pulse scale-75";
+                shadow = "0 0 12px rgba(251, 113, 133, 0.85)";
               }
 
               return (
@@ -211,21 +206,24 @@ export default function Snake() {
                   )}
                   {isHead && (
                     <div className="relative h-full w-full">
-                      {/* Cute little eyes on the snake head based on direction */}
-                      <div className="absolute bg-ink rounded-full w-1.5 h-1.5" 
-                           style={{ 
-                             top: direction.y === 1 ? 'auto' : '20%', 
-                             bottom: direction.y === -1 ? 'auto' : '20%', 
-                             left: direction.x === 1 ? 'auto' : '20%', 
-                             right: direction.x === -1 ? 'auto' : '20%' 
-                           }} />
-                      <div className="absolute bg-ink rounded-full w-1.5 h-1.5"
-                           style={{ 
-                             top: direction.y === 1 || direction.x !== 0 ? 'auto' : '20%', 
-                             bottom: direction.y === -1 || direction.x !== 0 ? 'auto' : '20%', 
-                             left: direction.x === 1 || direction.y !== 0 ? 'auto' : '20%', 
-                             right: direction.x === -1 || direction.y !== 0 ? 'auto' : '20%' 
-                           }} />
+                      <div
+                        className="absolute bg-[#0b0e14] rounded-full w-1.5 h-1.5"
+                        style={{
+                          top: direction.y === 1 ? "auto" : "20%",
+                          bottom: direction.y === -1 ? "auto" : "20%",
+                          left: direction.x === 1 ? "auto" : "20%",
+                          right: direction.x === -1 ? "auto" : "20%"
+                        }}
+                      />
+                      <div
+                        className="absolute bg-[#0b0e14] rounded-full w-1.5 h-1.5"
+                        style={{
+                          top: direction.y === 1 || direction.x !== 0 ? "auto" : "20%",
+                          bottom: direction.y === -1 || direction.x !== 0 ? "auto" : "20%",
+                          left: direction.x === 1 || direction.y !== 0 ? "auto" : "20%",
+                          right: direction.x === -1 || direction.y !== 0 ? "auto" : "20%"
+                        }}
+                      />
                     </div>
                   )}
                 </div>
@@ -241,44 +239,39 @@ export default function Snake() {
                 <button
                   key={item.label}
                   onClick={() => changeDirection(item.direction)}
-                  className={`tap group relative flex h-14 w-14 items-center justify-center rounded-xl bg-gradient-to-b from-paper to-surface text-ink shadow-[0_4px_10px_rgba(0,0,0,0.1),_inset_0_2px_0_rgba(255,255,255,0.8)] transition-all active:translate-y-1 active:shadow-[0_0_0_rgba(0,0,0,0.1),_inset_0_2px_0_rgba(255,255,255,0.8)] ${item.className}`}
+                  className={`tap group flex h-14 w-14 items-center justify-center rounded-2xl border border-white/[0.15] bg-white/[0.08] text-white backdrop-blur-md transition-all hover:bg-white/[0.16] active:scale-95 ${item.className}`}
                   aria-label={item.label}
                 >
-                  <item.icon size={24} className="opacity-70 transition-transform group-hover:scale-110 group-active:scale-95" />
+                  <item.icon size={22} className="transition-transform group-hover:scale-110" />
                 </button>
               ))}
             </div>
 
             {/* Action Buttons */}
             <div className="grid gap-3 sm:w-48">
-              <button
+              <GlassButton
                 onClick={() => setGameState("playing")}
                 disabled={gameState === "playing"}
-                className="tap relative flex h-12 items-center justify-center gap-2 overflow-hidden rounded-xl bg-ink text-sm font-black text-paper shadow-[0_4px_15px_rgba(18,21,31,0.2)] transition-all hover:-translate-y-0.5 hover:shadow-[0_6px_20px_rgba(18,21,31,0.25)] active:translate-y-0 active:shadow-none disabled:opacity-50 disabled:hover:translate-y-0"
+                variant="primary"
+                className="h-12"
               >
-                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full hover:animate-[shimmer_1.5s_infinite]" />
-                <Play size={18} />
+                <Play size={16} />
                 Start Game
-              </button>
-              <button
-                onClick={restart}
-                className="tap flex h-12 items-center justify-center gap-2 rounded-xl border-2 border-ink/5 bg-paper text-sm font-black text-ink/75 transition-all hover:bg-surface active:scale-95"
-              >
-                <RotateCcw size={18} />
+              </GlassButton>
+              <GlassButton onClick={restart} variant="glass" className="h-12">
+                <RotateCcw size={16} />
                 Restart
-              </button>
+              </GlassButton>
             </div>
           </div>
 
           {gameState === "gameOver" && (
-            <div className="mt-6 overflow-hidden rounded-xl border border-coral/30 bg-coral/10 p-5 text-center relative">
-              <div className="absolute -left-4 top-1/2 h-16 w-16 -translate-y-1/2 rounded-full bg-coral/20 blur-xl" />
-              <div className="absolute -right-4 top-1/2 h-16 w-16 -translate-y-1/2 rounded-full bg-coral/20 blur-xl" />
-              <p className="relative z-10 text-2xl font-black tracking-wide text-coral drop-shadow-sm">GAME OVER</p>
-              <p className="relative z-10 mt-1 text-sm font-bold text-ink/70">You scored {score} points</p>
+            <div className="mt-6 rounded-2xl border border-rose-400/30 bg-rose-500/10 p-5 text-center">
+              <p className="text-2xl font-black tracking-wide text-rose-300">GAME OVER</p>
+              <p className="mt-1 text-sm font-bold text-slate-300">You scored {score} points</p>
             </div>
           )}
-        </section>
+        </GlassPanel>
       </div>
     </Layout>
   );

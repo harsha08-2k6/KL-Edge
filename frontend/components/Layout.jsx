@@ -1,37 +1,43 @@
-import { Link, useLocation, useNavigate } from "react-router-dom";
-import { BookOpenCheck, Calendar, Home, MoreHorizontal, Users, ArrowLeft } from "lucide-react";
-import { useEffect, useMemo } from "react";
-import { readLocal, STORAGE_KEYS } from "../utils/storage.js";
+import { useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { readLocal, writeLocal, STORAGE_KEYS } from "../utils/storage.js";
 import { CustomCursor } from "./CustomCursor.jsx";
+import { GlassSidebar } from "./glass/GlassSidebar.jsx";
+import { GlassNavbar } from "./glass/GlassNavbar.jsx";
+import { GlassBottomNavigation } from "./glass/GlassBottomNavigation.jsx";
 
-const navItems = [
-  { href: "/", label: "Home", icon: Home },
-  { href: "/subjects", label: "Attendance", icon: BookOpenCheck },
-  { href: "/timetable", label: "Timetable", icon: Calendar },
-  { href: "/faculty", label: "Faculty", icon: Users },
-  {
-    href: "/more",
-    label: "Menu",
-    icon: MoreHorizontal,
-    aliases: ["/calendar", "/marks", "/seating-plan", "/settings", "/cgpa", "/map", "/subject-names", "/privacy", "/documentation", "/games", "/more/games", "/games/tic-tac-toe", "/more/games/tic-tac-toe", "/games/snake", "/more/games/snake", "/games/dragon", "/more/games/dragon"]
-  }
-];
-
-const widthClasses = {
-  default: "max-w-7xl",
-  wide: "max-w-7xl",
-  full: "max-w-7xl"
-};
-
-export function Layout({ children, title, action, width = "default", backTo }) {
+export function Layout({
+  children,
+  title,
+  subtitle = "CAMPUS COMPANION",
+  action,
+  width = "default",
+  backTo,
+  showSearch = true,
+}) {
   const location = useLocation();
   const navigate = useNavigate();
-  const shellWidth = widthClasses[width] || widthClasses.default;
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() =>
+    readLocal("kl-edge.sidebarCollapsed", false)
+  );
+
+  const toggleSidebar = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      writeLocal("kl-edge.sidebarCollapsed", next);
+      return next;
+    });
+  };
 
   const hasCredentials = useMemo(() => {
     const credentials = readLocal(STORAGE_KEYS.credentials, {});
     const syncOptions = readLocal(STORAGE_KEYS.syncOptions, {});
-    return !!(credentials.erpId && credentials.password && syncOptions.academicYear && syncOptions.semesterId);
+    return !!(
+      credentials.erpId &&
+      credentials.password &&
+      syncOptions.academicYear &&
+      syncOptions.semesterId
+    );
   }, []);
 
   useEffect(() => {
@@ -47,62 +53,45 @@ export function Layout({ children, title, action, width = "default", backTo }) {
   const handleBack = () => {
     if (backTo) {
       navigate(backTo);
+    } else if (window.history.length > 1) {
+      navigate(-1);
     } else {
-      if (window.history.length > 1) {
-        navigate(-1);
-      } else {
-        navigate("/more");
-      }
+      navigate("/more");
     }
   };
 
   return (
-    <main className={`app-shell mx-auto flex w-full ${shellWidth} flex-col px-3 pt-3 sm:px-4`}>
+    <div className="relative min-h-dvh w-full overflow-x-clip text-white">
+      {/* Cinematic Dark Cloudy Atmosphere */}
+      <div className="cinematic-bg" aria-hidden="true">
+        <div className="cinematic-cloud cinematic-cloud-1" />
+        <div className="cinematic-cloud cinematic-cloud-2" />
+        <div className="cinematic-cloud cinematic-cloud-3" />
+      </div>
+
       <CustomCursor />
-      <header className="mb-3 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          {isSubPage && (
-            <button
-              onClick={handleBack}
-              aria-label="Go back"
-              className="tap flex h-9 w-9 items-center justify-center rounded-lg border border-ink/10 bg-white text-ink/70 shadow-soft transition-colors hover:text-ink active:scale-95"
-            >
-              <ArrowLeft size={16} />
-            </button>
-          )}
-          <div>
-            <p className="text-[11px] md:text-xs font-bold uppercase tracking-[0.16em] text-mint">KL Edge</p>
-            <h1 className="mt-0.5 text-xl md:text-2xl font-black tracking-normal text-ink">{title}</h1>
-          </div>
-        </div>
-        {action}
-      </header>
 
-      {children}
+      <div className="mx-auto flex w-full max-w-[1600px] gap-5 px-3 pt-3 sm:px-5 lg:px-6 lg:py-4">
+        {/* Desktop & Laptop Left Glass Sidebar */}
+        <GlassSidebar collapsed={sidebarCollapsed} onToggleCollapse={toggleSidebar} />
 
-      <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-ink/10 bg-paper/95 px-2 pb-[calc(0.35rem+env(safe-area-inset-bottom))] pt-1 backdrop-blur">
-        <div className={`mx-auto grid ${shellWidth} grid-cols-5 gap-1`}>
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = location.pathname === item.href || (item.aliases || []).includes(location.pathname);
+        {/* Main Content Column */}
+        <main className="app-shell min-w-0 flex-1 flex flex-col pb-28 lg:pb-8">
+          <GlassNavbar
+            title={title}
+            subtitle={subtitle}
+            isSubPage={isSubPage}
+            onBack={handleBack}
+            action={action}
+            showSearch={showSearch}
+          />
 
-            return (
-              <Link
-                key={item.href}
-                to={item.href}
-                className={`tap flex h-11 flex-col items-center justify-center rounded-md text-[10px] font-bold ${
-                  active ? "bg-ink text-paper" : "text-ink/62"
-                }`}
-                title={item.label}
-                aria-label={item.label === "More" ? "More options and settings" : item.label}
-              >
-                <Icon size={16} aria-hidden="true" />
-                <span className="mt-0.5">{item.label}</span>
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
-    </main>
+          <div className="flex-1 animate-in fade-in duration-200">{children}</div>
+        </main>
+      </div>
+
+      {/* Mobile & Tablet Floating Bottom Navigation */}
+      <GlassBottomNavigation />
+    </div>
   );
 }

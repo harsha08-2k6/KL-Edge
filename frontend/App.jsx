@@ -54,7 +54,14 @@ const CalendarPage = lazyWithRetry(() => import("./pages/calendar.jsx"));
 export default function App() {
   return (
     <Router>
-      <Suspense fallback={<div className="flex h-screen w-full items-center justify-center text-ink/50 font-bold">Loading...</div>}>
+      <Suspense fallback={
+        <div className="flex h-screen w-full items-center justify-center bg-[#07090e] text-slate-300 font-bold">
+          <div className="flex items-center gap-3 rounded-2xl border border-white/15 bg-white/[0.08] px-5 py-3 backdrop-blur-xl">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#e9dcc9] animate-pulse" />
+            <span className="text-sm tracking-wide">Loading KL Edge...</span>
+          </div>
+        </div>
+      }>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/subjects" element={<Subjects />} />

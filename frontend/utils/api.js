@@ -58,12 +58,12 @@ export async function syncAttendanceOnly({ erpId, password, captcha = "", academ
   }
 }
 
-export async function syncCgpaOnly({ erpId, password, captcha = "", captchaSessionId = "", forceRefresh = false }) {
+export async function syncCgpaOnly({ erpId, password, captcha = "", academicYear = "", semesterId = "", captchaSessionId = "", forceRefresh = false }) {
   try {
     const response = await fetch(`${API_BASE}/api/cgpa/sync`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ erpId, password, captcha, captchaSessionId, forceRefresh })
+      body: JSON.stringify({ erpId, password, captcha, academicYear, semesterId, captchaSessionId, forceRefresh })
     });
     if (!response.ok) return null;
     return await response.json();

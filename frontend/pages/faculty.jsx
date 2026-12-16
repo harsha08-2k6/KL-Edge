@@ -1,6 +1,7 @@
-import { Search, Download } from "lucide-react";
+import { Search, Download, MapPin } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Layout } from "../components/Layout.jsx";
+import { GlassCard, GlassPanel, GlassInput, GlassDropdown, GlassButton } from "../components/glass/index.js";
 import { fetchFaculty } from "../utils/api.js";
 
 export default function Faculty() {
@@ -64,62 +65,78 @@ export default function Faculty() {
   };
 
   return (
-    <Layout title="Faculty Search">
-      <div className="grid gap-2 grid-cols-1 sm:grid-cols-[1fr_auto_auto]">
-        <label className="relative block">
-          <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink/45" size={18} />
-          <input
+    <Layout title="Faculty Directory" subtitle="CAMPUS DIRECTORY">
+      <GlassPanel className="p-4 mb-5">
+        <div className="grid gap-3 grid-cols-1 sm:grid-cols-[1fr_auto_auto]">
+          <GlassInput
+            icon={Search}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            className="h-10 w-full rounded-lg border-ink/15 bg-white pl-9 pr-3 text-sm font-bold shadow-soft focus:border-mint focus:ring-mint"
-            placeholder="Search faculty name or cabin"
+            placeholder="Search faculty name, department, or cabin..."
           />
-        </label>
 
-        <label className="block">
-          <span className="sr-only">Branch filter</span>
-          <select
-            value={branch}
-            onChange={(event) => setBranch(event.target.value)}
-            className="h-10 w-full rounded-lg border-ink/15 bg-white px-3 text-sm font-bold shadow-soft focus:border-mint focus:ring-mint sm:min-w-[160px]"
+          <div className="sm:min-w-[180px]">
+            <span className="sr-only">Branch filter</span>
+            <GlassDropdown
+              value={branch}
+              onChange={(event) => setBranch(event.target.value)}
+            >
+              <option value="">All branches</option>
+              {branches.map((item) => (
+                <option key={item} value={item}>{item}</option>
+              ))}
+            </GlassDropdown>
+          </div>
+
+          <GlassButton
+            onClick={exportFacultyCSV}
+            disabled={!results.length}
+            variant="glass"
+            className="h-11 px-4"
+            title="Export CSV"
           >
-            <option value="">All branches</option>
-            {branches.map((item) => (
-              <option key={item} value={item}>{item}</option>
-            ))}
-          </select>
-        </label>
+            <Download size={16} />
+            Export
+          </GlassButton>
+        </div>
+      </GlassPanel>
 
-        <button
-          onClick={exportFacultyCSV}
-          disabled={!results.length}
-          title="Export CSV"
-          className="tap inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-ink/10 bg-white px-3.5 text-xs font-black text-ink/75 shadow-soft transition-colors hover:text-ink disabled:opacity-40"
-        >
-          <Download size={16} />
-          Export
-        </button>
-      </div>
-
-      <section className="mt-4 grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 md:gap-4">
+      <section className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 md:gap-4">
         {results.map((entry) => (
-          <article key={`${entry.faculty}-${entry.cabin}`} className="flex items-center justify-between gap-2.5 rounded-lg border border-ink/10 bg-white p-3 shadow-soft md:flex-col md:items-start md:p-5 hover:shadow-md transition-all">
-            <div className="flex-1 w-full">
-              <h2 className="text-sm md:text-base font-black text-ink line-clamp-2" title={entry.faculty}>{entry.faculty}</h2>
-              <div className="mt-0.5 flex flex-wrap gap-1.5 md:mt-2">
-                <span className="text-[10px] md:text-xs font-bold uppercase tracking-wider text-ink/70">{entry.department}</span>
-                {entry.empId && <span className="text-[10px] md:text-xs font-bold text-[#206e5b]">ID: {entry.empId}</span>}
+          <GlassCard
+            key={`${entry.faculty}-${entry.cabin}-${entry.empId || ""}`}
+            hover
+            className="flex items-center justify-between gap-3 p-4 md:flex-col md:items-start md:p-5"
+          >
+            <div className="flex-1 w-full min-w-0">
+              <h2 className="text-sm md:text-base font-black text-white line-clamp-2" title={entry.faculty}>
+                {entry.faculty}
+              </h2>
+              <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                {entry.department && (
+                  <span className="rounded-full border border-white/10 bg-white/[0.06] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-300">
+                    {entry.department}
+                  </span>
+                )}
+                {entry.empId && (
+                  <span className="text-[10px] font-bold text-[#e9dcc9]">
+                    ID: {entry.empId}
+                  </span>
+                )}
               </div>
             </div>
-            <div className="text-right md:text-left md:mt-auto md:w-full md:flex md:items-center md:justify-between md:pt-4">
-              <p className="rounded-md bg-violet/20 px-2.5 py-1.5 text-sm font-black text-[#51439c]">
-                {entry.cabin}
+            <div className="text-right md:text-left md:mt-auto md:w-full md:flex md:items-center md:justify-between md:pt-4 md:border-t md:border-white/[0.08]">
+              <p className="inline-flex items-center gap-1.5 rounded-xl border border-[#e9dcc9]/25 bg-[#e9dcc9]/10 px-2.5 py-1 text-xs font-black text-[#e9dcc9]">
+                <MapPin size={12} />
+                <span>{entry.cabin}</span>
               </p>
               {entry.roomNo && entry.roomNo !== entry.cabin && (
-                <p className="mt-1 text-[10px] font-black uppercase text-ink/70 md:mt-0">Room: {entry.roomNo}</p>
+                <p className="mt-1 text-[10px] font-bold uppercase text-slate-400 md:mt-0">
+                  Room: {entry.roomNo}
+                </p>
               )}
             </div>
-          </article>
+          </GlassCard>
         ))}
       </section>
     </Layout>

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { Download, FileText } from "lucide-react";
+import { Download, FileText, BarChart2 } from "lucide-react";
 import { Layout } from "../components/Layout.jsx";
+import { GlassPanel, GlassButton, GlassProgressBar } from "../components/glass/index.js";
 import { readLocal, STORAGE_KEYS, writeLocal } from "../utils/storage.js";
 import { enrichSubjects } from "../utils/attendance.js";
 import { SubjectTable } from "../components/SubjectTable.jsx";
@@ -138,49 +139,78 @@ export default function Subjects() {
     printWindow.document.close();
   };
 
-  return (
-    <Layout title="Subjects">
-      <div className="mb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-        <div className="flex items-center gap-1.5 sm:w-64 w-full">
-          {[75, 85].map((t) => (
-            <button
-              key={t}
-              onClick={() => selectTarget(t)}
-              className={`h-9 flex-1 rounded-lg px-2.5 text-xs font-black transition-colors ${
-                target === t ? "bg-ink text-paper" : "bg-white border border-ink/10 text-ink/50"
-              }`}
-            >
-              {t}% Target
-            </button>
-          ))}
-        </div>
+  const overallPct = useMemo(() => {
+    const valid = subjects.filter((s) => Number.isFinite(Number(s.final)));
+    if (!valid.length) return 0;
+    return Math.round(valid.reduce((acc, s) => acc + Number(s.final), 0) / valid.length);
+  }, [subjects]);
 
-        {subjects.length ? (
-          <div className="flex items-center gap-2 sm:w-auto w-full">
-            <button
-              onClick={exportCSV}
-              className="tap flex-1 sm:flex-none inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-ink/10 bg-white px-3 text-xs font-bold text-ink/70 shadow-soft transition-colors hover:text-ink"
-            >
-              <Download size={14} />
-              Export CSV
-            </button>
-            <button
-              onClick={exportPDF}
-              className="tap flex-1 sm:flex-none inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-ink/10 bg-white px-3 text-xs font-bold text-ink/70 shadow-soft transition-colors hover:text-ink"
-            >
-              <FileText size={14} />
-              Download PDF
-            </button>
+  return (
+    <Layout title="Attendance" subtitle="COURSE ATTENDANCE">
+      {subjects.length > 0 && (
+        <GlassPanel className="mb-5 p-5 md:p-6">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div className="flex-1">
+              <div className="flex items-center gap-2 text-[#e9dcc9]">
+                <BarChart2 size={15} />
+                <span className="text-[11px] font-bold uppercase tracking-[0.18em]">
+                  OVERALL ATTENDANCE
+                </span>
+              </div>
+              <div className="mt-2 flex items-baseline gap-3">
+                <span className="text-3xl md:text-4xl font-black text-white">{overallPct}%</span>
+                <span className="text-xs font-semibold text-slate-400">
+                  Across {subjects.length} courses • Target {target}%
+                </span>
+              </div>
+              <div className="mt-3 max-w-md">
+                <GlassProgressBar
+                  value={overallPct}
+                  tone={overallPct >= target ? "cream" : overallPct >= 65 ? "warning" : "danger"}
+                  height="h-2.5"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+              <div className="flex items-center gap-1.5 rounded-2xl border border-white/[0.12] bg-white/[0.06] p-1">
+                {[75, 85].map((t) => (
+                  <button
+                    key={t}
+                    onClick={() => selectTarget(t)}
+                    className={`h-9 flex-1 sm:flex-none rounded-xl px-3.5 text-xs font-black transition-all ${
+                      target === t
+                        ? "bg-[#e9dcc9] text-[#0b0e14] shadow-sm"
+                        : "text-slate-300 hover:text-white"
+                    }`}
+                  >
+                    {t}% Target
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <GlassButton onClick={exportCSV} variant="glass" className="flex-1 sm:flex-none h-11">
+                  <Download size={14} />
+                  CSV
+                </GlassButton>
+                <GlassButton onClick={exportPDF} variant="glass" className="flex-1 sm:flex-none h-11">
+                  <FileText size={14} />
+                  PDF
+                </GlassButton>
+              </div>
+            </div>
           </div>
-        ) : null}
-      </div>
+        </GlassPanel>
+      )}
 
       {subjects.length ? (
         <SubjectTable subjects={subjects} />
       ) : (
-        <div className="rounded-lg border border-dashed border-ink/25 bg-white p-3 text-center shadow-soft">
-          <p className="font-black">Sync attendance to see subjects.</p>
-        </div>
+        <GlassPanel className="p-10 text-center">
+          <p className="font-black text-white text-base">No attendance data yet</p>
+          <p className="mt-1 text-sm text-slate-400">Sync attendance from the Dashboard to see your subjects.</p>
+        </GlassPanel>
       )}
     </Layout>
   );

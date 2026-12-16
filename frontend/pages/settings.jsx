@@ -1,6 +1,7 @@
 import { Eye, EyeOff, RefreshCw, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Layout } from "../components/Layout.jsx";
+import { GlassPanel, GlassButton, GlassInput, GlassDropdown } from "../components/glass/index.js";
 import { SocialLinks } from "../components/SocialLinks.jsx";
 import { Footer } from "../components/Footer.jsx";
 import { Toast } from "../components/Toast.jsx";
@@ -260,223 +261,243 @@ export default function Settings() {
   }
 
   return (
-    <Layout title="Login Settings" action={<SocialLinks />} width="wide">
-      <section className="space-y-2.5 rounded-lg border border-ink/10 bg-white p-2.5 shadow-soft">
-        <p className="text-sm font-bold text-ink/60">Configure your ERP login credentials below</p>
-        <label className="block">
-          <span className="text-sm font-black text-ink/70">ERP ID</span>
-          <input
-            value={erpId}
-            onChange={(event) => {
-              setErpId(event.target.value);
-              saveCredentials({ erpId: event.target.value, password });
-            }}
-            className="mt-1 h-9 w-full rounded-lg border border-ink/15 bg-white px-3 text-sm font-bold focus:border-mint focus:ring-1 focus:ring-mint"
-            autoComplete="username"
-          />
-        </label>
-
-        <label className="block">
-          <span className="text-sm font-black text-ink/70">Password</span>
-          <div className="mt-1 flex overflow-hidden rounded-lg border border-ink/15 focus-within:border-mint focus-within:ring-1 focus-within:ring-mint">
-            <input
-              value={password}
-              onChange={(event) => {
-                setPassword(event.target.value);
-                saveCredentials({ erpId, password: event.target.value });
-              }}
-              type={showPassword ? "text" : "password"}
-              className="h-9 min-w-0 flex-1 border-0 px-3 text-sm font-bold focus:ring-0"
-              autoComplete="current-password"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword((value) => !value)}
-              className="tap inline-flex items-center justify-center px-3 text-ink/62"
-              title={showPassword ? "Hide password" : "Show password"}
-            >
-              {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-            </button>
-          </div>
-        </label>
-
-        <label className="block">
-          <span className="text-sm font-black text-ink/70">Captcha</span>
-          <div className="mt-1 flex flex-col gap-2 sm:flex-row">
-            <div className="flex h-12 min-w-40 flex-1 items-center justify-center rounded-lg border border-ink/15 bg-paper px-3">
-              {captchaImage ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={captchaImage} alt="ERP captcha" className="max-h-12 max-w-full object-contain" />
-              ) : (
-                <span className="text-sm font-bold text-ink/48">{captchaBusy ? "Loading captcha" : "Captcha unavailable"}</span>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={loadCaptcha}
-              disabled={captchaBusy || busy}
-              className="tap inline-flex h-9 items-center justify-center rounded-lg border border-ink/15 px-3 text-ink disabled:opacity-45"
-              title="Refresh captcha"
-            >
-              <RefreshCw size={18} className={captchaBusy ? "animate-spin" : ""} />
-            </button>
-          </div>
-          <input
-            value={captcha}
-            onChange={(event) => setCaptcha(event.target.value)}
-            className="mt-1 h-9 w-full rounded-lg border border-ink/15 bg-white px-3 text-sm font-bold focus:border-mint focus:ring-1 focus:ring-mint"
-            placeholder="Enter Captcha"
-            autoComplete="off"
-          />
-        </label>
-
-        <div className="grid gap-2.5 sm:grid-cols-2">
-          <label className="block">
-            <span className="text-sm font-black text-ink/70">Academic Year</span>
-            <select
-              value={academicYear}
-              onChange={(event) => {
-                setAcademicYear(event.target.value);
-                saveSyncOptions({ academicYear: event.target.value, semesterId });
-              }}
-              className="mt-1 h-9 w-full rounded-lg border border-ink/15 bg-white px-3 text-sm font-bold focus:border-mint focus:ring-1 focus:ring-mint"
-            >
-              <option value="">Select Academic Year</option>
-              {academicYears.map((year) => (
-                <option key={year} value={year}>{year}</option>
-              ))}
-            </select>
-          </label>
-
-          <label className="block">
-            <span className="text-sm font-black text-ink/70">Semester</span>
-            <select
-              value={semesterId}
-              onChange={(event) => {
-                setSemesterId(event.target.value);
-                saveSyncOptions({ academicYear, semesterId: event.target.value });
-              }}
-              className="mt-1 h-9 w-full rounded-lg border border-ink/15 bg-white px-3 text-sm font-bold focus:border-mint focus:ring-1 focus:ring-mint"
-            >
-              <option value="">Select Semester</option>
-              {semesters.map((semester) => (
-                <option key={semester} value={semester}>{semester}</option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleSync}
-          disabled={busy || !erpId || !password || !academicYear || !semesterId}
-          className="tap inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-ink px-3 text-sm font-black text-paper disabled:cursor-not-allowed disabled:opacity-45"
-        >
-          <RefreshCw size={18} className={busy ? "animate-spin" : ""} />
-          {busy ? "Syncing" : "Sync ERP"}
-        </button>
-
-        <button
-          type="button"
-          onClick={clearData}
-          className="tap inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-coral/12 px-3 text-sm font-black text-coral"
-        >
-          <Trash2 size={18} />
-          Clear Local Data
-        </button>
-
-        {message ? <p className="rounded-lg bg-paper px-3 py-2 text-sm font-bold text-ink/70">{message}</p> : null}
-      </section>
-
-      {/* LMS Settings Section */}
-      <section className="space-y-2.5 rounded-lg border border-ink/10 bg-white p-2.5 shadow-soft">
-        <div className="flex items-center justify-between">
+    <Layout title="Settings & Profile" subtitle="ERP & LMS CONFIGURATION" action={<SocialLinks />} width="wide">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* ERP Settings Panel */}
+        <GlassPanel className="lg:col-span-7 space-y-4 p-5 md:p-6">
           <div>
-            <h3 className="text-sm font-black text-ink">KL University LMS Settings</h3>
-            <p className="text-xs font-bold text-ink/60">Configure your LMS credentials to sync deadlines & assignments</p>
+            <h2 className="text-base font-black text-white">KL University ERP Credentials</h2>
+            <p className="mt-0.5 text-xs text-slate-400">
+              Configure your university ID, password, and active academic session.
+            </p>
           </div>
-          {lmsToken ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-mint/10 px-2 py-0.5 text-[11px] font-black text-mint">
-              ✓ Connected
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1 rounded-full bg-ink/5 px-2 py-0.5 text-[11px] font-bold text-ink/50">
-              Not Connected
-            </span>
-          )}
-        </div>
 
-        <label className="block">
-          <span className="text-sm font-black text-ink/70">LMS Username</span>
-          <input
-            value={lmsUsername}
-            onChange={(event) => {
-              setLmsUsername(event.target.value);
-              writeLocal(STORAGE_KEYS.lmsCredentials, { username: event.target.value, password: lmsPassword });
-            }}
-            placeholder="e.g. 2400030361"
-            className="mt-1 h-9 w-full rounded-lg border border-ink/15 bg-white px-3 text-sm font-bold focus:border-mint focus:ring-1 focus:ring-mint"
-            autoComplete="username"
-          />
-        </label>
-
-        <label className="block">
-          <span className="text-sm font-black text-ink/70">LMS Password</span>
-          <div className="mt-1 flex overflow-hidden rounded-lg border border-ink/15 focus-within:border-mint focus-within:ring-1 focus-within:ring-mint">
-            <input
-              value={lmsPassword}
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-300">ERP ID</span>
+            <GlassInput
+              value={erpId}
               onChange={(event) => {
-                setLmsPassword(event.target.value);
-                writeLocal(STORAGE_KEYS.lmsCredentials, { username: lmsUsername, password: event.target.value });
+                setErpId(event.target.value);
+                saveCredentials({ erpId: event.target.value, password });
               }}
-              type={showLmsPassword ? "text" : "password"}
-              placeholder="Enter LMS password"
-              className="h-9 min-w-0 flex-1 border-0 px-3 text-sm font-bold focus:ring-0"
-              autoComplete="current-password"
+              placeholder="e.g. 2400030361"
+              autoComplete="username"
             />
-            <button
-              type="button"
-              onClick={() => setShowLmsPassword((v) => !v)}
-              className="tap inline-flex items-center justify-center px-3 text-ink/62"
-              title={showLmsPassword ? "Hide password" : "Show password"}
-            >
-              {showLmsPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-            </button>
+          </label>
+
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-300">Password</span>
+            <div className="relative flex items-center">
+              <GlassInput
+                value={password}
+                onChange={(event) => {
+                  setPassword(event.target.value);
+                  saveCredentials({ erpId, password: event.target.value });
+                }}
+                type={showPassword ? "text" : "password"}
+                className="pr-11"
+                autoComplete="current-password"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((value) => !value)}
+                className="tap absolute right-2 inline-flex h-8 w-8 items-center justify-center rounded-xl text-slate-300 hover:bg-white/10 hover:text-white"
+                title={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+              </button>
+            </div>
+          </label>
+
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-300">Captcha</span>
+            <div className="flex flex-col gap-2 sm:flex-row mb-2">
+              <div className="flex h-12 min-w-40 flex-1 items-center justify-center rounded-2xl border border-white/[0.15] bg-white/[0.92] px-3">
+                {captchaImage ? (
+                  <img src={captchaImage} alt="ERP captcha" className="max-h-11 max-w-full object-contain" />
+                ) : (
+                  <span className="text-xs font-bold text-slate-600">{captchaBusy ? "Loading captcha..." : "Captcha unavailable"}</span>
+                )}
+              </div>
+              <GlassButton
+                type="button"
+                onClick={loadCaptcha}
+                disabled={captchaBusy || busy}
+                variant="glass"
+                className="h-12 px-4"
+                title="Refresh captcha"
+              >
+                <RefreshCw size={16} className={captchaBusy ? "animate-spin" : ""} />
+              </GlassButton>
+            </div>
+            <GlassInput
+              value={captcha}
+              onChange={(event) => setCaptcha(event.target.value)}
+              placeholder="Enter Captcha"
+              autoComplete="off"
+            />
+          </label>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-300">Academic Year</span>
+              <GlassDropdown
+                value={academicYear}
+                onChange={(event) => {
+                  setAcademicYear(event.target.value);
+                  saveSyncOptions({ academicYear: event.target.value, semesterId });
+                }}
+              >
+                <option value="">Select Academic Year</option>
+                {academicYears.map((year) => (
+                  <option key={year} value={year}>{year}</option>
+                ))}
+              </GlassDropdown>
+            </label>
+
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-300">Semester</span>
+              <GlassDropdown
+                value={semesterId}
+                onChange={(event) => {
+                  setSemesterId(event.target.value);
+                  saveSyncOptions({ academicYear, semesterId: event.target.value });
+                }}
+              >
+                <option value="">Select Semester</option>
+                {semesters.map((semester) => (
+                  <option key={semester} value={semester}>{semester}</option>
+                ))}
+              </GlassDropdown>
+            </label>
           </div>
-        </label>
 
-        {lmsLastSynced && (
-          <p className="text-[11px] font-semibold text-ink/50">
-            Last synced: {new Date(lmsLastSynced).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
-          </p>
-        )}
+          <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
+            <GlassButton
+              type="button"
+              onClick={handleSync}
+              disabled={busy || !erpId || !password || !academicYear || !semesterId}
+              variant="primary"
+              className="flex-1 h-11"
+            >
+              <RefreshCw size={16} className={busy ? "animate-spin" : ""} />
+              {busy ? "Syncing..." : "Sync ERP"}
+            </GlassButton>
 
-        <button
-          type="button"
-          onClick={handleLmsSync}
-          disabled={lmsBusy || !lmsUsername || !lmsPassword}
-          className="tap inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-ink px-3 text-sm font-black text-paper disabled:cursor-not-allowed disabled:opacity-45"
-        >
-          <RefreshCw size={18} className={lmsBusy ? "animate-spin" : ""} />
-          {lmsBusy ? "Syncing LMS..." : "Sync LMS"}
-        </button>
+            <GlassButton
+              type="button"
+              onClick={clearData}
+              variant="danger"
+              className="h-11"
+            >
+              <Trash2 size={16} />
+              Clear Local Data
+            </GlassButton>
+          </div>
 
-        {lmsToken && (
-          <button
-            type="button"
-            onClick={handleLmsDisconnect}
-            className="tap inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-coral/12 px-3 text-sm font-black text-coral"
-          >
-            Disconnect LMS
-          </button>
-        )}
+          {message ? (
+            <p className="rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-2.5 text-xs font-bold text-[#e9dcc9]">
+              {message}
+            </p>
+          ) : null}
+        </GlassPanel>
 
-        {lmsMessage ? <p className="rounded-lg bg-paper px-3 py-2 text-sm font-bold text-coral">{lmsMessage}</p> : null}
-      </section>
+        {/* LMS Settings Panel */}
+        <GlassPanel className="lg:col-span-5 space-y-4 p-5 md:p-6 h-fit">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h3 className="text-base font-black text-white">KL University LMS</h3>
+              <p className="mt-0.5 text-xs text-slate-400">
+                Sync Moodle assignments & deadlines
+              </p>
+            </div>
+            {lmsToken ? (
+              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/25 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                ✓ Connected
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-0.5 text-[10px] font-bold text-slate-400">
+                Not Connected
+              </span>
+            )}
+          </div>
 
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-300">LMS Username</span>
+            <GlassInput
+              value={lmsUsername}
+              onChange={(event) => {
+                setLmsUsername(event.target.value);
+                writeLocal(STORAGE_KEYS.lmsCredentials, { username: event.target.value, password: lmsPassword });
+              }}
+              placeholder="e.g. 2400030361"
+              autoComplete="username"
+            />
+          </label>
 
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-300">LMS Password</span>
+            <div className="relative flex items-center">
+              <GlassInput
+                value={lmsPassword}
+                onChange={(event) => {
+                  setLmsPassword(event.target.value);
+                  writeLocal(STORAGE_KEYS.lmsCredentials, { username: lmsUsername, password: event.target.value });
+                }}
+                type={showLmsPassword ? "text" : "password"}
+                placeholder="Enter LMS password"
+                className="pr-11"
+                autoComplete="current-password"
+              />
+              <button
+                type="button"
+                onClick={() => setShowLmsPassword((v) => !v)}
+                className="tap absolute right-2 inline-flex h-8 w-8 items-center justify-center rounded-xl text-slate-300 hover:bg-white/10 hover:text-white"
+                title={showLmsPassword ? "Hide password" : "Show password"}
+              >
+                {showLmsPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+              </button>
+            </div>
+          </label>
 
-      {/* Toast Notification */}
+          {lmsLastSynced && (
+            <p className="text-[11px] font-semibold text-slate-400">
+              Last synced: {new Date(lmsLastSynced).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+            </p>
+          )}
+
+          <div className="space-y-2.5 pt-1">
+            <GlassButton
+              type="button"
+              onClick={handleLmsSync}
+              disabled={lmsBusy || !lmsUsername || !lmsPassword}
+              variant="primary"
+              className="w-full h-11"
+            >
+              <RefreshCw size={16} className={lmsBusy ? "animate-spin" : ""} />
+              {lmsBusy ? "Syncing LMS..." : "Sync LMS"}
+            </GlassButton>
+
+            {lmsToken && (
+              <GlassButton
+                type="button"
+                onClick={handleLmsDisconnect}
+                variant="danger"
+                className="w-full h-11"
+              >
+                Disconnect LMS
+              </GlassButton>
+            )}
+          </div>
+
+          {lmsMessage ? (
+            <p className="rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-2.5 text-xs font-bold text-[#e9dcc9]">
+              {lmsMessage}
+            </p>
+          ) : null}
+        </GlassPanel>
+      </div>
+
       {toast && (
         <Toast
           message={toast.message}
@@ -485,7 +506,6 @@ export default function Settings() {
         />
       )}
 
-      {/* Footer */}
       <Footer />
     </Layout>
   );

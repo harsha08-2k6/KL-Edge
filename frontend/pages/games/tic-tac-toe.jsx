@@ -1,6 +1,7 @@
 import { Bot, RefreshCcw, RotateCcw, Users } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Layout } from "../../components/Layout.jsx";
+import { GlassPanel, GlassButton } from "../../components/glass/index.js";
 
 const EMPTY_BOARD = Array(9).fill(null);
 const WINNING_LINES = [
@@ -200,35 +201,35 @@ export default function TicTacToe() {
   })();
 
   return (
-    <Layout title="Tic-Tac-Toe" backTo="/more/games">
-      <div className="space-y-3">
-        <section className="rounded-xl border border-ink/10 bg-white/85 p-4 shadow-soft">
+    <Layout title="Tic-Tac-Toe" subtitle="MINI-GAMES ARCADE" backTo="/more/games">
+      <div className="space-y-4">
+        <GlassPanel className="p-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-[10px] font-black uppercase tracking-widest text-mint">Fun only</p>
-              <h2 className="mt-0.5 text-lg font-black text-ink">Quick time-pass game</h2>
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#e9dcc9]">Arcade</p>
+              <h2 className="mt-0.5 text-lg font-black text-white">Tic-Tac-Toe</h2>
             </div>
-            <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-lg bg-paper px-3 py-2">
-                <p className="text-[10px] font-black uppercase text-ink/40">Wins</p>
-                <p className="text-xl font-black text-mint">{stats.wins}</p>
+            <div className="grid grid-cols-3 gap-2.5 text-center">
+              <div className="rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-2">
+                <p className="text-[10px] font-bold uppercase text-slate-400">Wins</p>
+                <p className="text-xl font-black text-emerald-300">{stats.wins}</p>
               </div>
-              <div className="rounded-lg bg-paper px-3 py-2">
-                <p className="text-[10px] font-black uppercase text-ink/40">Losses</p>
-                <p className="text-xl font-black text-coral">{stats.losses}</p>
+              <div className="rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-2">
+                <p className="text-[10px] font-bold uppercase text-slate-400">Losses</p>
+                <p className="text-xl font-black text-rose-300">{stats.losses}</p>
               </div>
-              <div className="rounded-lg bg-paper px-3 py-2">
-                <p className="text-[10px] font-black uppercase text-ink/40">Draws</p>
-                <p className="text-xl font-black text-amber">{stats.draws}</p>
+              <div className="rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-2">
+                <p className="text-[10px] font-bold uppercase text-slate-400">Draws</p>
+                <p className="text-xl font-black text-[#e9dcc9]">{stats.draws}</p>
               </div>
             </div>
           </div>
-        </section>
+        </GlassPanel>
 
-        <section className="rounded-xl border border-ink/10 bg-white/85 p-4 shadow-soft">
-          <div className="grid gap-3 md:grid-cols-2">
+        <GlassPanel className="p-5">
+          <div className="grid gap-4 md:grid-cols-2">
             <div>
-              <p className="mb-1.5 text-[10px] font-black uppercase tracking-widest text-ink/40">Mode</p>
+              <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">Mode</p>
               <div className="grid grid-cols-2 gap-2">
                 {[
                   { value: "computer", label: "Computer", icon: Bot },
@@ -237,8 +238,10 @@ export default function TicTacToe() {
                   <button
                     key={item.value}
                     onClick={() => setMode(item.value)}
-                    className={`tap flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-black transition-all ${
-                      mode === item.value ? "border-ink bg-ink text-paper" : "border-ink/10 bg-paper text-ink/70"
+                    className={`tap flex items-center justify-center gap-2 rounded-2xl border px-3 py-2.5 text-xs font-black transition-all ${
+                      mode === item.value
+                        ? "border-[#e9dcc9]/40 bg-[#e9dcc9] text-[#0b0e14]"
+                        : "border-white/12 bg-white/[0.06] text-slate-300 hover:bg-white/[0.10]"
                     }`}
                   >
                     <item.icon size={15} />
@@ -250,14 +253,16 @@ export default function TicTacToe() {
 
             {mode === "computer" ? (
               <div>
-                <p className="mb-1.5 text-[10px] font-black uppercase tracking-widest text-ink/40">You play</p>
+                <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">You play</p>
                 <div className="grid grid-cols-2 gap-2">
                   {["X", "O"].map((symbol) => (
                     <button
                       key={symbol}
                       onClick={() => setPlayerSymbol(symbol)}
-                      className={`tap rounded-lg border px-3 py-2 text-lg font-black transition-all ${
-                        playerSymbol === symbol ? "border-mint bg-mint text-white" : "border-ink/10 bg-paper text-ink/70"
+                      className={`tap rounded-2xl border px-3 py-2 text-lg font-black transition-all ${
+                        playerSymbol === symbol
+                          ? "border-[#e9dcc9]/40 bg-[#e9dcc9] text-[#0b0e14]"
+                          : "border-white/12 bg-white/[0.06] text-slate-300 hover:bg-white/[0.10]"
                       }`}
                     >
                       {symbol}
@@ -267,8 +272,8 @@ export default function TicTacToe() {
               </div>
             ) : (
               <div>
-                <p className="mb-1.5 text-[10px] font-black uppercase tracking-widest text-ink/40">Players</p>
-                <div className="rounded-lg bg-paper px-3 py-2 text-sm font-bold text-ink/70">
+                <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">Players</p>
+                <div className="rounded-2xl border border-white/10 bg-white/[0.05] px-4 py-2.5 text-xs font-semibold text-slate-300">
                   Player X and Player O take turns locally.
                 </div>
               </div>
@@ -276,15 +281,17 @@ export default function TicTacToe() {
           </div>
 
           {mode === "computer" ? (
-            <div className="mt-3">
-              <p className="mb-1.5 text-[10px] font-black uppercase tracking-widest text-ink/40">Difficulty</p>
+            <div className="mt-4">
+              <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">Difficulty</p>
               <div className="grid grid-cols-3 gap-2">
                 {["easy", "medium", "hard"].map((level) => (
                   <button
                     key={level}
                     onClick={() => setDifficulty(level)}
-                    className={`tap rounded-lg border px-3 py-2 text-xs font-black capitalize transition-all ${
-                      difficulty === level ? "border-violet bg-violet text-white" : "border-ink/10 bg-paper text-ink/70"
+                    className={`tap rounded-2xl border px-3 py-2 text-xs font-black capitalize transition-all ${
+                      difficulty === level
+                        ? "border-white/25 bg-white/[0.16] text-white"
+                        : "border-white/10 bg-white/[0.05] text-slate-400 hover:text-white"
                     }`}
                   >
                     {level}
@@ -293,22 +300,22 @@ export default function TicTacToe() {
               </div>
             </div>
           ) : null}
-        </section>
+        </GlassPanel>
 
-        <section className="rounded-xl border border-ink/10 bg-white p-4 text-center shadow-soft">
-          <div className="mb-3 flex flex-wrap items-center justify-center gap-3 text-sm font-black text-ink/75">
+        <GlassPanel className="p-5 md:p-6 text-center">
+          <div className="mb-4 flex flex-wrap items-center justify-center gap-3 text-xs font-bold text-slate-300">
             {mode === "computer" ? (
               <>
-                <span>You: {playerSymbol}</span>
-                <span className="text-ink/25">|</span>
-                <span>Computer: {computerSymbol}</span>
+                <span>You: <b className="text-[#e9dcc9]">{playerSymbol}</b></span>
+                <span className="text-slate-600">|</span>
+                <span>Computer: <b className="text-white">{computerSymbol}</b></span>
               </>
             ) : (
               <span>Local two-player match</span>
             )}
           </div>
 
-          <div className="mx-auto grid aspect-square w-full max-w-[22rem] grid-cols-3 rounded-xl border border-ink/10 bg-ink/5 p-2">
+          <div className="mx-auto grid aspect-square w-full max-w-[22rem] grid-cols-3 rounded-[24px] border border-white/[0.15] bg-white/[0.05] p-2.5">
             {board.map((cell, index) => {
               const isWinningCell = result.line.includes(index);
               return (
@@ -317,16 +324,16 @@ export default function TicTacToe() {
                   onClick={() => makeMove(index)}
                   disabled={Boolean(cell) || Boolean(result.winner) || isComputerTurn}
                   aria-label={`Cell ${index + 1}${cell ? ` ${cell}` : ""}`}
-                  className={`tap tic-tac-toe-cell flex aspect-square items-center justify-center border-ink/15 text-5xl font-black transition-all sm:text-6xl ${
+                  className={`tap tic-tac-toe-cell flex aspect-square items-center justify-center border-white/[0.12] text-5xl font-black transition-all sm:text-6xl ${
                     index % 3 !== 2 ? "border-r" : ""
                   } ${index < 6 ? "border-b" : ""} ${
                     isWinningCell
-                      ? "bg-lime/35 text-ink animate-tic-win"
+                      ? "bg-[#e9dcc9]/20 text-[#e9dcc9] animate-tic-win"
                       : cell === "X"
-                        ? "text-mint"
+                        ? "text-[#e9dcc9]"
                         : cell === "O"
-                          ? "text-coral"
-                          : "text-ink/25 hover:bg-white/70"
+                          ? "text-sky-300"
+                          : "text-slate-500 hover:bg-white/[0.06]"
                   }`}
                 >
                   {cell ? <span className="animate-tic-pop">{cell}</span> : null}
@@ -335,31 +342,22 @@ export default function TicTacToe() {
             })}
           </div>
 
-          <p className={`mt-4 text-xl font-black ${result.winner ? "text-ink" : "text-ink/70"}`}>{statusText}</p>
+          <p className={`mt-5 text-xl font-black ${result.winner ? "text-[#e9dcc9]" : "text-white"}`}>{statusText}</p>
 
-          <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <button
-              onClick={() => startNewGame()}
-              className="tap inline-flex items-center justify-center gap-2 rounded-lg bg-ink px-4 py-2.5 text-sm font-black text-paper shadow-soft transition-transform active:scale-95"
-            >
-              <RefreshCcw size={16} />
+          <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            <GlassButton onClick={() => startNewGame()} variant="primary" className="h-11">
+              <RefreshCcw size={15} />
               New Game
-            </button>
-            <button
-              onClick={() => startNewGame()}
-              className="tap inline-flex items-center justify-center gap-2 rounded-lg border border-ink/10 bg-paper px-4 py-2.5 text-sm font-black text-ink/75 transition-transform active:scale-95"
-            >
-              <RotateCcw size={16} />
+            </GlassButton>
+            <GlassButton onClick={() => startNewGame()} variant="glass" className="h-11">
+              <RotateCcw size={15} />
               Play Again
-            </button>
-            <button
-              onClick={resetStats}
-              className="tap rounded-lg border border-coral/20 bg-coral/5 px-4 py-2.5 text-sm font-black text-coral transition-transform active:scale-95"
-            >
-              Reset Statistics
-            </button>
+            </GlassButton>
+            <GlassButton onClick={resetStats} variant="danger" className="h-11">
+              Reset Stats
+            </GlassButton>
           </div>
-        </section>
+        </GlassPanel>
       </div>
     </Layout>
   );

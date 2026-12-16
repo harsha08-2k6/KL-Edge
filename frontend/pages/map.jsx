@@ -4,24 +4,24 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import axios from "axios";
 import { Layout } from "../components/Layout.jsx";
+import { GlassPanel, GlassCard, GlassButton, GlassInput, GlassDropdown } from "../components/glass/index.js";
 import {
   Search, Navigation, MapPin, Star, Clock, Phone, Utensils,
-  RefreshCw, Eye, MessageSquare, ChevronRight, AlertTriangle
+  RefreshCw, X, AlertTriangle
 } from "lucide-react";
 
-// Color maps for premium look
 const CATEGORY_COLORS = {
-  academic: "border-violet text-violet bg-violet/10",
-  library: "border-violet text-violet bg-violet/10",
-  food: "border-amber text-amber bg-amber/10",
-  hostel: "border-violet text-violet bg-violet/10",
-  parking: "border-mint text-mint bg-mint/10",
-  washroom: "border-coral text-coral bg-coral/10",
-  atm: "border-lime text-lime bg-lime/10",
-  sports: "border-mint text-mint bg-mint/10",
-  medical: "border-coral text-coral bg-coral/10",
-  emergency: "border-coral text-coral bg-coral/10 bg-red-100",
-  services: "border-ink text-ink bg-ink/10"
+  academic: "border-[#e9dcc9]/30 text-[#e9dcc9] bg-[#e9dcc9]/10",
+  library: "border-[#e9dcc9]/30 text-[#e9dcc9] bg-[#e9dcc9]/10",
+  food: "border-amber-400/30 text-amber-300 bg-amber-500/10",
+  hostel: "border-sky-400/30 text-sky-300 bg-sky-500/10",
+  parking: "border-emerald-400/30 text-emerald-300 bg-emerald-500/10",
+  washroom: "border-rose-400/30 text-rose-300 bg-rose-500/10",
+  atm: "border-emerald-400/30 text-emerald-300 bg-emerald-500/10",
+  sports: "border-emerald-400/30 text-emerald-300 bg-emerald-500/10",
+  medical: "border-rose-400/30 text-rose-300 bg-rose-500/10",
+  emergency: "border-rose-400/40 text-rose-300 bg-rose-500/15",
+  services: "border-white/20 text-slate-200 bg-white/10"
 };
 
 const MAP_CATEGORIES = [
@@ -246,325 +246,421 @@ export default function Map() {
 
 
   return (
-    <Layout title="Campus Map" width="full">
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* Interactive Map on Right / Center */}
-        <div className="flex flex-col gap-4 lg:col-span-12">
-          <div className="rounded-2xl border border-ink/10 bg-white p-2 shadow-soft overflow-hidden h-[450px] md:h-[550px] relative z-10">
-            {loading ? (
-              <div className="flex h-full w-full items-center justify-center bg-paper/50">
-                <div className="flex flex-col items-center gap-2">
-                  <RefreshCw size={24} className="animate-spin text-mint" />
-                  <p className="text-xs font-semibold text-ink/60">Positioning Campus Layout...</p>
-                </div>
-              </div>
-            ) : (
-              <MapContainer
-                center={mapCenter}
-                zoom={mapZoom}
-                className="h-full w-full rounded-xl"
-                zoomControl={true}
-                maxBounds={[[16.4350, 80.6170], [16.4460, 80.6270]]}
-                maxBoundsViscosity={1.0}
-                minZoom={16}
-                maxZoom={19}
-              >
-                <TileLayer
-                  attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                  url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                />
-
-                <MapController center={mapCenter} zoom={mapZoom} />
-
-                {/* Markers */}
-                {filteredLocations.map(loc => {
-                  const isSelected = selectedLocation && selectedLocation.id === loc.id;
-                  const isRouteEndpoint = activeRoute && (activeRoute.from === loc.id || activeRoute.to === loc.id);
-
-                  if (!isSelected && !isRouteEndpoint) return null;
-
-                  return (
-                    <Marker
+    <Layout title="Campus Map" subtitle="INTERACTIVE NAVIGATION" width="full">
+      <div className="space-y-4">
+        {/* Glass Search, Filter & Route Controls */}
+        <GlassPanel className="p-4 md:p-5">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
+            {/* Search POI */}
+            <div className="relative lg:col-span-5">
+              <GlassInput
+                icon={Search}
+                value={searchQuery}
+                onFocus={() => setShowSuggestions(true)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setShowSuggestions(true);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") triggerSearch(searchQuery);
+                }}
+                placeholder="Search campus blocks, labs, hostels, food..."
+              />
+              {showSuggestions && searchFilteredLocations.length > 0 && (
+                <div className="absolute left-0 right-0 top-12 z-30 max-h-56 overflow-y-auto rounded-2xl border border-white/[0.16] bg-[#101522]/95 p-1.5 shadow-2xl backdrop-blur-2xl custom-scrollbar">
+                  {searchFilteredLocations.slice(0, 8).map((loc) => (
+                    <button
                       key={loc.id}
-                      position={[loc.latitude, loc.longitude]}
-                      icon={createCustomIcon(loc, isSelected)}
-                      eventHandlers={{
-                        click: () => {
-                          setSelectedLocation(loc);
-                        }
-                      }}
+                      type="button"
+                      onClick={() => handleSelectLocation(loc)}
+                      className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs transition-colors hover:bg-white/[0.09]"
                     >
-                      <Popup>
-                        <div className="p-1 min-w-[140px]">
-                          <p className="font-black text-ink m-0 text-xs">{loc.name}</p>
-                          <p className="text-[9px] text-mint font-bold m-0 mt-0.5 capitalize">{loc.category}</p>
-                          <div className="flex flex-col gap-1 mt-2">
-                            <button
-                              onClick={() => handleSelectLocation(loc)}
-                              className="text-[9px] font-bold bg-paper border border-ink/10 text-ink rounded py-1 px-1.5 text-center hover:bg-paper/85 transition-colors"
-                            >
-                              View Details
-                            </button>
-                            <div className="flex gap-1">
-                              <button
-                                onClick={() => setRouteFrom(loc.id)}
-                                className={`flex-1 text-[9px] font-bold rounded py-1 px-1 text-center transition-colors ${routeFrom === loc.id
-                                    ? "bg-ink text-white"
-                                    : "bg-paper border border-ink/10 text-ink hover:bg-paper/80"
-                                  }`}
-                              >
-                                From Here
-                              </button>
-                              <button
-                                onClick={() => setRouteTo(loc.id)}
-                                className={`flex-1 text-[9px] font-bold rounded py-1 px-1 text-center transition-colors ${routeTo === loc.id
-                                    ? "bg-mint text-white"
-                                    : "bg-paper border border-ink/10 text-ink hover:bg-paper/80"
-                                  }`}
-                              >
-                                To Here
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      </Popup>
-                    </Marker>
-                  );
-                })}
+                      <span className="font-bold text-white truncate">{loc.name}</span>
+                      <span className="ml-2 shrink-0 text-[10px] font-bold uppercase text-[#e9dcc9]">
+                        {loc.category}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
 
-                {/* Routing Polyline */}
-                {activeRoute && (
-                  <Polyline
-                    positions={activeRoute.path_coords}
-                    color="#7867d8"
-                    weight={5}
-                    opacity={0.9}
-                  />
-                )}
-              </MapContainer>
-            )}
+            {/* Route From / To */}
+            <div className="lg:col-span-3">
+              <GlassDropdown value={routeFrom} onChange={(e) => setRouteFrom(e.target.value)}>
+                <option value="">Route from...</option>
+                {locations.map((loc) => (
+                  <option key={loc.id} value={loc.id}>{loc.name}</option>
+                ))}
+              </GlassDropdown>
+            </div>
+            <div className="lg:col-span-3">
+              <GlassDropdown value={routeTo} onChange={(e) => setRouteTo(e.target.value)}>
+                <option value="">Route to...</option>
+                {locations.map((loc) => (
+                  <option key={loc.id} value={loc.id}>{loc.name}</option>
+                ))}
+              </GlassDropdown>
+            </div>
+            <div className="lg:col-span-1 flex gap-2">
+              {activeRoute ? (
+                <GlassButton onClick={handleClearRoute} variant="danger" className="w-full h-11 px-3" title="Clear route">
+                  <X size={16} />
+                </GlassButton>
+              ) : (
+                <GlassButton onClick={handleRouteSearch} variant="primary" className="w-full h-11 px-3" title="Find shortest route">
+                  <Navigation size={16} />
+                </GlassButton>
+              )}
+            </div>
           </div>
 
-          {/* Location Detailed Panel - Slide open */}
-          {selectedLocation && (
-            <div className="rounded-2xl border border-ink/10 bg-white p-5 shadow-soft animate-panel-slide-in">
-              <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 border-b border-ink/5 pb-4 mb-4">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className={`text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-full border ${CATEGORY_COLORS[selectedLocation.category]}`}>
-                      {selectedLocation.category}
-                    </span>
-                  </div>
-                  <h3 className="mt-1.5 text-lg font-black text-ink">{selectedLocation.name}</h3>
-                  <p className="text-xs text-ink/70 leading-relaxed mt-1">{selectedLocation.description}</p>
-                </div>
+          {/* Category Filter Chips */}
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => setSelectedCategory(null)}
+              className={`rounded-full px-3 py-1 text-[11px] font-bold transition-all ${
+                !selectedCategory
+                  ? "bg-[#e9dcc9] text-[#0b0e14]"
+                  : "border border-white/12 bg-white/[0.06] text-slate-300 hover:text-white"
+              }`}
+            >
+              All
+            </button>
+            {MAP_CATEGORIES.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setSelectedCategory(selectedCategory === cat ? null : cat)}
+                className={`rounded-full px-3 py-1 text-[11px] font-bold capitalize transition-all ${
+                  selectedCategory === cat
+                    ? "bg-[#e9dcc9] text-[#0b0e14]"
+                    : "border border-white/12 bg-white/[0.06] text-slate-300 hover:text-white"
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
 
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => setRouteFrom(selectedLocation.id)}
-                    className={`flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold transition-all ${routeFrom === selectedLocation.id
-                        ? "bg-ink border-ink text-white"
-                        : "border-ink/10 bg-paper/50 text-ink hover:bg-paper"
-                      }`}
-                  >
-                    <MapPin size={14} /> From Here
-                  </button>
-                  <button
-                    onClick={() => setRouteTo(selectedLocation.id)}
-                    className={`flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold transition-all ${routeTo === selectedLocation.id
-                        ? "bg-mint border-mint text-white"
-                        : "border-ink/10 bg-paper/50 text-ink hover:bg-paper"
-                      }`}
-                  >
-                    <Navigation size={14} /> To Here
-                  </button>
-                  <button
-                    onClick={() => setSelectedLocation(null)}
-                    className="text-xs font-bold text-ink/40 hover:text-ink px-2"
-                  >
-                    Close
-                  </button>
-                </div>
+          {routingError && (
+            <div className="mt-3 flex items-center gap-2 rounded-xl border border-rose-400/25 bg-rose-500/10 px-3 py-2 text-xs font-bold text-rose-300">
+              <AlertTriangle size={14} />
+              <span>{routingError}</span>
+            </div>
+          )}
+
+          {activeRoute && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e9dcc9]/25 bg-[#e9dcc9]/10 px-4 py-2.5 text-xs font-bold text-[#e9dcc9]">
+              <span>
+                Shortest Path Active • {activeRoute.distance_meters ? `${Math.round(activeRoute.distance_meters)}m` : "Route ready"}
+                {activeRoute.estimated_time_minutes ? ` (~${activeRoute.estimated_time_minutes} min walk)` : ""}
+              </span>
+              <button type="button" onClick={handleClearRoute} className="underline hover:text-white">
+                Clear Route
+              </button>
+            </div>
+          )}
+        </GlassPanel>
+
+        {/* Interactive Map Container */}
+        <GlassPanel className="p-2 overflow-hidden h-[430px] md:h-[540px] relative z-10">
+          {loading ? (
+            <div className="flex h-full w-full items-center justify-center rounded-[22px] bg-white/[0.03]">
+              <div className="flex flex-col items-center gap-2">
+                <RefreshCw size={24} className="animate-spin text-[#e9dcc9]" />
+                <p className="text-xs font-semibold text-slate-300">Positioning Campus Layout...</p>
               </div>
+            </div>
+          ) : (
+            <MapContainer
+              center={mapCenter}
+              zoom={mapZoom}
+              className="h-full w-full rounded-[22px]"
+              zoomControl={true}
+              maxBounds={[[16.4350, 80.6170], [16.4460, 80.6270]]}
+              maxBoundsViscosity={1.0}
+              minZoom={16}
+              maxZoom={19}
+            >
+              <TileLayer
+                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+              />
 
-              {/* Grid content for info */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* Specific features column */}
-                <div className="flex flex-col gap-3.5">
-                  <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-ink/40">Specifications</h4>
+              <MapController center={mapCenter} zoom={mapZoom} />
 
-                  {selectedLocation.opening_hours && (
-                    <div className="flex items-center gap-3.5 text-xs text-ink">
-                      <Clock size={16} className="text-ink/50 shrink-0" />
-                      <div>
-                        <p className="font-bold text-[10px] text-ink/50">Opening Hours</p>
-                        <p className="font-semibold">{selectedLocation.opening_hours}</p>
-                      </div>
-                    </div>
-                  )}
+              {/* Markers */}
+              {filteredLocations.map((loc) => {
+                const isSelected = selectedLocation && selectedLocation.id === loc.id;
+                const isRouteEndpoint = activeRoute && (activeRoute.from === loc.id || activeRoute.to === loc.id);
 
-                  {selectedLocation.contact && (
-                    <div className="flex items-center gap-3.5 text-xs text-ink">
-                      <Phone size={16} className="text-ink/50 shrink-0" />
-                      <div>
-                        <p className="font-bold text-[10px] text-ink/50">Contact Number</p>
-                        <p className="font-semibold">{selectedLocation.contact}</p>
-                      </div>
-                    </div>
-                  )}
+                if (!isSelected && !isRouteEndpoint) return null;
 
-                  {selectedLocation.departments && (
-                    <div className="flex items-start gap-3.5 text-xs text-ink">
-                      <MapPin size={16} className="text-ink/50 mt-0.5 shrink-0" />
-                      <div>
-                        <p className="font-bold text-[10px] text-ink/50">Departments Inside</p>
-                        <p className="font-semibold leading-snug">{selectedLocation.departments}</p>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Food Menu specific */}
-                  {selectedLocation.category === "food" && selectedLocation.menu && (
-                    <div className="rounded-xl border border-ink/5 bg-paper/40 p-3 mt-1">
-                      <div className="flex items-center gap-1.5 mb-2 border-b border-ink/5 pb-1.5">
-                        <Utensils size={14} className="text-amber" />
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-ink">Menu & Pricing</span>
-                      </div>
-                      <div className="grid grid-cols-2 gap-2 text-xs">
-                        {selectedLocation.menu.map((dish, i) => (
-                          <div key={i} className="flex justify-between border-b border-ink/5 pb-1">
-                            <span className="font-medium text-ink/80">{dish.item}</span>
-                            <span className="font-bold text-ink">₹{dish.price}</span>
-                          </div>
-                        ))}
-                      </div>
-                      <div className="flex justify-between text-[10px] text-ink/50 mt-3 font-semibold">
-                        <span>Price Range: {selectedLocation.price_range}</span>
-                        <span>Peak Hours: {selectedLocation.peak_hours}</span>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Hostel Specific */}
-                  {selectedLocation.category === "hostel" && (
-                    <div className="rounded-xl border border-ink/5 bg-paper/40 p-3 mt-1 text-xs text-ink/80 flex flex-col gap-2">
-                      <p><strong>Visitor Timings:</strong> {selectedLocation.visitor_timings}</p>
-                      <p><strong>Warden Office:</strong> {selectedLocation.warden_office}</p>
-                      <p><strong>Laundry:</strong> {selectedLocation.laundry_details}</p>
-                      <p><strong>Mess Details:</strong> {selectedLocation.mess_details}</p>
-                    </div>
-                  )}
-
-                  {/* Nearby POIs suggestions */}
-                  {getNearbyLocations(selectedLocation).length > 0 && (
-                    <div className="mt-2 border-t border-ink/5 pt-3">
-                      <h5 className="text-[10px] font-bold uppercase tracking-wider text-ink/40 mb-2">Nearby Facilities</h5>
-                      <div className="grid grid-cols-2 gap-2">
-                        {getNearbyLocations(selectedLocation).map(nearby => (
+                return (
+                  <Marker
+                    key={loc.id}
+                    position={[loc.latitude, loc.longitude]}
+                    icon={createCustomIcon(loc, isSelected)}
+                    eventHandlers={{
+                      click: () => {
+                        setSelectedLocation(loc);
+                      }
+                    }}
+                  >
+                    <Popup>
+                      <div className="p-1.5 min-w-[155px]">
+                        <p className="font-black text-white m-0 text-xs">{loc.name}</p>
+                        <p className="text-[10px] text-[#e9dcc9] font-bold m-0 mt-0.5 capitalize">{loc.category}</p>
+                        <div className="flex flex-col gap-1.5 mt-2.5">
                           <button
-                            key={nearby.id}
-                            onClick={() => handleSelectLocation(nearby)}
-                            className="flex items-center justify-between rounded-lg border border-ink/5 bg-paper/30 p-2 text-left hover:bg-paper/80 transition-all"
+                            onClick={() => handleSelectLocation(loc)}
+                            className="text-[10px] font-bold border border-white/15 bg-white/10 text-white rounded-lg py-1 px-2 text-center hover:bg-white/20 transition-colors"
                           >
-                            <span className="text-[11px] font-bold text-ink truncate mr-2">
-                              {nearby.name}
-                            </span>
-                            <span className="text-[9px] font-semibold text-mint shrink-0">{nearby.distance}m</span>
+                            View Details
                           </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Reviews & Student rating Column */}
-                <div className="flex flex-col gap-4">
-                  <div className="flex items-center gap-3 bg-paper/30 border border-ink/5 rounded-xl p-3">
-                    <div className="flex items-center justify-center rounded-lg bg-amber text-white p-2.5 shrink-0">
-                      <Star size={20} fill="white" />
-                    </div>
-                    <div>
-                      <p className="text-[10px] font-bold text-ink/50 uppercase tracking-wider">Average Rating</p>
-                      <div className="flex items-baseline gap-1.5">
-                        <span className="text-xl font-black text-ink">{selectedLocation.rating}</span>
-                        <span className="text-xs text-ink/50">({selectedLocation.rating_count} review(s))</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Reviews List */}
-                  <div className="flex-1 flex flex-col gap-2">
-                    <h5 className="text-[10px] font-bold uppercase tracking-wider text-ink/40">Student Feedback</h5>
-
-                    <div className="max-h-[140px] overflow-y-auto flex flex-col gap-2 border border-ink/5 rounded-xl p-2 bg-paper/20">
-                      {selectedLocation.reviews && selectedLocation.reviews.length > 0 ? (
-                        selectedLocation.reviews.map(rev => (
-                          <div key={rev.id} className="border-b border-ink/5 pb-2 last:border-b-0">
-                            <div className="flex items-center justify-between text-[10px] mb-1">
-                              <span className="font-bold text-ink">{rev.student_name}</span>
-                              <div className="flex text-amber">
-                                {Array.from({ length: rev.rating }).map((_, i) => (
-                                  <Star key={i} size={8} fill="currentColor" />
-                                ))}
-                              </div>
-                            </div>
-                            <p className="text-[10px] text-ink/70 leading-normal">{rev.comment}</p>
+                          <div className="flex gap-1">
+                            <button
+                              onClick={() => setRouteFrom(loc.id)}
+                              className={`flex-1 text-[10px] font-bold rounded-lg py-1 px-1.5 text-center transition-colors ${
+                                routeFrom === loc.id
+                                  ? "bg-[#e9dcc9] text-[#0b0e14]"
+                                  : "border border-white/15 bg-white/10 text-white hover:bg-white/20"
+                              }`}
+                            >
+                              From Here
+                            </button>
+                            <button
+                              onClick={() => setRouteTo(loc.id)}
+                              className={`flex-1 text-[10px] font-bold rounded-lg py-1 px-1.5 text-center transition-colors ${
+                                routeTo === loc.id
+                                  ? "bg-emerald-400 text-[#0b0e14]"
+                                  : "border border-white/15 bg-white/10 text-white hover:bg-white/20"
+                              }`}
+                            >
+                              To Here
+                            </button>
                           </div>
-                        ))
-                      ) : (
-                        <p className="text-[10px] text-ink/40 text-center py-4 italic">No reviews yet. Be the first to add one!</p>
-                      )}
-                    </div>
-
-                    {/* Add Review Form */}
-                    <form onSubmit={handleReviewSubmit} className="flex flex-col gap-2 mt-1 border-t border-ink/5 pt-2">
-                      <div className="flex gap-2">
-                        <input
-                          type="text"
-                          placeholder="Your Name..."
-                          value={reviewName}
-                          onChange={(e) => setReviewName(e.target.value)}
-                          className="w-1/2 rounded-lg border border-ink/10 bg-paper/40 px-2 py-1 text-[11px] outline-none"
-                        />
-                        <div className="flex items-center gap-1 w-1/2 justify-end">
-                          <span className="text-[10px] text-ink/50 font-bold">Stars:</span>
-                          <select
-                            value={reviewRating}
-                            onChange={(e) => setReviewRating(Number(e.target.value))}
-                            className="rounded-lg border border-ink/10 bg-paper/30 px-1 py-0.5 text-[11px] font-bold"
-                          >
-                            <option value="5">5 Stars</option>
-                            <option value="4">4 Stars</option>
-                            <option value="3">3 Stars</option>
-                            <option value="2">2 Stars</option>
-                            <option value="1">1 Star</option>
-                          </select>
                         </div>
                       </div>
-                      <div className="flex gap-2">
-                        <input
-                          type="text"
-                          placeholder="Review comments..."
-                          value={reviewComment}
-                          onChange={(e) => setReviewComment(e.target.value)}
-                          className="flex-1 rounded-lg border border-ink/10 bg-paper/40 px-2 py-1 text-[11px] outline-none focus:border-mint"
-                          required
-                        />
-                        <button
-                          type="submit"
-                          disabled={submittingReview}
-                          className="rounded-lg bg-ink px-3 py-1 text-[10px] font-bold text-white hover:bg-ink/80 transition-colors disabled:opacity-50"
-                        >
-                          Submit
-                        </button>
-                      </div>
-                    </form>
+                    </Popup>
+                  </Marker>
+                );
+              })}
+
+              {/* Routing Polyline */}
+              {activeRoute && (
+                <Polyline
+                  positions={activeRoute.path_coords}
+                  color="#e9dcc9"
+                  weight={5}
+                  opacity={0.95}
+                />
+              )}
+            </MapContainer>
+          )}
+        </GlassPanel>
+
+        {/* Location Detailed Panel */}
+        {selectedLocation && (
+          <GlassPanel className="p-5 md:p-6 animate-panel-slide-in">
+            <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 border-b border-white/[0.10] pb-4 mb-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className={`text-[10px] font-bold uppercase tracking-widest px-2.5 py-0.5 rounded-full border ${CATEGORY_COLORS[selectedLocation.category] || CATEGORY_COLORS.services}`}>
+                    {selectedLocation.category}
+                  </span>
+                </div>
+                <h3 className="mt-2 text-lg font-black text-white">{selectedLocation.name}</h3>
+                <p className="text-xs text-slate-300 leading-relaxed mt-1">{selectedLocation.description}</p>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <GlassButton
+                  onClick={() => setRouteFrom(selectedLocation.id)}
+                  variant={routeFrom === selectedLocation.id ? "primary" : "glass"}
+                >
+                  <MapPin size={14} /> From Here
+                </GlassButton>
+                <GlassButton
+                  onClick={() => setRouteTo(selectedLocation.id)}
+                  variant={routeTo === selectedLocation.id ? "primary" : "glass"}
+                >
+                  <Navigation size={14} /> To Here
+                </GlassButton>
+                <GlassButton onClick={() => setSelectedLocation(null)} variant="subtle">
+                  Close
+                </GlassButton>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="flex flex-col gap-3.5">
+                <h4 className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">Specifications</h4>
+
+                {selectedLocation.opening_hours && (
+                  <div className="flex items-center gap-3.5 text-xs text-white">
+                    <Clock size={16} className="text-[#e9dcc9] shrink-0" />
+                    <div>
+                      <p className="font-bold text-[10px] text-slate-400 uppercase">Opening Hours</p>
+                      <p className="font-semibold">{selectedLocation.opening_hours}</p>
+                    </div>
                   </div>
+                )}
+
+                {selectedLocation.contact && (
+                  <div className="flex items-center gap-3.5 text-xs text-white">
+                    <Phone size={16} className="text-[#e9dcc9] shrink-0" />
+                    <div>
+                      <p className="font-bold text-[10px] text-slate-400 uppercase">Contact Number</p>
+                      <p className="font-semibold">{selectedLocation.contact}</p>
+                    </div>
+                  </div>
+                )}
+
+                {selectedLocation.departments && (
+                  <div className="flex items-start gap-3.5 text-xs text-white">
+                    <MapPin size={16} className="text-[#e9dcc9] mt-0.5 shrink-0" />
+                    <div>
+                      <p className="font-bold text-[10px] text-slate-400 uppercase">Departments Inside</p>
+                      <p className="font-semibold leading-snug">{selectedLocation.departments}</p>
+                    </div>
+                  </div>
+                )}
+
+                {selectedLocation.category === "food" && selectedLocation.menu && (
+                  <div className="rounded-2xl border border-white/10 bg-white/[0.05] p-3.5 mt-1">
+                    <div className="flex items-center gap-1.5 mb-2 border-b border-white/10 pb-1.5">
+                      <Utensils size={14} className="text-[#e9dcc9]" />
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-white">Menu & Pricing</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      {selectedLocation.menu.map((dish, i) => (
+                        <div key={i} className="flex justify-between border-b border-white/10 pb-1">
+                          <span className="font-medium text-slate-300">{dish.item}</span>
+                          <span className="font-bold text-[#e9dcc9]">₹{dish.price}</span>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="flex justify-between text-[10px] text-slate-400 mt-3 font-semibold">
+                      <span>Price Range: {selectedLocation.price_range}</span>
+                      <span>Peak Hours: {selectedLocation.peak_hours}</span>
+                    </div>
+                  </div>
+                )}
+
+                {selectedLocation.category === "hostel" && (
+                  <div className="rounded-2xl border border-white/10 bg-white/[0.05] p-3.5 mt-1 text-xs text-slate-300 flex flex-col gap-2">
+                    <p><strong className="text-white">Visitor Timings:</strong> {selectedLocation.visitor_timings}</p>
+                    <p><strong className="text-white">Warden Office:</strong> {selectedLocation.warden_office}</p>
+                    <p><strong className="text-white">Laundry:</strong> {selectedLocation.laundry_details}</p>
+                    <p><strong className="text-white">Mess Details:</strong> {selectedLocation.mess_details}</p>
+                  </div>
+                )}
+
+                {getNearbyLocations(selectedLocation).length > 0 && (
+                  <div className="mt-2 border-t border-white/10 pt-3">
+                    <h5 className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Nearby Facilities</h5>
+                    <div className="grid grid-cols-2 gap-2">
+                      {getNearbyLocations(selectedLocation).map((nearby) => (
+                        <button
+                          key={nearby.id}
+                          onClick={() => handleSelectLocation(nearby)}
+                          className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.05] p-2.5 text-left hover:bg-white/[0.12] transition-all"
+                        >
+                          <span className="text-[11px] font-bold text-white truncate mr-2">
+                            {nearby.name}
+                          </span>
+                          <span className="text-[9px] font-bold text-[#e9dcc9] shrink-0">{nearby.distance}m</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Reviews & Ratings */}
+              <div className="flex flex-col gap-4">
+                <div className="flex items-center gap-3 border border-white/10 bg-white/[0.05] rounded-2xl p-3.5">
+                  <div className="flex items-center justify-center rounded-xl bg-[#e9dcc9] text-[#0b0e14] p-2.5 shrink-0">
+                    <Star size={18} fill="currentColor" />
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Average Rating</p>
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="text-xl font-black text-white">{selectedLocation.rating}</span>
+                      <span className="text-xs text-slate-400">({selectedLocation.rating_count} review(s))</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex-1 flex flex-col gap-2.5">
+                  <h5 className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Student Feedback</h5>
+
+                  <div className="max-h-[150px] overflow-y-auto flex flex-col gap-2 border border-white/10 rounded-2xl p-3 bg-white/[0.04] custom-scrollbar">
+                    {selectedLocation.reviews && selectedLocation.reviews.length > 0 ? (
+                      selectedLocation.reviews.map((rev) => (
+                        <div key={rev.id} className="border-b border-white/10 pb-2 last:border-b-0">
+                          <div className="flex items-center justify-between text-[10px] mb-1">
+                            <span className="font-bold text-white">{rev.student_name}</span>
+                            <div className="flex text-[#e9dcc9]">
+                              {Array.from({ length: rev.rating }).map((_, i) => (
+                                <Star key={i} size={9} fill="currentColor" />
+                              ))}
+                            </div>
+                          </div>
+                          <p className="text-[11px] text-slate-300 leading-normal">{rev.comment}</p>
+                        </div>
+                      ))
+                    ) : (
+                      <p className="text-xs text-slate-400 text-center py-4 italic">No reviews yet. Be the first to add one!</p>
+                    )}
+                  </div>
+
+                  <form onSubmit={handleReviewSubmit} className="flex flex-col gap-2 mt-1 border-t border-white/10 pt-3">
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        placeholder="Your Name..."
+                        value={reviewName}
+                        onChange={(e) => setReviewName(e.target.value)}
+                        className="w-1/2 rounded-xl border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs text-white placeholder:text-slate-400 outline-none"
+                      />
+                      <div className="flex items-center gap-1.5 w-1/2 justify-end">
+                        <span className="text-[10px] text-slate-400 font-bold">Stars:</span>
+                        <select
+                          value={reviewRating}
+                          onChange={(e) => setReviewRating(Number(e.target.value))}
+                          className="rounded-xl border border-white/15 bg-[#131824] px-2 py-1.5 text-xs font-bold text-white"
+                        >
+                          <option value="5">5 Stars</option>
+                          <option value="4">4 Stars</option>
+                          <option value="3">3 Stars</option>
+                          <option value="2">2 Stars</option>
+                          <option value="1">1 Star</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        placeholder="Review comments..."
+                        value={reviewComment}
+                        onChange={(e) => setReviewComment(e.target.value)}
+                        className="flex-1 rounded-xl border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs text-white placeholder:text-slate-400 outline-none focus:border-[#e9dcc9]/50"
+                        required
+                      />
+                      <GlassButton type="submit" disabled={submittingReview} variant="primary" className="px-4 py-1.5">
+                        Submit
+                      </GlassButton>
+                    </div>
+                  </form>
                 </div>
               </div>
             </div>
-          )}
-        </div>
+          </GlassPanel>
+        )}
       </div>
     </Layout>
   );

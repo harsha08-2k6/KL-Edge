@@ -1,6 +1,7 @@
 import { Plus, RotateCcw, Save } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Layout } from "../components/Layout.jsx";
+import { GlassPanel, GlassCard, GlassButton, GlassInput } from "../components/glass/index.js";
 import { readLocal, STORAGE_KEYS, writeLocal } from "../utils/storage.js";
 import { extractTimetableCourseCodes, normalizeSubjectKey } from "../utils/timetable.js";
 
@@ -130,67 +131,59 @@ export default function SubjectNames() {
   };
 
   return (
-    <Layout title="Subject Names">
-      <div className="rounded-xl border border-ink/10 bg-white p-3 shadow-soft">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+    <Layout title="Subject Names" subtitle="TIMETABLE DISPLAY">
+      <GlassPanel className="p-5 mb-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-[10px] font-black uppercase tracking-widest text-ink/40">Timetable Display</p>
-            <h2 className="text-xl font-black text-ink">Subject Names</h2>
-            <p className="mt-0.5 text-xs font-semibold text-ink/50">
-              {selectedTerm || "No year or semester selected"} - {timetableCodeCount} timetable code{timetableCodeCount === 1 ? "" : "s"}
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">Custom Aliases</p>
+            <h2 className="mt-0.5 text-xl font-black text-white">Subject Names</h2>
+            <p className="mt-0.5 text-xs font-semibold text-slate-400">
+              {selectedTerm || "No year or semester selected"} • {timetableCodeCount} timetable code{timetableCodeCount === 1 ? "" : "s"}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={saveNames}
-            className="tap inline-flex h-10 items-center gap-1.5 rounded-lg bg-ink px-3 text-sm font-bold text-paper shadow-soft"
-          >
+          <GlassButton type="button" onClick={saveNames} variant="primary" className="h-10 px-4">
             <Save size={15} />
             Save
-          </button>
+          </GlassButton>
         </div>
 
         {message && (
-          <p className="mt-3 rounded-lg bg-surface px-3 py-2 text-xs font-bold text-ink/60">{message}</p>
+          <p className="mt-3 rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-2 text-xs font-bold text-[#e9dcc9]">
+            {message}
+          </p>
         )}
 
-        <div className="mt-3 grid gap-2 md:grid-cols-[1fr_1.4fr_auto]">
-          <input
+        <div className="mt-4 grid gap-2.5 md:grid-cols-[1fr_1.4fr_auto]">
+          <GlassInput
             value={newKey}
             onChange={(event) => setNewKey(event.target.value)}
             placeholder="Course code or timetable text"
-            className="h-11 rounded-lg border border-ink/10 bg-paper px-3 text-sm font-bold text-ink outline-none focus:border-ink/30"
           />
-          <input
+          <GlassInput
             value={newName}
             onChange={(event) => setNewName(event.target.value)}
             placeholder="Subject name"
-            className="h-11 rounded-lg border border-ink/10 bg-paper px-3 text-sm font-bold text-ink outline-none focus:border-ink/30"
           />
-          <button
-            type="button"
-            onClick={addCustomName}
-            className="tap inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-ink/10 bg-paper px-3 text-sm font-black text-ink"
-          >
+          <GlassButton type="button" onClick={addCustomName} variant="glass" className="h-11 px-4">
             <Plus size={15} />
             Add
-          </button>
+          </GlassButton>
         </div>
-      </div>
+      </GlassPanel>
 
-      <div className="mt-3 space-y-2">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
         {rows.length ? (
           rows.map((row) => {
             const displayValue = subjectNames[row.key] ?? row.defaultName;
 
             return (
-              <article key={row.key} className="rounded-lg border border-ink/10 bg-white p-3 shadow-soft">
+              <GlassCard key={row.key} className="p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-[10px] font-black uppercase tracking-wider text-ink/40">{row.source}</p>
-                    <p className="truncate text-sm font-black text-ink">{row.key}</p>
+                    <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">{row.source}</p>
+                    <p className="truncate text-sm font-black text-white">{row.key}</p>
                     {row.defaultName && (
-                      <p className="mt-0.5 truncate text-xs font-semibold text-ink/50">{row.defaultName}</p>
+                      <p className="mt-0.5 truncate text-xs font-medium text-slate-400">{row.defaultName}</p>
                     )}
                   </div>
                   <button
@@ -198,25 +191,25 @@ export default function SubjectNames() {
                     onClick={() => resetName(row.key)}
                     title="Reset name"
                     aria-label={`Reset ${row.key}`}
-                    className="tap inline-flex h-9 w-9 items-center justify-center rounded-lg border border-ink/10 bg-paper text-ink/60"
+                    className="tap inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/12 bg-white/[0.06] text-slate-300 hover:bg-white/[0.14] hover:text-white"
                   >
                     <RotateCcw size={14} />
                   </button>
                 </div>
-                <input
+                <GlassInput
                   value={displayValue}
                   onChange={(event) => updateName(row.key, event.target.value)}
                   placeholder="Subject name"
-                  className="mt-2 h-11 w-full rounded-lg border border-ink/10 bg-paper px-3 text-sm font-bold text-ink outline-none focus:border-ink/30"
+                  className="mt-3"
                 />
-              </article>
+              </GlassCard>
             );
           })
         ) : (
-          <div className="rounded-lg border border-dashed border-ink/15 bg-white p-5 text-center shadow-soft">
-            <p className="font-black text-ink/60">No attendance subjects yet.</p>
-            <p className="mt-1 text-sm font-semibold text-ink/40">Sync attendance or add a custom timetable subject above.</p>
-          </div>
+          <GlassCard className="p-8 text-center md:col-span-2">
+            <p className="font-black text-white">No attendance subjects yet.</p>
+            <p className="mt-1 text-sm text-slate-400">Sync attendance or add a custom timetable subject above.</p>
+          </GlassCard>
         )}
       </div>
     </Layout>

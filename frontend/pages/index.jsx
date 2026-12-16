@@ -1,16 +1,26 @@
-import { RefreshCw, Settings, Bell, Footprints, Flame, X } from "lucide-react";
+import { RefreshCw, Bell, Flame, X, Zap, BookOpen, Calendar, MapPin, GraduationCap, Users, Gamepad2, ChevronRight, Clock, Award, CheckCircle2, AlertCircle, ExternalLink } from "lucide-react";
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { Link, useNavigate, Navigate } from "react-router-dom";
 import { Layout } from "../components/Layout.jsx";
-import { MetricCard } from "../components/MetricCard.jsx";
-import { GitHubLogo, LinkedInLogo, SOCIAL_LINKS } from "../components/SocialLinks.jsx";
+import { Footer } from "../components/Footer.jsx";
 import { Toast } from "../components/Toast.jsx";
-import { syncAttendance, syncAttendanceOnly, syncTimetableOnly, syncSeatingPlanOnly, syncCgpaOnly, connectLMS, fetchAssignments, disconnectLMS, syncLMS } from "../utils/api.js";
+import { GlassCard, GlassPanel, GlassButton, GlassProgressBar, GlassSectionHeader, GlassModal, GlassInput } from "../components/glass/index.js";
+import { syncAttendanceOnly, syncTimetableOnly, syncSeatingPlanOnly, syncCgpaOnly, connectLMS, disconnectLMS, syncLMS } from "../utils/api.js";
 import { readLocal, STORAGE_KEYS, writeLocal, removeLocal, mergeSeatingPlans } from "../utils/storage.js";
 import { processSyncUpdates, formatNotificationDay, getSlotTimeText } from "../utils/notifications.js";
-import { getCurrentAndNextClass } from "../utils/timetable.js";
+import {
+  getCurrentAndNextClass,
+  buildWeekSchedule,
+  getTodayRows,
+  mergeConsecutiveClasses,
+  buildSubjectNameMap,
+  getSubjectDisplayName,
+  parseCellValue,
+  formatSlotStartTime,
+  dayNames
+} from "../utils/timetable.js";
+import { enrichSubjects } from "../utils/attendance.js";
 import { logVisit, getStreakStats, fetchVisits, syncLeaderboard, getTodayStr } from "../utils/streak.js";
-import MovingEyes from "../components/MovingEyes.jsx";
 
 function getRelativeTimeString(timestamp) {
   if (!timestamp) return "Never updated";
@@ -144,6 +154,8 @@ export default function Home() {
     return Array.isArray(timetableData) ? timetableData : timetableData.grid || [];
   });
   const [customSubjectNames, setCustomSubjectNames] = useState(() => readLocal(STORAGE_KEYS.subjectNames, {}));
+  const [cgpaData, setCgpaData] = useState(() => readLocal(STORAGE_KEYS.cgpa, null));
+  const [targetAttendance, setTargetAttendance] = useState(() => readLocal("kl-edge.target", 75));
   const syncInProgressRef = useRef(false);
   const autoSyncAttemptedRef = useRef(false);
 
@@ -168,6 +180,8 @@ export default function Home() {
     setTimetableGrid(Array.isArray(timetableData) ? timetableData : timetableData.grid || []);
     setCustomSubjectNames(readLocal(STORAGE_KEYS.subjectNames, {}));
     setNotifications(readLocal("kl-edge.recentUpdates", []));
+    setCgpaData(readLocal(STORAGE_KEYS.cgpa, null));
+    setTargetAttendance(readLocal("kl-edge.target", 75));
   }, []);
 
   const performBackgroundSync = useCallback(async (isManual = false) => {
@@ -245,8 +259,9 @@ export default function Home() {
 
       const cgpaPromise = syncCgpaOnly(baseParams)
         .then((res) => {
-          if (res?.cgpa && (res.cgpa.value || (res.cgpa.semesters && res.cgpa.semesters.length > 0))) {
+          if (res?.cgpa && (res.cgpa.value != null || res.cgpa.subjects?.length > 0 || res.cgpa.semesters?.length > 0)) {
             writeLocal(STORAGE_KEYS.cgpa, res.cgpa);
+            loadLocalData();
           }
           return res;
         });
@@ -480,7 +495,28 @@ export default function Home() {
   const { present: presentClass, next: nextClass, remaining: classesRemaining, isHoliday: isTodayHoliday, holiday: todayHoliday } = useMemo(() => {
     return getCurrentAndNextClass(timetableGrid, rawSubjects, customSubjectNames);
   }, [timetableGrid, rawSubjects, customSubjectNames]);
-  
+
+  const todayName = dayNames[new Date().getDay()];
+  const subjectMap = useMemo(() => buildSubjectNameMap(rawSubjects, customSubjectNames), [rawSubjects, customSubjectNames]);
+
+  const todaySchedule = useMemo(() => {
+    if (!Array.isArray(timetableGrid) || !timetableGrid.length) return [];
+    const { schedule } = buildWeekSchedule(timetableGrid);
+    const rows = schedule[todayName]?.length ? schedule[todayName] : getTodayRows(timetableGrid, todayName);
+    return mergeConsecutiveClasses(rows || []).map((item) => {
+      const parsed = parseCellValue(item.value);
+      const displayTitle = getSubjectDisplayName(parsed.courseCode, subjectMap) || parsed.courseCode || item.value;
+      const startTime = formatSlotStartTime(item.slot);
+      return {
+        ...item,
+        courseCode: parsed.courseCode,
+        classroom: parsed.classroom,
+        title: displayTitle,
+        startTime: startTime || item.slot
+      };
+    });
+  }, [timetableGrid, todayName, subjectMap]);
+
   const dashboardStats = useMemo(() => {
     // 1. Next Class Time
     let nextClassMins = null;
@@ -489,14 +525,16 @@ export default function Home() {
       nextClassMins = Math.max(0, nextClass.startMinutes - currentMinutes);
     }
 
-    // 2. Attendance
-    let totalPresent = 0;
-    let totalClasses = 0;
-    rawSubjects.forEach(sub => {
-      totalPresent += (sub.present || 0);
-      totalClasses += (sub.total || 0);
-    });
-    const overallAttendance = totalClasses > 0 ? Math.round((totalPresent / totalClasses) * 100) : null;
+    // 2. Overall Attendance using existing enrichSubjects calculation
+    const enriched = enrichSubjects(rawSubjects, targetAttendance);
+    let overallAttendance = null;
+    if (enriched.length > 0) {
+      const valid = enriched.filter((s) => Number.isFinite(Number(s.final)));
+      if (valid.length > 0) {
+        const sum = valid.reduce((acc, s) => acc + Number(s.final), 0);
+        overallAttendance = Math.round(sum / valid.length);
+      }
+    }
 
     // 3. Assignments Due Today
     const assignmentsDueToday = lmsAssignments.filter(a => {
@@ -512,698 +550,646 @@ export default function Home() {
       assignmentsDueToday,
       classesRemaining
     };
-  }, [nextClass, rawSubjects, lmsAssignments, classesRemaining]);
+  }, [nextClass, rawSubjects, targetAttendance, lmsAssignments, classesRemaining]);
 
   const getUrgency = (dueDateStr) => {
-      if (!dueDateStr) return { color: "border-ink/10 bg-surface", text: "text-ink/60", label: "No Date", dot: "" };
-      const due = new Date(dueDateStr).getTime();
-      const now = Date.now();
-      const diffDays = Math.ceil((due - now) / (1000 * 60 * 60 * 24));
-      if (diffDays <= 1) return { color: "border-ink/20 bg-ink/5", text: "text-ink font-bold", label: diffDays <= 0 ? "Due today" : "Due tomorrow", dot: "●" };
-      if (diffDays <= 3) return { color: "border-ink/10 bg-white", text: "text-ink/80 font-bold", label: `Due in ${diffDays} days`, dot: "○" };
-      if (diffDays <= 7) return { color: "border-ink/10 bg-white", text: "text-ink/70 font-bold", label: `Due in ${diffDays} days`, dot: "○" };
-      return { color: "border-ink/10 bg-white", text: "text-ink/60 font-bold", label: `Due in ${diffDays} days`, dot: "○" };
+    if (!dueDateStr) return { color: "border-white/10 bg-white/[0.05]", text: "text-slate-400", label: "No Date", dot: "○" };
+    const due = new Date(dueDateStr).getTime();
+    const now = Date.now();
+    const diffDays = Math.ceil((due - now) / (1000 * 60 * 60 * 24));
+    if (diffDays <= 1) return { color: "border-rose-400/25 bg-rose-500/[0.08]", text: "text-rose-300 font-bold", label: diffDays <= 0 ? "Due today" : "Due tomorrow", dot: "●" };
+    if (diffDays <= 3) return { color: "border-amber-400/25 bg-amber-500/[0.08]", text: "text-amber-300 font-bold", label: `Due in ${diffDays} days`, dot: "●" };
+    if (diffDays <= 7) return { color: "border-[#e9dcc9]/20 bg-white/[0.06]", text: "text-[#e9dcc9] font-bold", label: `Due in ${diffDays} days`, dot: "○" };
+    return { color: "border-white/12 bg-white/[0.05]", text: "text-slate-300 font-semibold", label: `Due in ${diffDays} days`, dot: "○" };
   };
 
   const urgentAssignmentsCount = lmsAssignments.filter(a => {
-      const diffDays = Math.ceil((new Date(a.dueDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
-      return diffDays <= 3;
+    const diffDays = Math.ceil((new Date(a.dueDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+    return diffDays <= 3;
   }).length;
+
+  const credentialsObj = readLocal(STORAGE_KEYS.credentials, {});
+  const studentGreeting = credentialsObj?.erpId ? `Hey, ${credentialsObj.erpId}` : "Hey, Student";
+  const cgpaValue = typeof cgpaData === "number" ? cgpaData : cgpaData?.value;
 
   if (!hasCredentials) {
     return <Navigate to="/settings" replace />;
   }
 
+  const attendancePct = dashboardStats.overallAttendance;
+  const attendanceBarTone =
+    attendancePct == null ? "cream" : attendancePct >= targetAttendance ? "cream" : attendancePct >= 65 ? "warning" : "danger";
+
+  const activeFocusClass = presentClass || nextClass;
+
   return (
     <Layout
-      title="Dashboard"
+      title={studentGreeting}
+      subtitle="CAMPUS COMPANION"
       width="full"
+      showSearch={false}
       action={
-        <div className="flex flex-wrap items-center justify-end gap-2 md:gap-3">
+        <div className="flex items-center gap-2">
           {streakStats.streak > 0 && (
             <Link
               to="/streak"
-              className="tap flex h-10 md:h-11 items-center gap-1.5 md:gap-2 rounded-lg border border-ink/10 bg-white px-3 md:px-4 text-sm md:text-base font-black text-ink transition-colors hover:bg-surface"
+              className="tap flex h-10 items-center gap-1.5 rounded-2xl border border-white/[0.15] bg-white/[0.08] px-3 text-xs font-black text-[#e9dcc9] backdrop-blur-xl transition-all hover:bg-white/[0.14]"
               title={`${streakStats.streak} Day Streak`}
             >
-              🔥 {streakStats.streak}
+              <Flame size={15} className="text-amber-400" />
+              <span>{streakStats.streak}</span>
             </Link>
           )}
 
-          <Link
-            to="/settings"
-            aria-label="Settings"
-            title="Settings"
-            className="tap inline-flex h-10 w-10 md:h-11 md:w-11 items-center justify-center rounded-lg border border-ink/10 bg-white text-ink/70 shadow-soft transition-colors hover:text-ink"
-          >
-            <Settings size={18} className="md:h-5 md:w-5" aria-hidden="true" />
-          </Link>
           <button
             onClick={handleFullResync}
             disabled={syncBusy || lmsBusy}
-            className="tap inline-flex h-10 md:h-11 items-center gap-1.5 md:gap-2 rounded-lg bg-ink px-3 md:px-5 text-sm md:text-base font-bold text-paper shadow-soft transition-transform hover:-translate-y-0.5 active:translate-y-0"
+            className="tap inline-flex h-10 items-center gap-1.5 rounded-2xl border border-[#e9dcc9]/30 bg-[#e9dcc9] px-3.5 text-xs font-black text-[#0b0e14] shadow-[0_8px_24px_rgba(233,220,201,0.18)] transition-all hover:bg-[#f3eadb] active:scale-[0.98] disabled:opacity-50"
           >
-            <RefreshCw size={16} className={syncBusy ? "animate-spin" : ""} />
-            {syncBusy ? "Syncing..." : "Resync"}
+            <RefreshCw size={14} className={syncBusy ? "animate-spin" : ""} />
+            <span>{syncBusy ? "Syncing..." : "Resync"}</span>
           </button>
         </div>
       }
     >
-      {/* In-Website Changes Popup Modal */}
-      {showChangesPopup && syncChanges.length > 0 && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4 backdrop-blur-sm animate-fade-in">
-          <div className="relative w-full max-w-md rounded-2xl border border-ink/10 bg-white p-6 shadow-xl animate-in fade-in zoom-in-95 duration-150">
-            {/* Close button */}
-            <button
-              onClick={() => setShowChangesPopup(false)}
-              className="absolute right-4 top-4 tap flex h-8 w-8 items-center justify-center rounded-lg bg-surface text-ink/50 hover:bg-ink/10 hover:text-ink transition-colors"
-              aria-label="Close popup"
-            >
-              ×
-            </button>
+      {/* Schedule Changes Modal */}
+      <GlassModal
+        open={showChangesPopup && syncChanges.length > 0}
+        onClose={() => setShowChangesPopup(false)}
+        title={syncChanges.length === 1 ? "Class Schedule Updated" : `${syncChanges.length} Class Changes`}
+        subtitle="Detected during latest ERP synchronization"
+      >
+        {syncChanges.length === 1 ? (
+          (() => {
+            const ch = syncChanges[0];
+            const relativeDay = formatNotificationDay(ch.day);
+            const timeStr = ch.slot ? getSlotTimeText(ch.slot) : (ch.newSlot ? getSlotTimeText(ch.newSlot) : "");
+            return (
+              <div className="space-y-3">
+                <div className="text-xs font-bold uppercase tracking-wider text-[#e9dcc9] flex items-center gap-1.5">
+                  <Calendar size={13} /> {relativeDay}{timeStr ? `, ${timeStr}` : ""}
+                </div>
+                <div className="text-lg font-black text-white leading-tight">
+                  {ch.subject || ch.newSubject || ch.courseCode}
+                </div>
+                <div className="rounded-2xl border border-white/10 bg-white/[0.05] p-3.5 text-xs font-semibold text-slate-200 space-y-1.5">
+                  {ch.type === "room_changed" && (
+                    <div>Room: <span className="line-through text-rose-300">{ch.oldRoom}</span> → <span className="text-emerald-300 font-bold">{ch.newRoom}</span></div>
+                  )}
+                  {ch.type === "rescheduled" && (
+                    <div>Moved from <span className="line-through text-rose-300">{getSlotTimeText(ch.oldSlot)}</span> → <span className="text-emerald-300 font-bold">{getSlotTimeText(ch.newSlot)}</span></div>
+                  )}
+                  {ch.type === "subject_changed" && (
+                    <div>Subject: <span className="line-through text-rose-300">{ch.oldSubject}</span> → <span className="text-emerald-300 font-bold">{ch.newSubject}</span></div>
+                  )}
+                  {ch.type === "added" && (
+                    <div className="text-emerald-300 font-bold">New class added in Room {ch.room}</div>
+                  )}
+                  {ch.type === "cancelled" && (
+                    <div className="text-rose-300 font-bold">Class is cancelled</div>
+                  )}
+                  {ch.type === "faculty_changed" && (
+                    <div>Faculty: <span className="line-through text-rose-300">{ch.oldFaculty}</span> → <span className="text-emerald-300 font-bold">{ch.newFaculty}</span></div>
+                  )}
+                </div>
+              </div>
+            );
+          })()
+        ) : (
+          <div>
+            <div className="max-h-[260px] overflow-y-auto space-y-2.5 pr-1 custom-scrollbar">
+              {syncChanges.map((ch, idx) => {
+                const relativeDay = formatNotificationDay(ch.day);
+                let changeDesc = "Updated";
+                if (ch.type === "room_changed") changeDesc = "Room changed";
+                else if (ch.type === "rescheduled") changeDesc = "Rescheduled";
+                else if (ch.type === "subject_changed") changeDesc = "Subject changed";
+                else if (ch.type === "added") changeDesc = "Class added";
+                else if (ch.type === "cancelled") changeDesc = "Cancelled";
+                else if (ch.type === "faculty_changed") changeDesc = "Faculty changed";
 
-            {syncChanges.length === 1 ? (
-              // Single Change Layout
-              <div>
-                <h3 className="text-base font-black text-ink flex items-center gap-2">
-                  <span className="text-amber">🔔</span> Class Schedule Updated
-                </h3>
-                
-                {(() => {
-                  const ch = syncChanges[0];
-                  const relativeDay = formatNotificationDay(ch.day);
-                  const timeStr = ch.slot ? getSlotTimeText(ch.slot) : (ch.newSlot ? getSlotTimeText(ch.newSlot) : "");
-                  
-                  return (
-                    <div className="mt-4 space-y-3">
-                      <div className="text-sm font-black text-ink/80 flex items-center gap-1.5">
-                        <span>📅</span> {relativeDay}{timeStr ? `, ${timeStr}` : ""}
-                      </div>
-                      <div className="text-lg font-black text-ink leading-tight">
-                        {ch.subject || ch.newSubject || ch.courseCode}
-                      </div>
-                      
-                      <div className="rounded-xl bg-surface p-3 text-xs font-bold text-ink/70 border border-ink/5 space-y-1.5">
-                        {ch.type === "room_changed" && (
-                          <div>Room: <span className="line-through text-coral">{ch.oldRoom}</span> → <span className="text-mint">{ch.newRoom}</span></div>
-                        )}
-                        {ch.type === "rescheduled" && (
-                          <div>Moved from <span className="line-through text-coral">{getSlotTimeText(ch.oldSlot)}</span> → <span className="text-mint">{getSlotTimeText(ch.newSlot)}</span></div>
-                        )}
-                        {ch.type === "subject_changed" && (
-                          <div>Subject: <span className="line-through text-coral">{ch.oldSubject}</span> → <span className="text-mint">{ch.newSubject}</span></div>
-                        )}
-                        {ch.type === "added" && (
-                          <div className="text-mint">New class added in Room {ch.room}</div>
-                        )}
-                        {ch.type === "cancelled" && (
-                          <div className="text-coral">Class is cancelled</div>
-                        )}
-                        {ch.type === "faculty_changed" && (
-                          <div>Faculty: <span className="line-through text-coral">{ch.oldFaculty}</span> → <span className="text-mint">{ch.newFaculty}</span></div>
-                        )}
-                      </div>
-                      <div className="text-[10px] text-ink/40 font-semibold text-right mt-1">
-                        Updated just now
-                      </div>
+                return (
+                  <div key={idx} className="rounded-2xl border border-white/10 bg-white/[0.06] p-3 text-xs font-semibold text-slate-200">
+                    <div className="flex justify-between items-start gap-2">
+                      <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">{relativeDay}</span>
+                      <span className="text-[10px] text-[#e9dcc9] font-bold">{changeDesc}</span>
                     </div>
-                  );
-                })()}
-              </div>
-            ) : (
-              // Multiple Changes Layout
-              <div>
-                <h3 className="text-base font-black text-ink flex items-center gap-2">
-                  <span className="text-amber">🔔</span> {syncChanges.length} Class Changes
-                </h3>
-                
-                <div className="mt-4 max-h-[250px] overflow-y-auto space-y-2.5 pr-1">
-                  {syncChanges.map((ch, idx) => {
-                    const relativeDay = formatNotificationDay(ch.day);
-                    const timeStr = ch.slot ? getSlotTimeText(ch.slot) : (ch.newSlot ? getSlotTimeText(ch.newSlot) : "");
-                    
-                    let changeDesc = "";
-                    if (ch.type === "room_changed") changeDesc = "Room changed";
-                    else if (ch.type === "rescheduled") changeDesc = "Class rescheduled";
-                    else if (ch.type === "subject_changed") changeDesc = "Subject changed";
-                    else if (ch.type === "added") changeDesc = "Class added";
-                    else if (ch.type === "cancelled") changeDesc = "Class cancelled";
-                    else if (ch.type === "faculty_changed") changeDesc = "Faculty changed";
-
-                    return (
-                      <div key={idx} className="rounded-xl border border-ink/5 bg-surface p-3 text-xs font-bold text-ink/80 shadow-soft">
-                        <div className="flex justify-between items-start gap-2">
-                          <span className="text-[10px] text-ink/40 font-black uppercase tracking-wider">{relativeDay}</span>
-                          <span className="text-[10px] text-coral font-bold">{changeDesc}</span>
-                        </div>
-                        <h4 className="mt-1 text-sm font-black text-ink leading-tight">
-                          {ch.subject || ch.newSubject || ch.courseCode}
-                        </h4>
-                        <div className="mt-2 text-[11px] text-ink/60 space-y-1">
-                          {ch.type === "room_changed" && (
-                            <div>Room: <span className="line-through text-coral/75">{ch.oldRoom}</span> → <span className="text-mint font-bold">{ch.newRoom}</span></div>
-                          )}
-                          {ch.type === "rescheduled" && (
-                            <div>Moved: <span className="line-through text-coral/75">{getSlotTimeText(ch.oldSlot)}</span> → <span className="text-mint font-bold">{getSlotTimeText(ch.newSlot)}</span></div>
-                          )}
-                          {ch.type === "subject_changed" && (
-                            <div>Subject: <span className="line-through text-coral/75">{ch.oldSubject}</span> → <span className="text-mint font-bold">{ch.newSubject}</span></div>
-                          )}
-                          {ch.type === "added" && (
-                            <div>Room: <span className="text-mint font-bold">{ch.room}</span></div>
-                          )}
-                          {ch.type === "cancelled" && (
-                            <div className="text-coral/80 font-bold">Cancelled</div>
-                          )}
-                          {ch.type === "faculty_changed" && (
-                            <div>Faculty: <span className="line-through text-coral/75">{ch.oldFaculty}</span> → <span className="text-mint font-bold">{ch.newFaculty}</span></div>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-                
-                <div className="mt-5 flex justify-end gap-2">
-                  <button
-                    onClick={() => {
-                      setShowChangesPopup(false);
-                      toggleNotificationsPanel();
-                    }}
-                    className="tap flex items-center justify-center rounded-lg bg-ink px-4 text-xs font-black text-paper hover:bg-ink/90 active:scale-95 transition-all"
-                  >
-                    View History
-                  </button>
-                  <button
-                    onClick={() => setShowChangesPopup(false)}
-                    className="tap flex items-center justify-center rounded-lg bg-surface px-4 text-xs font-bold text-ink/75 hover:bg-ink/10 active:scale-95 transition-all"
-                  >
-                    Dismiss
-                  </button>
-                </div>
-              </div>
-            )}
+                    <h4 className="mt-1 text-sm font-black text-white leading-tight">
+                      {ch.subject || ch.newSubject || ch.courseCode}
+                    </h4>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="mt-5 flex justify-end gap-2">
+              <GlassButton
+                variant="primary"
+                onClick={() => {
+                  setShowChangesPopup(false);
+                  toggleNotificationsPanel();
+                }}
+              >
+                View History
+              </GlassButton>
+              <GlassButton variant="subtle" onClick={() => setShowChangesPopup(false)}>
+                Dismiss
+              </GlassButton>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </GlassModal>
 
-      {/* Sync Status Banner */}
-      <div className="mb-4 flex items-center justify-between rounded-xl border border-ink/10 bg-white/80 px-4 py-2.5 md:py-3.5 text-xs md:text-sm font-bold text-ink/70 shadow-soft backdrop-blur-sm">
+      {/* Notifications Modal */}
+      <GlassModal
+        open={showNotificationsPanel}
+        onClose={() => setShowNotificationsPanel(false)}
+        title="Recent Updates"
+        subtitle="Timetable and seating changes"
+      >
+        <div className="max-h-[340px] overflow-y-auto space-y-2.5 pr-1 custom-scrollbar">
+          {notifications.length === 0 ? (
+            <div className="py-8 text-center">
+              <p className="text-sm font-bold text-slate-300">No recent changes detected</p>
+              <p className="mt-1 text-xs text-slate-400">Changes to your timetable or seating plan will appear here.</p>
+            </div>
+          ) : (
+            notifications.map((item) => (
+              <div
+                key={item.id}
+                className={`rounded-2xl border p-3.5 ${
+                  item.type === "room_change"
+                    ? "border-rose-400/20 bg-rose-500/[0.08]"
+                    : "border-emerald-400/20 bg-emerald-500/[0.08]"
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-slate-300">
+                    {item.type === "room_change" ? "Timetable" : "Seating Plan"}
+                  </span>
+                  <span className="text-[10px] text-slate-400">
+                    {new Date(item.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                  </span>
+                </div>
+                <h5 className="mt-1 text-xs font-black text-white">{item.title}</h5>
+                <p className="mt-1 text-[11px] text-slate-300 leading-relaxed">{item.message}</p>
+              </div>
+            ))
+          )}
+        </div>
+        {notifications.length > 0 && (
+          <div className="mt-4 border-t border-white/10 pt-3 text-right">
+            <button
+              onClick={() => {
+                writeLocal("kl-edge.recentUpdates", []);
+                setNotifications([]);
+              }}
+              className="text-xs font-bold text-rose-300 hover:underline"
+            >
+              Clear All History
+            </button>
+          </div>
+        )}
+      </GlassModal>
+
+      {/* LMS Connection Modal */}
+      <GlassModal
+        open={showLmsModal}
+        onClose={() => setShowLmsModal(false)}
+        title="Connect KL University LMS"
+        subtitle="Login with your Moodle credentials"
+      >
+        <form onSubmit={handleLmsConnect} className="space-y-4">
+          <div>
+            <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-300">LMS Username</label>
+            <GlassInput
+              type="text"
+              value={lmsUsername}
+              onChange={(e) => setLmsUsername(e.target.value)}
+              placeholder="Enter university ID"
+              required
+            />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-300">LMS Password</label>
+            <GlassInput
+              type="password"
+              value={lmsPassword}
+              onChange={(e) => setLmsPassword(e.target.value)}
+              placeholder="Enter LMS password"
+              required
+            />
+          </div>
+          {lmsError && <p className="text-xs font-bold text-rose-300">{lmsError}</p>}
+          <div className="flex gap-2 pt-2">
+            <GlassButton type="submit" variant="primary" disabled={lmsBusy} className="flex-1 h-11">
+              {lmsBusy ? "Connecting..." : "Connect LMS"}
+            </GlassButton>
+            <GlassButton type="button" variant="subtle" onClick={() => setShowLmsModal(false)} className="h-11">
+              Cancel
+            </GlassButton>
+          </div>
+        </form>
+      </GlassModal>
+
+      {/* Subtle Sync Status Bar */}
+      <div className="mb-4 flex items-center justify-between rounded-2xl border border-white/[0.12] bg-white/[0.06] px-4 py-2.5 text-xs font-semibold text-slate-300 backdrop-blur-xl">
         <div className="flex items-center gap-2">
-          <span className={`inline-block h-2 w-2 md:h-2.5 md:w-2.5 rounded-full ${
-            syncStatus === "syncing" ? "bg-amber animate-pulse" :
-            syncStatus === "success" ? "bg-mint" :
-            syncStatus === "failed" ? "bg-coral" : "bg-mint/60"
-          }`} />
+          <span
+            className={`inline-block h-2 w-2 rounded-full ${
+              syncStatus === "syncing"
+                ? "bg-amber-400 animate-pulse"
+                : syncStatus === "success"
+                ? "bg-emerald-400"
+                : syncStatus === "failed"
+                ? "bg-rose-400"
+                : "bg-[#e9dcc9]/80"
+            }`}
+          />
           <span>
-            {syncStatus === "syncing" && "Updating data..."}
+            {syncStatus === "syncing" && "Syncing ERP & streak data..."}
             {syncStatus === "success" && "Updated just now"}
-            {syncStatus === "failed" && "Couldn't refresh. Showing your last saved data."}
+            {syncStatus === "failed" && "Couldn't refresh. Showing saved data."}
             {syncStatus === "idle" && `Last updated ${relativeTime}`}
           </span>
         </div>
-        {syncStatus === "idle" && (
-          <span className="text-[10px] md:text-xs text-ink/40">
-            {lastUpdated ? new Date(lastUpdated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "Auto-refreshing in background"}
-          </span>
-        )}
+        <span className="text-[11px] text-slate-400">
+          {lastUpdated ? new Date(lastUpdated).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "Auto-sync"}
+        </span>
       </div>
 
       {message && (
-        <div className="mb-3 rounded-xl border border-ink/10 bg-white/80 px-3 py-2 text-sm font-bold text-ink/70 shadow-soft">
+        <div className="mb-4 rounded-2xl border border-amber-400/25 bg-amber-500/10 px-4 py-2.5 text-xs font-bold text-amber-200 backdrop-blur-md">
           {message}
         </div>
       )}
 
-      {showNotificationsPanel && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-md rounded-2xl border border-ink/10 bg-white p-5 shadow-lg animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between border-b border-ink/5 pb-3">
-              <h3 className="text-base font-black text-ink flex items-center gap-2">
-                <Bell size={18} className="text-ink/70" />
-                Recent Updates
-              </h3>
-              <button
-                onClick={() => setShowNotificationsPanel(false)}
-                className="tap rounded-lg bg-surface px-2.5 py-1 text-xs font-bold text-ink/60 hover:bg-ink/10 hover:text-ink"
+      {/* Main Dashboard Bento Grid */}
+      <div className="space-y-4 md:space-y-5">
+        {/* Top Row: Attendance + Next/Ongoing Class + Quick Stats */}
+        <section className="grid grid-cols-2 lg:grid-cols-12 gap-3.5 md:gap-4">
+          {/* Primary Attendance Hero Card */}
+          <GlassCard strong className="col-span-2 lg:col-span-5 p-5 md:p-6 flex flex-col justify-between">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#e9dcc9]">
+                ATTENDANCE
+              </p>
+              <Link
+                to="/subjects"
+                aria-label="Manage Attendance"
+                className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.12] bg-white/[0.08] text-[#e9dcc9] transition-colors hover:bg-white/[0.16]"
               >
-                Close
-              </button>
+                <Zap size={16} />
+              </Link>
             </div>
 
-            <div className="mt-4 max-h-[350px] overflow-y-auto space-y-2.5 pr-1">
-              {notifications.length === 0 ? (
-                <div className="py-8 text-center">
-                  <p className="text-sm font-black text-ink/40">No recent changes detected</p>
-                  <p className="mt-1 text-xs text-ink/30">Changes to your timetable or seating plan will appear here.</p>
+            <div className="mt-3">
+              <p className="text-4xl md:text-5xl font-black tracking-tight text-white">
+                {attendancePct != null ? `${attendancePct}%` : "--"}
+              </p>
+              <div className="mt-4">
+                <GlassProgressBar value={attendancePct ?? 0} tone={attendanceBarTone} height="h-2.5" />
+              </div>
+            </div>
+
+            <div className="mt-4 flex items-center justify-between text-[11px] font-bold tracking-wider">
+              <span className="text-slate-400 uppercase">TARGET: {targetAttendance}%</span>
+              <Link to="/subjects" className="inline-flex items-center gap-1 text-[#e9dcc9] hover:underline uppercase">
+                MANAGE <ChevronRight size={13} />
+              </Link>
+            </div>
+          </GlassCard>
+
+          {/* Next / Ongoing Class Card */}
+          <GlassCard className="col-span-1 lg:col-span-4 p-4 md:p-6 flex flex-col justify-between">
+            <div className="flex items-center gap-2 text-slate-400">
+              <BookOpen size={14} className="shrink-0" />
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em]">
+                {presentClass ? "ONGOING" : "NEXT"}
+              </p>
+            </div>
+
+            {isTodayHoliday && todayHoliday ? (
+              <div className="my-3">
+                <p className="text-base md:text-lg font-black text-white leading-tight line-clamp-2">
+                  {todayHoliday.name}
+                </p>
+                <p className="mt-1.5 text-xs font-bold text-[#e9dcc9]">Holiday • No classes</p>
+              </div>
+            ) : activeFocusClass ? (
+              <div className="my-3">
+                <p className="text-lg md:text-2xl font-black text-white leading-tight truncate">
+                  {activeFocusClass.courseCode || activeFocusClass.subjectName}
+                </p>
+                <p className="mt-1 text-xs font-medium text-slate-300 truncate">
+                  {activeFocusClass.subjectName}
+                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-bold text-[#e9dcc9]">
+                  <span>{activeFocusClass.timeString || activeFocusClass.slot}</span>
+                  {activeFocusClass.classroom && (
+                    <span className="rounded-lg border border-white/10 bg-white/[0.06] px-2 py-0.5 text-[11px] text-white">
+                      {activeFocusClass.classroom}
+                    </span>
+                  )}
                 </div>
-              ) : (
-                notifications.map((item) => (
-                  <div
-                    key={item.id}
-                    className={`rounded-xl border p-3 shadow-soft transition-colors ${
-                      item.type === "room_change"
-                        ? "border-coral/20 bg-coral/5"
-                        : "border-mint/20 bg-mint/5"
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="text-[10px] font-black uppercase tracking-widest text-ink/40">
-                        {item.type === "room_change" ? "🏫 Timetable" : "🎟️ Seating Plan"}
-                      </span>
-                      <span className="text-[9px] font-semibold text-ink/30">
-                        {new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                      </span>
-                    </div>
-                    <h5 className="mt-1 text-xs font-black text-ink">{item.title}</h5>
-                    <p className="mt-1.5 text-[11px] font-semibold text-ink/70 leading-relaxed">
-                      {item.message}
-                    </p>
-                  </div>
-                ))
-              )}
-            </div>
-
-            {notifications.length > 0 && (
-              <div className="mt-4 border-t border-ink/5 pt-3 text-right">
-                <button
-                  onClick={() => {
-                    writeLocal("kl-edge.recentUpdates", []);
-                    setNotifications([]);
-                  }}
-                  className="tap text-xs font-bold text-coral hover:underline"
-                >
-                  Clear All History
-                </button>
+              </div>
+            ) : (
+              <div className="my-3">
+                <p className="text-base md:text-lg font-black text-white">All Done</p>
+                <p className="mt-1 text-xs font-medium text-slate-400">No more classes today</p>
               </div>
             )}
-          </div>
-        </div>
-      )}
 
+            <Link to="/timetable" className="text-[11px] font-bold uppercase tracking-wider text-slate-400 hover:text-[#e9dcc9]">
+              {classesRemaining > 0 ? `${classesRemaining} remaining today` : "View schedule →"}
+            </Link>
+          </GlassCard>
 
-      {/* LMS Connection Modal */}
-      {showLmsModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-md rounded-2xl border border-ink/10 bg-white p-6 shadow-xl animate-in fade-in zoom-in-95 duration-150">
-            <h3 className="text-lg font-black text-ink mb-1">Connect KL University LMS</h3>
-            <p className="text-xs font-semibold text-ink/60 mb-5">Login with your LMS credentials.</p>
-            
-            <form onSubmit={handleLmsConnect} className="space-y-4">
-              <div>
-                <label className="mb-1.5 block text-xs font-bold text-ink/70">LMS Username</label>
-                <input
-                  type="text"
-                  value={lmsUsername}
-                  onChange={(e) => setLmsUsername(e.target.value)}
-                  className="w-full rounded-xl border border-ink/10 bg-surface px-4 py-3 text-sm font-semibold outline-none transition-colors focus:border-mint"
-                  required
-                />
-              </div>
-              <div>
-                <label className="mb-1.5 block text-xs font-bold text-ink/70">LMS Password</label>
-                <input
-                  type="password"
-                  value={lmsPassword}
-                  onChange={(e) => setLmsPassword(e.target.value)}
-                  className="w-full rounded-xl border border-ink/10 bg-surface px-4 py-3 text-sm font-semibold outline-none transition-colors focus:border-mint"
-                  required
-                />
-              </div>
-              {lmsError && (
-                <p className="text-xs font-bold text-coral">{lmsError}</p>
-              )}
-              <div className="pt-2">
-                <button
-                  type="submit"
-                  disabled={lmsBusy}
-                  className="tap w-full rounded-xl bg-ink py-3.5 text-sm font-black text-white hover:bg-ink/90 transition-colors disabled:opacity-50"
-                >
-                  {lmsBusy ? "Connecting..." : "Connect LMS"}
-                </button>
-              </div>
-              <div className="flex justify-center items-center mt-2">
-                <button 
-                  type="button" 
-                  onClick={() => setShowLmsModal(false)}
-                  className="text-xs font-bold text-ink/40 hover:text-ink"
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Bento Grid Container for Desktop */}
-      <div className="flex flex-col gap-4 md:gap-5 min-h-[80vh]">
-        
-        {/* Main Content Area */}
-        <div className="flex flex-col gap-4">
-          
-          {/* Current and Next Class or Holiday Notice */}
-          {isTodayHoliday && todayHoliday ? (
-            <div className="rounded-xl border border-amber-500/25 bg-gradient-to-br from-amber-500/10 via-orange-500/5 to-amber-500/10 p-5 md:p-6 shadow-soft">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-3 py-1 text-xs font-black text-amber-700">
-                  {todayHoliday.isSocialService ? "🤝 Social Service Activity" : (todayHoliday.isSundayFestival ? "🪔 Sunday Festival" : "🌴 University Holiday")}
-                </span>
-                <span className="text-[11px] font-bold text-ink/50 uppercase tracking-wider">
-                  Academic Calendar 2026
-                </span>
-              </div>
-              <h2 className="mt-3 text-xl md:text-2xl font-black text-ink">
-                Holiday due to {todayHoliday.name}
-              </h2>
-              {todayHoliday.subEvent && (
-                <p className="mt-1 text-sm font-bold text-amber-700">
-                  ✨ {todayHoliday.subEvent}
-                </p>
-              )}
-              {todayHoliday.activityNotes && (
-                <div className="mt-3 rounded-lg border border-amber-500/20 bg-white/80 p-3 text-xs font-semibold text-ink/80">
-                  <span className="font-bold text-amber-800">📌 Mandatory Notice:</span> {todayHoliday.activityNotes}
-                </div>
-              )}
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-ink/5 pt-3">
-                <p className="text-xs font-bold text-ink/60">
-                  Timetable is suspended today. Enjoy your holiday! 🎉
-                </p>
-                <Link
-                  to="/calendar"
-                  className="tap inline-flex items-center gap-1 text-xs font-bold text-mint hover:underline"
-                >
-                  View Academic Calendar →
-                </Link>
-              </div>
+          {/* Academic Snapshot Card (CGPA & Streak / Assignments) */}
+          <GlassCard className="col-span-1 lg:col-span-3 p-4 md:p-6 flex flex-col justify-between">
+            <div className="flex items-center gap-2 text-slate-400">
+              <Award size={14} className="shrink-0" />
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em]">ACADEMICS</p>
             </div>
-          ) : (
-            <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {/* Ongoing Class Card */}
-              <div className="rounded-xl border border-ink/10 bg-white/80 p-4 md:p-6 shadow-soft flex flex-col h-full">
-                <div className="flex items-center justify-between">
-                  <span className="rounded-full border border-ink/10 bg-ink/5 px-2.5 py-0.5 md:px-3 md:py-1 text-[10px] md:text-xs font-black text-ink/70 uppercase tracking-wider">
-                    Ongoing Class
-                  </span>
-                  {presentClass && (
-                    <span className="text-[10px] md:text-xs font-black uppercase tracking-widest text-ink/40">
-                      {presentClass.slot}
-                    </span>
-                  )}
-                </div>
-                {presentClass ? (
-                  <div className="mt-3 md:mt-4 flex flex-col flex-grow">
-                    <div>
-                      <h2 className="text-base md:text-xl font-black text-ink leading-tight">
-                        {presentClass.subjectName}
-                      </h2>
-                      <p className="mt-0.5 md:mt-1 text-[10px] md:text-xs font-semibold text-ink/45 uppercase tracking-wide">
-                        {presentClass.courseCode}
-                      </p>
-                    </div>
-                    <div className="mt-auto pt-3 md:pt-4 flex flex-wrap gap-1.5 md:gap-2 text-[11px] md:text-sm font-bold text-ink/70">
-                      <span className="rounded-md bg-surface px-2 py-1 md:px-3 md:py-1.5 flex items-center gap-1">
-                        🕒 {presentClass.timeString}
-                      </span>
-                      {presentClass.classroom && (
-                        <span className="rounded-md bg-surface px-2 py-1 md:px-3 md:py-1.5 flex items-center gap-1 text-sm md:text-base font-black text-ink">
-                          🏫 Room {presentClass.classroom}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                ) : (
-                  <div className="mt-4 md:mt-8 py-4 md:py-6 text-center">
-                    <p className="text-xs md:text-base font-black text-ink/40">No ongoing class right now</p>
-                    <p className="mt-0.5 md:mt-1.5 text-[10px] md:text-sm text-ink/30">Enjoy your break! ☕</p>
-                  </div>
-                )}
-              </div>
 
-              {/* Next Class Card */}
-              <div className="rounded-xl border border-ink/10 bg-white/80 p-4 md:p-6 shadow-soft flex flex-col h-full">
-                <div className="flex items-center justify-between">
-                  <span className="rounded-full border border-ink/10 bg-ink/5 px-2.5 py-0.5 md:px-3 md:py-1 text-[10px] md:text-xs font-black text-ink/70 uppercase tracking-wider">
-                    Next Class
-                  </span>
-                  {nextClass && (
-                    <span className="text-[10px] md:text-xs font-black uppercase tracking-widest text-ink/40">
-                      {nextClass.slot}
-                    </span>
-                  )}
-                </div>
-                {nextClass ? (
-                  <div className="mt-3 md:mt-4 flex flex-col flex-grow">
-                    <div>
-                      <h2 className="text-base md:text-xl font-black text-ink leading-tight">
-                        {nextClass.subjectName}
-                      </h2>
-                      <p className="mt-0.5 md:mt-1 text-[10px] md:text-xs font-semibold text-ink/45 uppercase tracking-wide">
-                        {nextClass.courseCode}
-                      </p>
-                    </div>
-                    <div className="mt-auto pt-3 md:pt-4 flex flex-wrap gap-1.5 md:gap-2 text-[11px] md:text-sm font-bold text-ink/70">
-                      <span className="rounded-md bg-surface px-2 py-1 md:px-3 md:py-1.5 flex items-center gap-1">
-                        🕒 {nextClass.timeString}
-                      </span>
-                      {nextClass.classroom && (
-                        <span className="rounded-md bg-surface px-2 py-1 md:px-3 md:py-1.5 flex items-center gap-1 text-sm md:text-base font-black text-ink">
-                          🏫 Room {nextClass.classroom}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                ) : (
-                  <div className="mt-4 md:mt-8 py-4 md:py-6 text-center">
-                    <p className="text-xs md:text-base font-black text-ink/40">No more classes today</p>
-                    <p className="mt-0.5 md:mt-1.5 text-[10px] md:text-sm text-ink/30">All done for the day! 🎉</p>
-                  </div>
-                )}
-              </div>
-            </section>
-          )}
+            <div className="my-3">
+              <p className="text-lg md:text-2xl font-black text-white leading-tight">
+                {cgpaValue != null ? `${cgpaValue} CGPA` : `${rawSubjects.length} Courses`}
+              </p>
+              <p className="mt-1.5 text-xs font-bold text-[#e9dcc9]">
+                {lmsToken
+                  ? urgentAssignmentsCount > 0
+                    ? `${urgentAssignmentsCount} urgent due`
+                    : `${lmsAssignments.length} assignments`
+                  : `${streakStats.streak || 0} day streak`}
+              </p>
+            </div>
 
-      {/* Desktop Only Games Section */}
-      <section className="hidden md:block mt-1">
-        <h3 className="text-base md:text-xl font-black text-ink mb-3 px-1">Quick Games</h3>
-        <div className="grid grid-cols-3 gap-3 md:gap-4">
-          <Link to="/more/games/tic-tac-toe" className="rounded-xl border border-ink/10 bg-white/80 p-4 md:p-5 shadow-soft flex flex-col items-center justify-center gap-2 hover:bg-surface hover:-translate-y-1 transition-all tap">
-            <span className="text-3xl">🎮</span>
-            <span className="text-sm font-bold text-ink">Tic Tac Toe</span>
-          </Link>
-          <Link to="/more/games/snake" className="rounded-xl border border-ink/10 bg-white/80 p-4 md:p-5 shadow-soft flex flex-col items-center justify-center gap-2 hover:bg-surface hover:-translate-y-1 transition-all tap">
-            <span className="text-3xl">🐍</span>
-            <span className="text-sm font-bold text-ink">Snake</span>
-          </Link>
-          <Link to="/more/games" className="rounded-xl border border-ink/10 bg-white/80 p-4 md:p-5 shadow-soft flex flex-col items-center justify-center gap-2 hover:bg-surface hover:-translate-y-1 transition-all tap">
-            <span className="text-3xl">🕹️</span>
-            <span className="text-sm font-bold text-ink">All Games</span>
-          </Link>
-        </div>
-      </section>
-
-      {timetableGrid.length === 0 && !isTodayHoliday && (
-        <section className="mt-2 md:mt-4">
-          <div className="rounded-xl border border-dashed border-ink/15 bg-white/70 p-5 md:p-8 text-center shadow-soft">
-            <p className="font-black text-ink/70 md:text-lg">No timetable synced yet</p>
-            <p className="mt-1 md:mt-2 text-xs md:text-base font-semibold text-ink/45">Resync using the button above to load your class schedule.</p>
-          </div>
+            <Link to="/cgpa" className="text-[11px] font-bold uppercase tracking-wider text-slate-400 hover:text-[#e9dcc9]">
+              View results →
+            </Link>
+          </GlassCard>
         </section>
-      )}
-        </div>
 
-        {/* Assignments / LMS Section */}
-        <div className="flex flex-col gap-4">
-          {/* LMS Section */}
-          <section>
-        {!lmsToken ? (
-          <div className="rounded-xl border border-ink/10 bg-white/80 p-5 md:p-6 shadow-soft">
-            <h3 className="text-base md:text-xl font-black text-ink mb-1 md:mb-2">Assignment Deadlines</h3>
-            <p className="text-sm md:text-base font-semibold text-ink/60 mb-4 md:mb-6">
-              Connect your LMS to see your upcoming assignment deadlines.
-            </p>
-            <button
-              onClick={() => setShowLmsModal(true)}
-              className="tap w-full rounded-lg bg-ink py-3 md:py-4 text-sm md:text-base font-black text-paper hover:bg-ink/90 transition-colors md:w-auto md:px-8"
-            >
-              Connect LMS
-            </button>
-            <p className="mt-3 md:mt-4 text-[10px] md:text-xs font-semibold text-ink/40">
-              Your LMS credentials are used securely to retrieve your assignment details.
-            </p>
-          </div>
-        ) : (
-          <div className="rounded-xl border border-ink/10 bg-white/80 p-5 md:p-6 shadow-soft">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/5 pb-3 md:pb-4 mb-4 md:mb-5">
-              <div>
-                <h3 className="text-base md:text-xl font-black text-ink flex items-center gap-2">
-                  Assignments
-                  {urgentAssignmentsCount > 0 && (
-                    <span className="text-[10px] md:text-xs bg-ink/10 text-ink/80 border border-ink/20 px-2 py-0.5 rounded-full font-bold">
-                      {urgentAssignmentsCount} need attention
-                    </span>
-                  )}
-                </h3>
-                <div className="flex items-center gap-2 mt-1 text-[10px] font-bold text-ink/50">
-                  <span className="text-mint flex items-center gap-1">✓ LMS Connected</span>
-                  <span>|</span>
-                  <span>Last synced: {getRelativeTimeString(lmsLastSynced)}</span>
+        {/* Middle Row: Today's Schedule + Quick Access */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          {/* Today's Schedule Panel */}
+          <GlassPanel className="lg:col-span-7 p-5 md:p-6">
+            <GlassSectionHeader
+              title="TODAY'S SCHEDULE"
+              icon={Calendar}
+              right={
+                <span className="rounded-full border border-white/[0.12] bg-white/[0.08] px-3 py-1 text-[11px] font-bold text-slate-300">
+                  {todayName}
+                </span>
+              }
+              className="mb-4"
+            />
+
+            {isTodayHoliday && todayHoliday ? (
+              <div className="rounded-2xl border border-[#e9dcc9]/20 bg-white/[0.06] p-5">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#e9dcc9]">
+                  {todayHoliday.isSocialService ? "Social Service Activity" : "University Holiday"}
+                </p>
+                <h3 className="mt-1.5 text-lg font-black text-white">{todayHoliday.name}</h3>
+                {todayHoliday.subEvent && (
+                  <p className="mt-1 text-xs font-semibold text-slate-300">{todayHoliday.subEvent}</p>
+                )}
+                <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3">
+                  <span className="text-xs text-slate-400">Timetable suspended today</span>
+                  <Link to="/calendar" className="text-xs font-bold text-[#e9dcc9] hover:underline">
+                    Academic Calendar →
+                  </Link>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => handleLmsSync()}
-                  disabled={lmsBusy}
-                  className="tap rounded-lg bg-surface px-3 py-1.5 text-xs font-bold text-ink/70 hover:bg-ink/10 transition-colors"
-                >
-                  {lmsBusy ? "Syncing..." : "Sync Now"}
-                </button>
-                <button
-                  onClick={handleLmsDisconnect}
-                  className="tap rounded-lg border border-coral/20 bg-coral/5 px-3 py-1.5 text-xs font-bold text-coral hover:bg-coral/10 transition-colors"
-                >
-                  Disconnect
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
-              {lmsError ? (
-                <div className="rounded-xl border border-coral/20 bg-coral/5 p-4 md:p-6 text-center sm:col-span-2 lg:col-span-3">
-                  <p className="text-sm md:text-lg font-black text-coral">LMS Error</p>
-                  <p className="mt-1 md:mt-2 text-xs md:text-sm font-semibold text-coral/80">{lmsError}</p>
-                </div>
-              ) : lmsAssignments.length === 0 ? (
-                <div className="text-center py-6 md:py-10 sm:col-span-2 lg:col-span-3">
-                  <p className="text-sm md:text-lg font-black text-ink/40">No pending assignments</p>
-                  <p className="mt-1 md:mt-2 text-xs md:text-sm font-semibold text-ink/30">You're all caught up!</p>
-                </div>
-              ) : (
-                lmsAssignments.slice(0, 3).map((assignment) => {
-                  const urgency = getUrgency(assignment.dueDate);
+            ) : todaySchedule.length > 0 ? (
+              <div className="space-y-2.5">
+                {todaySchedule.map((cls, idx) => {
+                  const timeParts = String(cls.startTime || "").split(" ");
+                  const mainTime = timeParts[0] || cls.slot;
+                  const meridiem = timeParts[1] || "";
                   return (
-                    <div key={assignment.id} className={`flex flex-col justify-between gap-3 md:gap-4 rounded-xl border p-4 md:p-5 transition-colors ${urgency.color}`}>
-                      <div>
-                        <p className="text-[10px] md:text-xs font-black uppercase tracking-wider text-ink/40 line-clamp-1">{assignment.course}</p>
-                        <h4 className="mt-0.5 md:mt-1 text-sm md:text-lg font-black text-ink line-clamp-2">{assignment.title}</h4>
-                        <div className="mt-2 md:mt-3 flex flex-col gap-1 text-xs md:text-sm">
-                          <span className="font-semibold text-ink/60">
-                            Due: {assignment.dueDateText || new Date(assignment.dueDate).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                          </span>
-                          <span className={urgency.text}>
-                            {urgency.dot} {urgency.label}
-                          </span>
-                        </div>
+                    <div
+                      key={`${cls.slot}-${idx}`}
+                      className="flex items-center gap-4 rounded-[22px] border border-white/[0.12] bg-white/[0.06] px-4 py-3.5 transition-all hover:bg-white/[0.10]"
+                    >
+                      <div className="w-14 shrink-0 text-center">
+                        <p className="text-sm font-black text-white leading-tight">{mainTime}</p>
+                        {meridiem && <p className="text-[10px] font-bold text-slate-400">{meridiem}</p>}
                       </div>
-                      <a
-                        href={assignment.lmsLink}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="tap flex items-center justify-center whitespace-nowrap rounded-lg bg-ink px-4 md:px-5 py-2 md:py-2.5 text-xs md:text-sm font-bold text-white hover:bg-ink/90 transition-colors mt-auto"
-                      >
-                        Open LMS
-                      </a>
+                      <div className="h-8 w-px shrink-0 bg-white/[0.12]" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm md:text-base font-bold text-white">{cls.title}</p>
+                        <p className="mt-0.5 truncate text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                          {cls.classroom ? `RM-${cls.classroom}` : cls.courseCode || "Class"}{" "}
+                          <span className="text-[#e9dcc9]/80">• {cls.slot}</span>
+                        </p>
+                      </div>
                     </div>
                   );
-                })
-              )}
-            </div>
-            {lmsAssignments.length > 3 && (
-              <div className="mt-4 text-center">
-                <Link 
-                  to="/assignments"
-                  className="text-xs md:text-sm font-bold text-ink/60 hover:text-ink"
-                >
-                  View all {lmsAssignments.length} assignments
-                </Link>
+                })}
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-dashed border-white/15 bg-white/[0.03] py-10 text-center">
+                <Clock size={26} className="mx-auto text-slate-500" />
+                <p className="mt-2.5 text-sm font-bold text-slate-300">
+                  {timetableGrid.length === 0 ? "No timetable synced yet" : "No classes scheduled today"}
+                </p>
+                <p className="mt-1 text-xs text-slate-400">
+                  {timetableGrid.length === 0 ? "Click Resync above to load your schedule." : "Enjoy your free day!"}
+                </p>
               </div>
             )}
-          </div>
-        )}
-          </section>
-        </div>
-      </div>
+          </GlassPanel>
 
-      {/* Success Message */}
-      {successMessage && (
-        <Toast
-          message={successMessage}
-          type="success"
-          onClose={() => setSuccessMessage("")}
-        />
-      )}
-
-      {/* Centered Streak Welcome Modal */}
-      {showStreakWelcome && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/40 backdrop-blur-sm animate-fade-in">
-          <div className="relative w-full max-w-[280px] overflow-hidden rounded-3xl bg-white shadow-2xl animate-scale-up border border-orange-500/20">
-            <button 
-              onClick={() => setShowStreakWelcome(false)}
-              className="absolute top-4 right-4 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-surface text-ink/40 transition-colors hover:bg-ink/5 hover:text-ink"
-            >
-              <X size={14} />
-            </button>
-            
-            <div className="flex flex-col items-center p-8 pb-10 text-center">
-              <div className="mb-6 flex items-center justify-center gap-2 text-xs font-black tracking-[0.2em] text-orange-500 uppercase">
-                <Flame size={16} className="fill-orange-500" /> STREAK
-              </div>
-              
-              <div className="flex flex-col items-center justify-center">
-                <span className="text-[80px] leading-none font-black text-ink">{streakStats?.streak || 0}</span>
-                <span className="mt-2 text-sm font-black tracking-[0.3em] text-ink/40 uppercase">DAYS</span>
-              </div>
-              
-              <div className="mt-8 rounded-full bg-orange-500/10 px-5 py-2.5 text-xs font-black tracking-wide text-orange-600">
-                Keep your streak going!
-              </div>
+          {/* Quick Access Grid Panel */}
+          <GlassPanel className="lg:col-span-5 p-5 md:p-6 flex flex-col">
+            <GlassSectionHeader title="QUICK ACCESS" className="mb-4" />
+            <div className="grid grid-cols-3 gap-2.5 md:gap-3 flex-1">
+              {[
+                { to: "/timetable", label: "Timetable", icon: Calendar },
+                { to: "/map", label: "Campus Map", icon: MapPin },
+                { to: "/cgpa", label: "CGPA", icon: GraduationCap },
+                { to: "/faculty", label: "Faculty", icon: Users },
+                { to: "/assignments", label: "Moodle", icon: BookOpen },
+                { to: "/more/games", label: "Games", icon: Gamepad2 },
+              ].map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    className="tap group flex flex-col items-center justify-center gap-2.5 rounded-[22px] border border-white/[0.12] bg-white/[0.06] p-3.5 text-center transition-all duration-200 hover:bg-white/[0.12] hover:border-white/[0.22] hover:-translate-y-0.5"
+                  >
+                    <Icon size={20} className="text-[#e9dcc9] transition-transform group-hover:scale-110" />
+                    <span className="text-xs font-bold text-slate-200 group-hover:text-white">{item.label}</span>
+                  </Link>
+                );
+              })}
             </div>
+          </GlassPanel>
+        </section>
+
+        {/* Featured Game Spotlight: KL University Simulator */}
+        <section>
+          <a
+            href="https://kl-university-simulator.vercel.app/"
+            target="_blank"
+            rel="noreferrer"
+            className="group block rounded-[28px] border border-[#e9dcc9]/25 bg-gradient-to-r from-white/[0.11] via-white/[0.08] to-[#e9dcc9]/[0.08] p-5 md:p-6 backdrop-blur-[22px] shadow-glass transition-all duration-250 hover:border-[#e9dcc9]/45 hover:bg-white/[0.13] hover:-translate-y-0.5"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div className="flex items-start sm:items-center gap-4 min-w-0">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#e9dcc9]/30 bg-[#e9dcc9]/15 text-[#e9dcc9] transition-transform duration-200 group-hover:scale-105">
+                  <Gamepad2 size={24} />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-full border border-[#e9dcc9]/30 bg-[#e9dcc9]/15 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-[0.16em] text-[#e9dcc9]">
+                      Featured Game
+                    </span>
+                  </div>
+                  <h3 className="mt-1.5 text-base md:text-lg font-black text-white">
+                    KL University Simulator
+                  </h3>
+                  <p className="mt-0.5 text-xs md:text-sm text-slate-300">
+                    Experience virtual KL campus life, manage your semester, and explore the interactive simulator!
+                  </p>
+                </div>
+              </div>
+
+              <span className="tap inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-2xl border border-[#e9dcc9]/40 bg-[#e9dcc9] px-5 text-xs font-black text-[#0b0e14] shadow-[0_8px_24px_rgba(233,220,201,0.2)] transition-all group-hover:bg-[#f3eadb]">
+                <span>Play Now</span>
+                <ExternalLink size={14} />
+              </span>
+            </div>
+          </a>
+        </section>
+
+        {/* Moodle / Assignments Panel */}
+        <section>
+          {!lmsToken ? (
+            <GlassPanel className="p-5 md:p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+              <div>
+                <h3 className="text-base md:text-lg font-black text-white">Assignment Deadlines</h3>
+                <p className="mt-1 text-xs md:text-sm text-slate-400">
+                  Connect your KL University LMS account to track upcoming Moodle deadlines.
+                </p>
+              </div>
+              <GlassButton variant="primary" onClick={() => setShowLmsModal(true)} className="h-11 px-6 shrink-0">
+                Connect LMS
+              </GlassButton>
+            </GlassPanel>
+          ) : (
+            <GlassPanel className="p-5 md:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.10] pb-4 mb-4">
+                <div>
+                  <h3 className="text-base md:text-lg font-black text-white flex items-center gap-2">
+                    Moodle Assignments
+                    {urgentAssignmentsCount > 0 && (
+                      <span className="rounded-full border border-[#e9dcc9]/30 bg-[#e9dcc9]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#e9dcc9]">
+                        {urgentAssignmentsCount} need attention
+                      </span>
+                    )}
+                  </h3>
+                  <div className="flex items-center gap-2 mt-1 text-[11px] font-semibold text-slate-400">
+                    <span className="text-emerald-300 flex items-center gap-1">
+                      <CheckCircle2 size={12} /> LMS Connected
+                    </span>
+                    <span>•</span>
+                    <span>Last synced: {getRelativeTimeString(lmsLastSynced)}</span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <GlassButton variant="subtle" onClick={() => handleLmsSync()} disabled={lmsBusy}>
+                    {lmsBusy ? "Syncing..." : "Sync Now"}
+                  </GlassButton>
+                  <GlassButton variant="danger" onClick={handleLmsDisconnect}>
+                    Disconnect
+                  </GlassButton>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                {lmsError ? (
+                  <div className="rounded-2xl border border-rose-400/25 bg-rose-500/10 p-5 text-center sm:col-span-2 lg:col-span-3">
+                    <AlertCircle size={20} className="mx-auto text-rose-300 mb-1" />
+                    <p className="text-sm font-black text-rose-200">LMS Sync Notice</p>
+                    <p className="mt-1 text-xs text-rose-300/90">{lmsError}</p>
+                  </div>
+                ) : lmsAssignments.length === 0 ? (
+                  <div className="text-center py-8 sm:col-span-2 lg:col-span-3">
+                    <p className="text-sm font-bold text-slate-300">No pending assignments</p>
+                    <p className="mt-1 text-xs text-slate-400">You're all caught up!</p>
+                  </div>
+                ) : (
+                  lmsAssignments.slice(0, 3).map((assignment) => {
+                    const urgency = getUrgency(assignment.dueDate);
+                    return (
+                      <div key={assignment.id} className={`flex flex-col justify-between gap-3 rounded-2xl border p-4 backdrop-blur-md transition-colors ${urgency.color}`}>
+                        <div>
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 line-clamp-1">
+                            {assignment.course}
+                          </p>
+                          <h4 className="mt-1 text-sm font-black text-white line-clamp-2">{assignment.title}</h4>
+                          <div className="mt-2.5 flex flex-col gap-1 text-xs">
+                            <span className="text-slate-300">
+                              Due: {assignment.dueDateText || new Date(assignment.dueDate).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+                            </span>
+                            <span className={urgency.text}>
+                              {urgency.dot} {urgency.label}
+                            </span>
+                          </div>
+                        </div>
+                        <a
+                          href={assignment.lmsLink}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="tap mt-auto flex items-center justify-center rounded-xl border border-white/15 bg-white/[0.10] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-white/[0.18]"
+                        >
+                          Open LMS
+                        </a>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {lmsAssignments.length > 3 && (
+                <div className="mt-4 text-center">
+                  <Link to="/assignments" className="text-xs font-bold text-[#e9dcc9] hover:underline">
+                    View all {lmsAssignments.length} assignments →
+                  </Link>
+                </div>
+              )}
+            </GlassPanel>
+          )}
+        </section>
+      </div>
+
+      {/* Success Toast */}
+      {successMessage && (
+        <Toast message={successMessage} type="success" onClose={() => setSuccessMessage("")} />
+      )}
+
+      {/* Streak Welcome Modal */}
+      <GlassModal
+        open={showStreakWelcome}
+        onClose={() => setShowStreakWelcome(false)}
+        maxWidth="max-w-[300px]"
+      >
+        <div className="flex flex-col items-center py-4 text-center">
+          <div className="mb-5 flex items-center justify-center gap-2 text-xs font-black tracking-[0.2em] text-[#e9dcc9] uppercase">
+            <Flame size={16} className="text-amber-400" /> STREAK
+          </div>
+          <span className="text-[72px] leading-none font-black text-white">{streakStats?.streak || 0}</span>
+          <span className="mt-2 text-xs font-black tracking-[0.3em] text-slate-400 uppercase">DAYS</span>
+          <div className="mt-6 rounded-full border border-[#e9dcc9]/25 bg-[#e9dcc9]/10 px-5 py-2 text-xs font-bold text-[#e9dcc9]">
+            {streakMessage || "Keep your streak going!"}
           </div>
         </div>
-      )}
-      
-      <div className="mt-8 pb-20 text-center text-xs text-ink/60 flex flex-col items-center gap-2.5">
-        <p className="font-bold text-ink/75 text-xs md:text-sm">
-          Developed by Siva Harsha Vardhan Reddy Tamalampudi •{" "}
-          <a
-            href={SOCIAL_LINKS.portfolio}
-            target="_blank"
-            rel="noreferrer"
-            className="text-mint font-bold hover:underline"
-          >
-            View Portfolio
-          </a>
-        </p>
+      </GlassModal>
 
-        {/* GitHub & LinkedIn Profile Redirects */}
-        <div className="flex items-center justify-center gap-2.5 pt-0.5">
-          <a
-            href={SOCIAL_LINKS.github}
-            target="_blank"
-            rel="noreferrer"
-            className="tap inline-flex items-center gap-1.5 rounded-lg border border-ink/10 bg-white px-3 py-1.5 text-xs font-bold text-ink/80 shadow-soft transition-all hover:bg-surface hover:text-ink hover:border-ink/25"
-            title="Siva Harsha Vardhan Reddy's GitHub"
-            aria-label="GitHub Profile"
-          >
-            <GitHubLogo className="h-4 w-4 text-ink" />
-            <span>GitHub</span>
-          </a>
-
-          <a
-            href={SOCIAL_LINKS.linkedin}
-            target="_blank"
-            rel="noreferrer"
-            className="tap inline-flex items-center gap-1.5 rounded-lg border border-[#0a66c2]/20 bg-white px-3 py-1.5 text-xs font-bold text-[#0a66c2] shadow-soft transition-all hover:bg-[#0a66c2]/10 hover:border-[#0a66c2]/40"
-            title="Siva Harsha Vardhan Reddy's LinkedIn"
-            aria-label="LinkedIn Profile"
-          >
-            <LinkedInLogo className="h-4 w-4 text-[#0a66c2]" />
-            <span>LinkedIn</span>
-          </a>
-        </div>
-      </div>
-      <MovingEyes />
+      <Footer />
     </Layout>
   );
 }

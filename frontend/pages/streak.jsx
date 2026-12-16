@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { Layout } from "../components/Layout.jsx";
+import { GlassPanel, GlassCard } from "../components/glass/index.js";
 import { getStreakStats, logVisit, syncLeaderboard, fetchVisits } from "../utils/streak.js";
 import { readLocal, STORAGE_KEYS, writeLocal } from "../utils/storage.js";
 import { Flame, Calendar as CalendarIcon, Info, Trophy, Users, Globe } from "lucide-react";
@@ -103,173 +104,195 @@ export default function Streak() {
   const weekDays = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
   return (
-    <Layout title="Your Streak">
-      <div className="space-y-4">
-        
-        {/* MY STREAK Section */}
-        <div className="rounded-xl border border-ink/10 bg-white p-5 shadow-soft">
-          <div className="flex items-center gap-2 mb-4">
-            <Flame size={20} className="text-orange-500" />
-            <h2 className="text-sm font-black text-ink uppercase tracking-wider">MY STREAK</h2>
-          </div>
-          <hr className="mb-4 border-ink/5" />
-          
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-orange-500/10 text-orange-600">
-                <Flame size={28} />
+    <Layout title="Streaks & Leaderboard" subtitle="ENGAGEMENT & RANKINGS">
+      <div className="space-y-5">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          {/* MY STREAK Section */}
+          <GlassPanel className="lg:col-span-7 p-5 md:p-6">
+            <div className="flex items-center justify-between gap-2 pb-4 border-b border-white/[0.10]">
+              <div className="flex items-center gap-2">
+                <Flame size={18} className="text-amber-400" />
+                <h2 className="text-xs font-bold text-[#e9dcc9] uppercase tracking-[0.18em]">MY STREAK</h2>
               </div>
-              <div>
-                <p className="text-3xl font-black text-ink">{stats.streak} Days</p>
-                <div className="flex gap-3 text-[11px] font-bold text-ink/50 mt-1">
-                  <span>Longest: {stats.longestStreak} Days</span>
-                  <span>Active Days: {stats.totalActiveDays}</span>
+              <span className="rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-0.5 text-[10px] font-bold text-slate-300">
+                Active Tracker
+              </span>
+            </div>
+
+            <div className="mt-5 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-amber-400/25 bg-amber-500/10 text-amber-300">
+                  <Flame size={30} />
+                </div>
+                <div>
+                  <p className="text-3xl md:text-4xl font-black text-white">{stats.streak} Days</p>
+                  <div className="flex flex-wrap gap-3 text-xs font-semibold text-slate-400 mt-1.5">
+                    <span>Longest: <b className="text-[#e9dcc9]">{stats.longestStreak} Days</b></span>
+                    <span>•</span>
+                    <span>Total Active: <b className="text-white">{stats.totalActiveDays}</b></span>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        </div>
+          </GlassPanel>
 
-        {/* Privacy Setting */}
-        <div className="flex items-center justify-between rounded-xl border border-ink/10 bg-white p-4 shadow-soft">
-          <div className="min-w-0 flex-1">
-            <h4 className="text-sm font-black text-ink">Appear on leaderboard: {isPublic ? "ON" : "OFF"}</h4>
-          </div>
-          <button
-            type="button"
-            onClick={togglePrivacy}
-            className="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-mint/20"
-            style={{ backgroundColor: isPublic ? "var(--mint, #10b981)" : "rgba(18, 21, 31, 0.12)" }}
-          >
-            <span className="sr-only">Toggle Privacy</span>
-            <span
-              className="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 ease-in-out"
-              style={{ transform: isPublic ? "translateX(20px)" : "translateX(0px)" }}
-            />
-          </button>
-        </div>
-
-        {/* LEADERBOARD Section */}
-        <div className="rounded-xl border border-ink/10 bg-white p-5 shadow-soft">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2">
-              <Trophy size={20} className="text-[#FFD700]" />
-              <h2 className="text-sm font-black text-ink uppercase tracking-wider">STREAK LEADERBOARD</h2>
-            </div>
-          </div>
-          
-          <div className="space-y-3">
-            {leaderboard.map((user, idx) => {
-              const rank = idx + 1;
-              let medal = "";
-              if (rank === 1) medal = "🥇";
-              else if (rank === 2) medal = "🥈";
-              else if (rank === 3) medal = "🥉";
-              
-              const isMe = user.erp_id === erpId || (user.erp_id.includes("***") && userRank === rank && isPublic);
-
-              return (
-                <div key={idx} className={`flex items-center justify-between p-2 rounded-lg ${isMe ? 'bg-orange-500/10 border border-orange-500/20' : ''}`}>
-                  <div className="flex items-center gap-3">
-                    <span className="w-6 text-center font-bold text-sm text-ink/60">{medal || `${rank}.`}</span>
-                    <span className={`font-black text-sm ${isMe ? 'text-orange-600' : 'text-ink'}`}>
-                      {user.erp_id} {isMe ? '(You)' : ''}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5 text-sm font-bold text-ink">
-                    <Flame size={14} className="text-orange-500" />
-                    {user.current_streak} days
-                  </div>
-                </div>
-              );
-            })}
-            
-            {leaderboard.length === 0 && (
-              <div className="text-center py-4 text-ink/40 text-xs font-bold">No data available yet</div>
-            )}
-            
-            {/* Show current user rank if not in top list */}
-            {userRank && userRank > leaderboard.length && (
-              <>
-                <div className="text-center text-ink/30 pb-1">...</div>
-                <div className="flex items-center justify-between p-2 rounded-lg bg-orange-500/10 border border-orange-500/20">
-                  <div className="flex items-center gap-3">
-                    <span className="w-6 text-center font-bold text-sm text-ink/60">{userRank}.</span>
-                    <span className="font-black text-sm text-orange-600">
-                      {erpId} (You)
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5 text-sm font-bold text-ink">
-                    <Flame size={14} className="text-orange-500" />
-                    {stats.streak} days
-                  </div>
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-
-        {/* Info Card */}
-        <div className="flex items-start gap-3 rounded-xl border border-ink/10 bg-white p-4 shadow-soft">
-          <Info className="mt-0.5 text-mint shrink-0" size={18} />
-          <p className="text-xs font-bold text-ink/70">
-            Sundays missed don't affect your streak. However, visiting on Sundays will increase it!
-          </p>
-        </div>
-
-        {/* Calendar */}
-        <div className="rounded-xl border border-ink/10 bg-white p-5 shadow-soft mb-8">
-          <div className="flex items-center gap-2 mb-4">
-            <CalendarIcon size={18} className="text-ink/60" />
-            <h3 className="text-base font-black text-ink">
-              {today.toLocaleString('default', { month: 'long' })} {currentYear}
-            </h3>
-          </div>
-          
-          <div className="grid grid-cols-7 gap-2">
-            {weekDays.map((day, idx) => (
-              <div key={idx} className="text-center text-[10px] font-black text-ink/40 uppercase">
-                {day}
+          {/* Privacy + Info Column */}
+          <div className="lg:col-span-5 space-y-4">
+            <GlassCard className="flex items-center justify-between p-5">
+              <div className="min-w-0 flex-1 pr-3">
+                <h4 className="text-sm font-black text-white">Appear on Leaderboard</h4>
+                <p className="mt-0.5 text-xs text-slate-400">
+                  {isPublic ? "Your ERP ID is visible on public rankings" : "Hidden from public rankings"}
+                </p>
               </div>
-            ))}
-            
-            {calendarDays.map((dayInfo, idx) => {
-              if (!dayInfo) {
-                return <div key={`empty-${idx}`} className="h-8"></div>;
-              }
-              
-              let bgColor = "bg-surface text-ink/40"; // default unvisited past
-              let icon = null;
-              
-              if (dayInfo.isFuture) {
-                bgColor = "bg-surface/50 text-ink/20";
-              } else if (dayInfo.isVisited) {
-                bgColor = "bg-orange-500/20 text-orange-600 font-bold border border-orange-500/30";
-                icon = "🔥";
-              } else if (dayInfo.isSunday) {
-                bgColor = "bg-mint/10 text-mint font-bold border border-mint/20"; // Missed Sunday (Neutral)
-                icon = "Rest";
-              } else {
-                bgColor = "bg-coral/10 text-coral font-bold border border-coral/20";
-                icon = "❌";
-              }
-              
-              return (
-                <div 
-                  key={dayInfo.dateStr}
-                  className={`flex flex-col items-center justify-center rounded-lg h-10 w-full ${bgColor} transition-colors`}
-                  title={dayInfo.dateStr}
-                >
-                  <span className="text-[11px] leading-none">{dayInfo.date}</span>
-                  {icon && (
-                    <span className="text-[8px] mt-0.5" style={{ fontSize: icon === 'Rest' ? '8px' : '10px' }}>
-                      {icon}
-                    </span>
-                  )}
-                </div>
-              );
-            })}
+              <button
+                type="button"
+                onClick={togglePrivacy}
+                className="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border border-white/15 transition-colors duration-200 ease-in-out focus:outline-none"
+                style={{ backgroundColor: isPublic ? "#e9dcc9" : "rgba(255, 255, 255, 0.14)" }}
+              >
+                <span className="sr-only">Toggle Privacy</span>
+                <span
+                  className="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-[#0b0e14] shadow transition duration-200 ease-in-out"
+                  style={{ transform: isPublic ? "translateX(20px)" : "translateX(0px)" }}
+                />
+              </button>
+            </GlassCard>
+
+            <GlassCard className="flex items-start gap-3 p-4">
+              <Info className="mt-0.5 text-[#e9dcc9] shrink-0" size={16} />
+              <p className="text-xs font-medium text-slate-300 leading-relaxed">
+                Sundays missed don&apos;t break your streak. Visiting on Sundays still counts toward your total!
+              </p>
+            </GlassCard>
           </div>
+        </div>
+
+        {/* LEADERBOARD + CALENDAR */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          {/* LEADERBOARD Section */}
+          <GlassPanel className="lg:col-span-6 p-5 md:p-6">
+            <div className="flex items-center justify-between pb-3 border-b border-white/[0.10] mb-4">
+              <div className="flex items-center gap-2">
+                <Trophy size={18} className="text-[#e9dcc9]" />
+                <h2 className="text-xs font-bold text-[#e9dcc9] uppercase tracking-[0.18em]">STREAK LEADERBOARD</h2>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              {leaderboard.map((user, idx) => {
+                const rank = idx + 1;
+                let medal = "";
+                if (rank === 1) medal = "🥇";
+                else if (rank === 2) medal = "🥈";
+                else if (rank === 3) medal = "🥉";
+
+                const isMe = user.erp_id === erpId || (user.erp_id.includes("***") && userRank === rank && isPublic);
+
+                return (
+                  <div
+                    key={idx}
+                    className={`flex items-center justify-between px-3.5 py-2.5 rounded-2xl border transition-colors ${
+                      isMe
+                        ? "border-[#e9dcc9]/30 bg-[#e9dcc9]/12"
+                        : "border-white/[0.08] bg-white/[0.04]"
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="w-6 text-center font-bold text-sm text-slate-400">{medal || `${rank}.`}</span>
+                      <span className={`font-black text-sm ${isMe ? "text-[#e9dcc9]" : "text-white"}`}>
+                        {user.erp_id} {isMe ? "(You)" : ""}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-white">
+                      <Flame size={14} className="text-amber-400" />
+                      {user.current_streak} days
+                    </div>
+                  </div>
+                );
+              })}
+
+              {leaderboard.length === 0 && (
+                <div className="text-center py-6 text-slate-400 text-xs font-bold">No leaderboard data available yet</div>
+              )}
+
+              {userRank && userRank > leaderboard.length && (
+                <>
+                  <div className="text-center text-slate-500 pb-1">•••</div>
+                  <div className="flex items-center justify-between px-3.5 py-2.5 rounded-2xl border border-[#e9dcc9]/30 bg-[#e9dcc9]/12">
+                    <div className="flex items-center gap-3">
+                      <span className="w-6 text-center font-bold text-sm text-slate-300">{userRank}.</span>
+                      <span className="font-black text-sm text-[#e9dcc9]">{erpId} (You)</span>
+                    </div>
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-white">
+                      <Flame size={14} className="text-amber-400" />
+                      {stats.streak} days
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+          </GlassPanel>
+
+          {/* Activity Calendar */}
+          <GlassPanel className="lg:col-span-6 p-5 md:p-6">
+            <div className="flex items-center justify-between pb-3 border-b border-white/[0.10] mb-4">
+              <div className="flex items-center gap-2">
+                <CalendarIcon size={17} className="text-[#e9dcc9]" />
+                <h3 className="text-sm font-black text-white">
+                  {today.toLocaleString("default", { month: "long" })} {currentYear}
+                </h3>
+              </div>
+              <span className="text-[11px] font-bold text-slate-400">
+                {stats.activeDaysThisMonth || 0} active this month
+              </span>
+            </div>
+
+            <div className="grid grid-cols-7 gap-2">
+              {weekDays.map((day, idx) => (
+                <div key={idx} className="text-center text-[10px] font-bold text-slate-400 uppercase pb-1">
+                  {day}
+                </div>
+              ))}
+
+              {calendarDays.map((dayInfo, idx) => {
+                if (!dayInfo) {
+                  return <div key={`empty-${idx}`} className="h-11" />;
+                }
+
+                let bgColor = "border-white/[0.08] bg-white/[0.04] text-slate-400";
+                let icon = null;
+
+                if (dayInfo.isFuture) {
+                  bgColor = "border-white/[0.04] bg-white/[0.02] text-slate-600";
+                } else if (dayInfo.isVisited) {
+                  bgColor = "border-[#e9dcc9]/35 bg-[#e9dcc9]/15 text-[#e9dcc9] font-bold";
+                  icon = "🔥";
+                } else if (dayInfo.isSunday) {
+                  bgColor = "border-emerald-400/20 bg-emerald-500/[0.08] text-emerald-300 font-bold";
+                  icon = "Rest";
+                } else {
+                  bgColor = "border-rose-400/20 bg-rose-500/[0.08] text-rose-300 font-bold";
+                  icon = "×";
+                }
+
+                return (
+                  <div
+                    key={dayInfo.dateStr}
+                    className={`flex flex-col items-center justify-center rounded-xl border h-11 w-full ${bgColor} transition-colors`}
+                    title={dayInfo.dateStr}
+                  >
+                    <span className="text-[11px] leading-none">{dayInfo.date}</span>
+                    {icon && (
+                      <span className="mt-0.5 leading-none" style={{ fontSize: icon === "Rest" ? "8px" : "10px" }}>
+                        {icon}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </GlassPanel>
         </div>
       </div>
     </Layout>
