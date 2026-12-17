@@ -131,7 +131,7 @@ export default function SeatingPlan() {
         const updated = mergeSeatingPlans(currentStored, res.seatingPlan);
         writeLocal(STORAGE_KEYS.seatingPlan, updated);
         setRawPlan(updated);
-        setRefreshMessage(`Seating synchronized! Found ${res.count ?? res.seatingPlan.length} exam arrangements. ✅`);
+        setRefreshMessage(`Seating synchronized! Found ${res.count ?? res.seatingPlan.length} exam arrangements.`);
       } else {
         setRefreshMessage("Sync completed. No new seating arrangements found on ERP.");
       }

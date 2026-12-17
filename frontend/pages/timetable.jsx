@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, Flag, Clock, Calendar } from "lucide-react";
+import { CalendarDays, Flag, Clock, Calendar, CalendarOff, Sparkles, Users } from "lucide-react";
 import { Layout } from "../components/Layout.jsx";
 import { GlassPanel, GlassCard } from "../components/glass/index.js";
 import { readLocal, STORAGE_KEYS } from "../utils/storage.js";
@@ -157,8 +157,8 @@ export default function Timetable() {
           {isSelectedDayHoliday ? (
             <div className="mt-5 space-y-4">
               <div className="rounded-[24px] border border-amber-400/25 bg-amber-500/[0.08] p-6 text-center">
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-400/25 bg-amber-500/15 text-2xl">
-                  {selectedHoliday.isSocialService ? "🤝" : selectedHoliday.isSundayFestival ? "🪔" : "🌴"}
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-400/25 bg-amber-500/15 text-amber-300">
+                  {selectedHoliday.isSocialService ? <Users size={22} /> : selectedHoliday.isSundayFestival ? <Sparkles size={22} /> : <CalendarOff size={22} />}
                 </div>
                 <span className="mt-3 inline-block rounded-full border border-amber-400/25 bg-amber-500/15 px-3 py-0.5 text-[10px] font-bold text-amber-200 uppercase tracking-wider">
                   {selectedHoliday.category}

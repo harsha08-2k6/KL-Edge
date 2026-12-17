@@ -200,8 +200,8 @@ export default function Snake() {
                   style={{ boxShadow: shadow, zIndex: isSnake ? 5 : 1 }}
                 >
                   {isFood && (
-                    <div className="flex h-full w-full items-center justify-center text-[10px] leading-none">
-                      🍎
+                    <div className="flex h-full w-full items-center justify-center">
+                      <span className="h-2 w-2 rounded-full bg-rose-400" />
                     </div>
                   )}
                   {isHead && (

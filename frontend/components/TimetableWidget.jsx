@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { Clock } from "lucide-react";
+import { Clock, CalendarOff, Sparkles, Pin } from "lucide-react";
 import { readLocal, STORAGE_KEYS } from "../utils/storage.js";
 
 import {
@@ -319,14 +319,14 @@ export function TimetableWidget({ grid, attendance }) {
 
           {isHoliday ? (
             <div className="mt-3 rounded-lg border border-amber-500/20 bg-amber-500/10 p-3 text-center">
-              <span className="text-xl">🌴</span>
+              <CalendarOff size={20} className="mx-auto text-amber-400" />
               <p className="mt-1 text-xs font-black text-ink">Holiday due to {todayHoliday.name}</p>
               {todayHoliday.subEvent && (
-                <p className="mt-0.5 text-[11px] font-bold text-amber-700">✨ {todayHoliday.subEvent}</p>
+                <p className="mt-0.5 flex items-center justify-center gap-1 text-[11px] font-bold text-amber-700"><Sparkles size={11} /> {todayHoliday.subEvent}</p>
               )}
               {todayHoliday.activityNotes && (
-                <p className="mt-1.5 text-[10px] text-ink/75 bg-white/70 rounded p-1.5 border border-amber-500/10 text-left font-medium">
-                  📌 {todayHoliday.activityNotes}
+                <p className="mt-1.5 flex items-start gap-1.5 text-[10px] text-ink/75 bg-white/70 rounded p-1.5 border border-amber-500/10 text-left font-medium">
+                  <Pin size={11} className="mt-0.5 shrink-0" /> <span>{todayHoliday.activityNotes}</span>
                 </p>
               )}
               <p className="mt-2 text-[10px] font-semibold text-ink/50">Timetable suspended today</p>
@@ -347,7 +347,7 @@ export function TimetableWidget({ grid, attendance }) {
             </div>
           ) : (
             <p className="mt-4 text-center text-xs font-bold text-ink/40 py-4">
-              No classes scheduled for today! 🌴
+              No classes scheduled for today!
             </p>
           )}
         </div>
@@ -363,7 +363,7 @@ export function TimetableWidget({ grid, attendance }) {
 
           {isHoliday ? (
             <div className="mt-6 text-center py-4">
-              <span className="text-2xl">🎉</span>
+              <CalendarOff size={24} className="mx-auto text-amber-400" />
               <h4 className="mt-1 text-sm font-black text-ink">Holiday Today!</h4>
               <p className="text-xs font-bold text-ink/60 mt-0.5">Holiday due to {todayHoliday.name}</p>
               <p className="text-[10px] font-semibold text-ink/40 mt-1">Enjoy your day off!</p>
@@ -388,7 +388,7 @@ export function TimetableWidget({ grid, attendance }) {
             </div>
           ) : (
             <div className="mt-6 text-center py-6">
-              <p className="text-sm font-black text-ink/60">No more classes today! 🎉</p>
+              <p className="text-sm font-black text-ink/60">No more classes today!</p>
               <p className="text-[10px] font-semibold text-ink/40 mt-1">Enjoy the rest of your day.</p>
             </div>
           )}

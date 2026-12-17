@@ -33,7 +33,9 @@ import {
   Flame,
   Check,
   CreditCard,
-  BellOff
+  BellOff,
+  CalendarOff,
+  Ban
 } from "lucide-react";
 import { Layout } from "../components/Layout.jsx";
 import { readLocal, writeLocal, STORAGE_KEYS } from "../utils/storage.js";
@@ -1238,25 +1240,25 @@ export default function CalendarPage() {
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5 text-xs">
                   <div className="p-3 rounded-xl bg-surface/50 border border-white/[0.08]">
-                    <span className="text-[10px] font-bold uppercase text-slate-300 block">⏳ 7-Day Activation</span>
+                    <span className="text-[10px] font-bold uppercase text-slate-300 flex items-center gap-1.5"><Clock size={12} /> 7-Day Activation</span>
                     <span className="text-xs text-ink/75 mt-1 block">
                       Starts only 7 days before event. Distant dates (&gt;7d) suppressed.
                     </span>
                   </div>
                   <div className="p-3 rounded-xl bg-surface/50 border border-white/[0.08]">
-                    <span className="text-[10px] font-bold uppercase text-slate-300 block">📝 Examinations</span>
+                    <span className="text-[10px] font-bold uppercase text-slate-300 flex items-center gap-1.5"><FileText size={12} /> Examinations</span>
                     <span className="text-xs text-ink/75 mt-1 block">
                       Alerts at 7d, 3d, 1d & on Start Date
                     </span>
                   </div>
                   <div className="p-3 rounded-xl bg-surface/50 border border-white/[0.08]">
-                    <span className="text-[10px] font-bold uppercase text-slate-300 block">💳 Exam Fees</span>
+                    <span className="text-[10px] font-bold uppercase text-slate-300 flex items-center gap-1.5"><CreditCard size={12} /> Exam Fees</span>
                     <span className="text-xs text-ink/75 mt-1 block">
                       7d prior to deadline. Daily alerts continue if overdue.
                     </span>
                   </div>
                   <div className="p-3 rounded-xl bg-surface/50 border border-white/[0.08]">
-                    <span className="text-[10px] font-bold uppercase text-slate-300 block">🛑 Stop On Complete</span>
+                    <span className="text-[10px] font-bold uppercase text-slate-300 flex items-center gap-1.5"><Ban size={12} /> Stop On Complete</span>
                     <span className="text-xs text-ink/75 mt-1 block">
                       Marking a fee as Completed halts all reminders immediately.
                     </span>
@@ -1272,8 +1274,8 @@ export default function CalendarPage() {
                   Active Reminders Within 7-Day Window ({personalizedReminders.length})
                 </h4>
                 {completedFeeIds.length > 0 && (
-                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-                    ✓ {completedFeeIds.length} fee{completedFeeIds.length === 1 ? "" : "s"} marked Completed
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                    <Check size={11} /> {completedFeeIds.length} fee{completedFeeIds.length === 1 ? "" : "s"} marked Completed
                   </span>
                 )}
               </div>
@@ -1445,7 +1447,7 @@ export default function CalendarPage() {
                             )}
                             {isCompleted && (
                               <span className="rounded-full bg-white/[0.10] text-ink/75 border border-white/[0.16] px-2 py-0.5 text-xs font-bold flex items-center gap-1">
-                                <span>✓</span> Past Milestone
+                                <Check size={12} /> Past Milestone
                               </span>
                             )}
                             {ev.verificationFlag && (
@@ -1455,7 +1457,7 @@ export default function CalendarPage() {
                             )}
                           </div>
                           <p className={`mt-1 text-xs md:text-sm flex items-center gap-1.5 ${isCompleted ? "text-ink/55 font-semibold" : "text-ink/90 font-extrabold"}`}>
-                            <span>📅 {ev.displayDates}</span>
+                            <span className="inline-flex items-center gap-1.5"><CalendarIcon size={13} /> {ev.displayDates}</span>
                             {ev.dayDescription && <span className="opacity-75 font-semibold">({ev.dayDescription})</span>}
                           </p>
                         </div>
@@ -1568,7 +1570,7 @@ export default function CalendarPage() {
                     dateChip: "bg-stone-100/70 text-stone-600 border border-stone-200/50 font-medium",
                     termBadge: "bg-stone-100/60 text-stone-500 border border-stone-200/40",
                     descColor: "text-ink/55 font-normal",
-                    iconText: isHoliday ? "🌴" : isExam ? "📝" : isDeadline ? "⏰" : "🎓",
+                    iconText: isHoliday ? <CalendarOff size={15} /> : isExam ? <FileText size={15} /> : isDeadline ? <Timer size={15} /> : <GraduationCap size={15} />,
                     subEventBg: "bg-stone-100/60 border border-stone-200/40 text-stone-600 font-normal",
                     noticeBg: "bg-stone-100/40 border border-stone-200/50 text-stone-600",
                     noticePill: "bg-stone-200/60 text-stone-600 border border-stone-200 font-medium"
@@ -1582,7 +1584,7 @@ export default function CalendarPage() {
                     dateChip: "bg-emerald-50/70 text-emerald-950 border border-emerald-200/60 font-medium",
                     termBadge: "bg-stone-50 text-stone-600 border border-stone-200 font-medium",
                     descColor: "text-ink/75 font-normal",
-                    iconText: "🌴",
+                    iconText: <CalendarOff size={15} />,
                     subEventBg: "bg-emerald-50/60 border border-emerald-200/60 text-emerald-950 font-normal",
                     noticeBg: "bg-emerald-50/50 border border-emerald-200/60 text-emerald-950",
                     noticePill: "bg-emerald-100/80 text-emerald-900 border border-emerald-200 font-semibold"
@@ -1596,7 +1598,7 @@ export default function CalendarPage() {
                     dateChip: "bg-rose-50/70 text-rose-950 border border-rose-200/60 font-medium",
                     termBadge: "bg-stone-50 text-stone-600 border border-stone-200 font-medium",
                     descColor: "text-ink/75 font-normal",
-                    iconText: "📝",
+                    iconText: <FileText size={15} />,
                     subEventBg: "bg-rose-50/60 border border-rose-200/60 text-rose-950 font-normal",
                     noticeBg: "bg-rose-50/50 border border-rose-200/60 text-rose-950",
                     noticePill: "bg-rose-100/80 text-rose-900 border border-rose-200 font-semibold"
@@ -1610,7 +1612,7 @@ export default function CalendarPage() {
                     dateChip: "bg-amber-50/70 text-amber-950 border border-amber-200/60 font-medium",
                     termBadge: "bg-stone-50 text-stone-600 border border-stone-200 font-medium",
                     descColor: "text-ink/75 font-normal",
-                    iconText: "⏰",
+                    iconText: <Timer size={15} />,
                     subEventBg: "bg-amber-50/60 border border-amber-200/60 text-amber-950 font-normal",
                     noticeBg: "bg-amber-50/50 border border-amber-200/60 text-amber-950",
                     noticePill: "bg-amber-100/80 text-amber-900 border border-amber-200 font-semibold"
@@ -1624,7 +1626,7 @@ export default function CalendarPage() {
                     dateChip: "bg-indigo-50/70 text-indigo-950 border border-indigo-200/60 font-medium",
                     termBadge: "bg-stone-50 text-stone-600 border border-stone-200 font-medium",
                     descColor: "text-ink/75 font-normal",
-                    iconText: "🎓",
+                    iconText: <GraduationCap size={15} />,
                     subEventBg: "bg-indigo-50/60 border border-indigo-200/60 text-indigo-950 font-normal",
                     noticeBg: "bg-indigo-50/50 border border-indigo-200/60 text-indigo-950",
                     noticePill: "bg-indigo-100/80 text-indigo-900 border border-indigo-200 font-semibold"
@@ -1664,7 +1666,7 @@ export default function CalendarPage() {
                           )}
                           {isCompleted && (
                             <span className="rounded-full bg-white/[0.10] text-ink/75 border border-white/[0.16] px-2.5 py-0.5 text-xs font-bold flex items-center gap-1">
-                              <span>✓</span> Completed
+                              <Check size={12} /> Completed
                             </span>
                           )}
                           {item.verificationFlag && (
@@ -1748,7 +1750,7 @@ export default function CalendarPage() {
                               key={idx}
                               className={`flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs md:text-sm ${theme.subEventBg}`}
                             >
-                              <span>✨</span>
+                              <Sparkles size={13} />
                               <span>{sub.name}:</span>
                               <span className={`font-bold ${isCompleted ? "text-slate-400" : "text-ink"}`}>{formatDDMMMYYYY(sub.date)}</span>
                               <span className="text-slate-400 font-normal">({sub.day})</span>
@@ -1762,7 +1764,7 @@ export default function CalendarPage() {
                     {isHoliday && (
                       <div className={`mt-3.5 flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl text-xs font-medium ${theme.noticeBg}`}>
                         <span className="flex items-center gap-2">
-                          <span className="text-sm">🌴</span>
+                          <CalendarOff size={14} />
                           <span>Confirmed Gazette University Holiday • Timetable Suspended</span>
                         </span>
                         <span className={`rounded-lg px-2.5 py-1 text-xs font-medium ${theme.noticePill}`}>
@@ -1775,7 +1777,7 @@ export default function CalendarPage() {
                     {isExam && (
                       <div className={`mt-3.5 flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl text-xs font-medium ${theme.noticeBg}`}>
                         <span className="flex items-center gap-2">
-                          <span className="text-sm">📝</span>
+                          <FileText size={14} />
                           <span>Official University Examination • Hall Ticket & Uniform Compulsory</span>
                         </span>
                         <span className={`rounded-lg px-2.5 py-1 text-xs font-medium ${theme.noticePill}`}>
@@ -1788,7 +1790,7 @@ export default function CalendarPage() {
                     {isDeadline && (
                       <div className={`mt-3.5 flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl text-xs font-medium ${theme.noticeBg}`}>
                         <span className="flex items-center gap-2">
-                          <span className="text-sm">⏰</span>
+                          <Timer size={14} />
                           <span>Crucial Academic Deadline • Portal Closes on Cutoff</span>
                         </span>
                         <span className={`rounded-lg px-2.5 py-1 text-xs font-medium ${theme.noticePill}`}>

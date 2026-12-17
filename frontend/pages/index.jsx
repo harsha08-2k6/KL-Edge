@@ -81,11 +81,11 @@ export default function Home() {
       
       if (lastShownDate !== today) {
         if (currentStats.streak === 1 && prevStreakCount > 1) {
-          setStreakMessage(`🧊 Oh no! You lost your ${prevStreakCount}-day streak. Time to start a new one!`);
+          setStreakMessage(`Oh no! You lost your ${prevStreakCount}-day streak. Time to start a new one!`);
           setShowStreakWelcome(true);
           setTimeout(() => setShowStreakWelcome(false), 4000);
         } else if (currentStats.streak > 0) {
-          setStreakMessage(`🔥 Welcome back! You are on a ${currentStats.streak} day streak!`);
+          setStreakMessage(`Welcome back! You are on a ${currentStats.streak} day streak!`);
           setShowStreakWelcome(true);
           setTimeout(() => setShowStreakWelcome(false), 2500);
         }
@@ -296,7 +296,7 @@ export default function Home() {
       setSyncStatus("success");
 
       if (isManual) {
-        setSuccessMessage("Resync successful! ✅");
+        setSuccessMessage("Resync successful!");
         setTimeout(() => setSuccessMessage(""), 3000);
       }
     } catch (error) {

@@ -1954,7 +1954,7 @@ export function generatePersonalizedReminders(
           isDueToday: true,
           isOverdue: true,
           isFee: true,
-          title: `⚠️ OVERDUE Fee Payment: ${ev.title}`,
+          title: `OVERDUE Fee Payment: ${ev.title}`,
           message: `Examination fee payment deadline passed on ${formatDDMMMYYYY(ev.startDate)} (${daysOverdue} day${daysOverdue === 1 ? "" : "s"} ago). Pay immediately to avoid hall ticket withholding.`
         });
       } else {

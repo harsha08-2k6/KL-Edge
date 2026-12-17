@@ -165,7 +165,7 @@ export default function Settings() {
       setCaptcha("");
       setCaptchaImage("");
       setMessage("");
-      setToast({ message: "Attendance synced successfully! ✅", type: "success" });
+      setToast({ message: "Attendance synced successfully!", type: "success" });
 
 
     } catch (error) {
@@ -235,7 +235,7 @@ export default function Settings() {
       setLmsToken(res.lmsToken);
       setLmsLastSynced(res.syncedAt);
       setLmsMessage("");
-      setToast({ message: `LMS synced successfully! (${(res.assignments || []).length} assignments) ✅`, type: "success" });
+      setToast({ message: `LMS synced successfully! (${(res.assignments || []).length} assignments)`, type: "success" });
     } catch (err) {
       setLmsMessage(err.message || "Failed to sync LMS assignments");
       if (err.status === 401) {
@@ -413,7 +413,7 @@ export default function Settings() {
             </div>
             {lmsToken ? (
               <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/25 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
-                ✓ Connected
+                Connected
               </span>
             ) : (
               <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-0.5 text-[10px] font-bold text-slate-400">

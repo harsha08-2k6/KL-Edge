@@ -85,8 +85,6 @@ export default function Map() {
   const [reviewName, setReviewName] = useState("");
   const [submittingReview, setSubmittingReview] = useState(false);
 
-  // AI Navigator Chat State
-
   // Map coordinates
   const [mapCenter, setMapCenter] = useState([16.4410, 80.6225]);
   const [mapZoom, setMapZoom] = useState(17);

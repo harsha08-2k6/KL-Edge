@@ -183,9 +183,9 @@ export default function Streak() {
               {leaderboard.map((user, idx) => {
                 const rank = idx + 1;
                 let medal = "";
-                if (rank === 1) medal = "🥇";
-                else if (rank === 2) medal = "🥈";
-                else if (rank === 3) medal = "🥉";
+                if (rank === 1) medal = "#1";
+                else if (rank === 2) medal = "#2";
+                else if (rank === 3) medal = "#3";
 
                 const isMe = user.erp_id === erpId || (user.erp_id.includes("***") && userRank === rank && isPublic);
 
@@ -267,7 +267,7 @@ export default function Streak() {
                   bgColor = "border-white/[0.04] bg-white/[0.02] text-slate-600";
                 } else if (dayInfo.isVisited) {
                   bgColor = "border-[#e9dcc9]/35 bg-[#e9dcc9]/15 text-[#e9dcc9] font-bold";
-                  icon = "🔥";
+                  icon = <Flame size={10} className="text-[#e9dcc9]" />;
                 } else if (dayInfo.isSunday) {
                   bgColor = "border-emerald-400/20 bg-emerald-500/[0.08] text-emerald-300 font-bold";
                   icon = "Rest";
