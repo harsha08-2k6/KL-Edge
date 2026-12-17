@@ -47,6 +47,7 @@ function getDefaultSemester(date = new Date()) {
 
 export default function Settings() {
   const [erpId, setErpId] = useState("");
+  const [nickname, setNickname] = useState("");
   const [password, setPassword] = useState("");
   const [captcha, setCaptcha] = useState("");
   const [academicYear, setAcademicYear] = useState("");
@@ -109,6 +110,7 @@ export default function Settings() {
     const defaults = { academicYear: getDefaultAcademicYear(), semesterId: getDefaultSemester() };
     const syncOptions = readLocal(STORAGE_KEYS.syncOptions, defaults);
     setErpId(credentials.erpId || "");
+    setNickname(credentials.nickname || credentials.displayName || "");
     setPassword(credentials.password || "");
     setAcademicYear(syncOptions.academicYear || defaults.academicYear);
     setSemesterId(syncOptions.semesterId || defaults.semesterId);
@@ -122,7 +124,7 @@ export default function Settings() {
     }
   }, [loadCaptcha]);
 
-  function saveCredentials(next = { erpId, password }) {
+  function saveCredentials(next = { erpId, password, nickname }) {
     writeLocal(STORAGE_KEYS.credentials, next);
   }
 
@@ -209,6 +211,7 @@ export default function Settings() {
     setLmsUsername("");
     setLmsPassword("");
     setErpId("");
+    setNickname("");
     setPassword("");
     setCaptcha("");
     setCaptchaImage("");
@@ -278,10 +281,25 @@ export default function Settings() {
               value={erpId}
               onChange={(event) => {
                 setErpId(event.target.value);
-                saveCredentials({ erpId: event.target.value, password });
+                saveCredentials({ erpId: event.target.value, password, nickname });
               }}
               placeholder="e.g. 2400030361"
               autoComplete="username"
+            />
+          </label>
+
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-300">
+              Nickname <span className="text-slate-500 font-medium normal-case">(Optional)</span>
+            </span>
+            <GlassInput
+              value={nickname}
+              onChange={(event) => {
+                setNickname(event.target.value);
+                saveCredentials({ erpId, password, nickname: event.target.value });
+              }}
+              placeholder="e.g. Harsha (shows ERP ID if left blank)"
+              autoComplete="nickname"
             />
           </label>
 
@@ -292,7 +310,7 @@ export default function Settings() {
                 value={password}
                 onChange={(event) => {
                   setPassword(event.target.value);
-                  saveCredentials({ erpId, password: event.target.value });
+                  saveCredentials({ erpId, password: event.target.value, nickname });
                 }}
                 type={showPassword ? "text" : "password"}
                 className="pr-11"

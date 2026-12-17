@@ -43,8 +43,24 @@ function getRelativeTimeString(timestamp) {
   }
 }
 
+function getTimeGreeting(date = new Date()) {
+  const hour = date.getHours();
+  if (hour >= 5 && hour < 12) return "Good morning";
+  if (hour >= 12 && hour < 17) return "Good afternoon";
+  if (hour >= 17 && hour < 21) return "Good evening";
+  return "Good night";
+}
+
 export default function Home() {
   const navigate = useNavigate();
+  const [timeGreeting, setTimeGreeting] = useState(() => getTimeGreeting());
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setTimeGreeting(getTimeGreeting());
+    }, 30000);
+    return () => clearInterval(interval);
+  }, []);
 
   const hasCredentials = useMemo(() => {
     const credentials = readLocal(STORAGE_KEYS.credentials, {});
@@ -569,7 +585,16 @@ export default function Home() {
   }).length;
 
   const credentialsObj = readLocal(STORAGE_KEYS.credentials, {});
-  const studentGreeting = credentialsObj?.erpId ? `Hey, ${credentialsObj.erpId}` : "Hey, Student";
+  const displayName = String(
+    credentialsObj?.nickname ||
+    credentialsObj?.displayName ||
+    credentialsObj?.name ||
+    credentialsObj?.studentName ||
+    credentialsObj?.fullName ||
+    credentialsObj?.erpId ||
+    ""
+  ).trim();
+  const studentGreeting = displayName ? `${timeGreeting}, ${displayName}!` : `${timeGreeting}!`;
   const cgpaValue = typeof cgpaData === "number" ? cgpaData : cgpaData?.value;
 
   if (!hasCredentials) {

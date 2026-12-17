@@ -1,14 +1,29 @@
 import { useEffect, useMemo, useState, useCallback } from "react";
-import { GraduationCap, Award, Calculator, RefreshCw } from "lucide-react";
+import { GraduationCap, Award, Calculator, RefreshCw, Plus, Trash2, RotateCcw } from "lucide-react";
 import { Layout } from "../components/Layout.jsx";
 import { GlassCard, GlassPanel, GlassProgressBar, GlassSectionHeader, GlassInput, GlassButton } from "../components/glass/index.js";
 import { readLocal, writeLocal, STORAGE_KEYS } from "../utils/storage.js";
 import { syncCgpaOnly } from "../utils/api.js";
 
+const GRADE_OPTIONS = [
+  { label: "O (10)", value: 10 },
+  { label: "A+ (9)", value: 9 },
+  { label: "A (8)", value: 8 },
+  { label: "B+ (7)", value: 7 },
+  { label: "B (6)", value: 6 },
+  { label: "C (5)", value: 5 },
+  { label: "P (4)", value: 4 },
+  { label: "F (0)", value: 0 },
+];
+
 export default function Cgpa() {
   const [rawCgpa, setRawCgpa] = useState(null);
   const [targetCgpa, setTargetCgpa] = useState("9.0");
   const [syncing, setSyncing] = useState(false);
+  const [calcCourses, setCalcCourses] = useState([
+    { id: 1, name: "Course 1", credits: "3", grade: 10 },
+    { id: 2, name: "Course 2", credits: "4", grade: 9 },
+  ]);
 
   const handleLiveSync = useCallback(async () => {
     const credentials = readLocal(STORAGE_KEYS.credentials, {});
@@ -60,6 +75,46 @@ export default function Cgpa() {
     const next = target * 2 - numericCgpa;
     return Math.round(next * 100) / 100;
   }, [numericCgpa, targetCgpa]);
+
+  const calcStats = useMemo(() => {
+    let addedCredits = 0;
+    let addedPoints = 0;
+    for (const row of calcCourses) {
+      const cr = Number(row.credits);
+      const gp = Number(row.grade);
+      if (Number.isFinite(cr) && cr > 0 && Number.isFinite(gp) && gp >= 0) {
+        addedCredits += cr;
+        addedPoints += cr * gp;
+      }
+    }
+    const termSgpa = addedCredits > 0 ? (addedPoints / addedCredits).toFixed(2) : null;
+    let projectedCgpa = null;
+    if (addedCredits > 0 && Number.isFinite(numericCgpa) && totalCredits > 0) {
+      projectedCgpa = (((numericCgpa * totalCredits) + addedPoints) / (totalCredits + addedCredits)).toFixed(2);
+    }
+    return { addedCredits, termSgpa, projectedCgpa };
+  }, [calcCourses, numericCgpa, totalCredits]);
+
+  const handleAddCalcCourse = () => {
+    setCalcCourses((prev) => [
+      ...prev,
+      { id: Date.now(), name: `Course ${prev.length + 1}`, credits: "3", grade: 9 },
+    ]);
+  };
+
+  const handleUpdateCalcCourse = (id, field, value) => {
+    setCalcCourses((prev) =>
+      prev.map((row) => (row.id === id ? { ...row, [field]: value } : row))
+    );
+  };
+
+  const handleRemoveCalcCourse = (id) => {
+    setCalcCourses((prev) => (prev.length > 1 ? prev.filter((row) => row.id !== id) : prev));
+  };
+
+  const handleResetCalc = () => {
+    setCalcCourses([{ id: Date.now(), name: "Course 1", credits: "3", grade: 10 }]);
+  };
 
   return (
     <Layout
@@ -149,30 +204,141 @@ export default function Cgpa() {
             </GlassCard>
           </div>
 
-          {/* Semester History if present */}
-          {cgpa.semesters?.length > 0 && (
-            <section className="space-y-3">
-              <GlassSectionHeader title="SEMESTER HISTORY" icon={Award} />
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                {cgpa.semesters.map((sem, idx) => (
-                  <GlassCard key={idx} hover className="p-4 flex items-center justify-between gap-3">
-                    <div>
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                        {sem.academicYear || "Semester"}
-                      </p>
-                      <p className="mt-0.5 text-sm font-black text-white">
-                        {sem.semester || sem.name || `Semester ${idx + 1}`}
-                      </p>
+          {/* Semester History + Manual Credit-Based CGPA Calculator */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            {cgpa.semesters?.length > 0 && (
+              <section className="lg:col-span-4 space-y-3">
+                <GlassSectionHeader title="SEMESTER HISTORY" icon={Award} />
+                <div className="grid grid-cols-1 gap-3.5">
+                  {cgpa.semesters.map((sem, idx) => (
+                    <GlassCard key={idx} hover className="p-4 flex items-center justify-between gap-3">
+                      <div>
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          {sem.academicYear || "Semester"}
+                        </p>
+                        <p className="mt-0.5 text-sm font-black text-white">
+                          {sem.semester || sem.name || `Semester ${idx + 1}`}
+                        </p>
+                      </div>
+                      <div className="rounded-2xl border border-white/[0.12] bg-white/[0.08] px-3.5 py-2 text-right">
+                        <p className="text-[9px] font-bold uppercase text-slate-400">SGPA</p>
+                        <p className="text-lg font-black text-[#e9dcc9]">{sem.sgpa ?? sem.gpa ?? "--"}</p>
+                      </div>
+                    </GlassCard>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* Manual Credit-Based CGPA Calculator */}
+            <section className={`${cgpa.semesters?.length > 0 ? "lg:col-span-8" : "lg:col-span-12"} space-y-3`}>
+              <GlassSectionHeader
+                title="CREDIT-BASED CGPA CALCULATOR"
+                icon={Calculator}
+                right={
+                  <button
+                    type="button"
+                    onClick={handleResetCalc}
+                    className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-0.5 text-[10px] font-bold text-slate-300 transition-colors hover:bg-white/[0.12] hover:text-white"
+                    title="Reset calculator"
+                  >
+                    <RotateCcw size={10} />
+                    <span>Reset</span>
+                  </button>
+                }
+              />
+              <GlassCard className="p-4 md:p-5 space-y-4">
+                {/* Column Headers */}
+                <div className="grid grid-cols-12 gap-2.5 px-1 text-[11px] font-bold uppercase tracking-wider text-slate-300">
+                  <span className="col-span-5 sm:col-span-6">Course</span>
+                  <span className="col-span-3 sm:col-span-2">Credits</span>
+                  <span className="col-span-3 sm:col-span-3">Grade</span>
+                  <span className="col-span-1" />
+                </div>
+
+                {/* Course Rows */}
+                <div className="space-y-2.5">
+                  {calcCourses.map((row) => (
+                    <div key={row.id} className="grid grid-cols-12 gap-2.5 items-center">
+                      <div className="col-span-5 sm:col-span-6">
+                        <GlassInput
+                          value={row.name}
+                          onChange={(e) => handleUpdateCalcCourse(row.id, "name", e.target.value)}
+                          placeholder="Course name"
+                          className="h-10 py-2 text-xs sm:text-sm"
+                        />
+                      </div>
+                      <div className="col-span-3 sm:col-span-2">
+                        <GlassInput
+                          type="number"
+                          min="0"
+                          step="0.5"
+                          value={row.credits}
+                          onChange={(e) => handleUpdateCalcCourse(row.id, "credits", e.target.value)}
+                          placeholder="Cr"
+                          className="h-10 py-2 text-xs sm:text-sm text-center"
+                        />
+                      </div>
+                      <div className="col-span-3 sm:col-span-3">
+                        <select
+                          value={row.grade}
+                          onChange={(e) => handleUpdateCalcCourse(row.id, "grade", Number(e.target.value))}
+                          className="h-10 w-full rounded-2xl border border-white/[0.15] bg-[#131822] px-2.5 text-xs sm:text-sm font-semibold text-white outline-none transition-colors focus:border-[#e9dcc9]/60"
+                        >
+                          {GRADE_OPTIONS.map((opt) => (
+                            <option key={opt.label} value={opt.value} className="bg-[#0b0e14] text-white">
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="col-span-1 flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveCalcCourse(row.id)}
+                          disabled={calcCourses.length <= 1}
+                          aria-label="Remove course"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.10] bg-white/[0.04] text-slate-400 transition-colors hover:border-rose-400/30 hover:bg-rose-500/10 hover:text-rose-300 disabled:opacity-30 disabled:pointer-events-none"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
                     </div>
-                    <div className="rounded-2xl border border-white/[0.12] bg-white/[0.08] px-3.5 py-2 text-right">
-                      <p className="text-[9px] font-bold uppercase text-slate-400">SGPA</p>
-                      <p className="text-lg font-black text-[#e9dcc9]">{sem.sgpa ?? sem.gpa ?? "--"}</p>
+                  ))}
+                </div>
+
+                {/* Add Course + Live Result Footer */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-white/[0.08]">
+                  <GlassButton
+                    type="button"
+                    onClick={handleAddCalcCourse}
+                    variant="primary"
+                    className="h-9 px-4 text-xs"
+                  >
+                    <Plus size={14} />
+                    <span>Add Course</span>
+                  </GlassButton>
+
+                  <div className="flex flex-wrap items-center gap-3 text-xs">
+                    <div className="rounded-xl border border-white/[0.10] bg-white/[0.05] px-3 py-1.5">
+                      <span className="text-slate-400 font-semibold">Credits: </span>
+                      <span className="font-bold text-white">{calcStats.addedCredits}</span>
                     </div>
-                  </GlassCard>
-                ))}
-              </div>
+                    <div className="rounded-xl border border-[#e9dcc9]/25 bg-[#e9dcc9]/10 px-3 py-1.5">
+                      <span className="text-[#e9dcc9]/80 font-semibold">Term SGPA: </span>
+                      <span className="font-black text-[#e9dcc9]">{calcStats.termSgpa ?? "--"}</span>
+                    </div>
+                    {calcStats.projectedCgpa && (
+                      <div className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-3 py-1.5">
+                        <span className="text-emerald-200/80 font-semibold">New CGPA: </span>
+                        <span className="font-black text-emerald-300">{calcStats.projectedCgpa}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </GlassCard>
             </section>
-          )}
+          </div>
 
           {/* Subject Wise Grades */}
           <section className="space-y-3">

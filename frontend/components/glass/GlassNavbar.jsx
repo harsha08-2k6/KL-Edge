@@ -25,8 +25,8 @@ export function GlassNavbar({ title, subtitle = "CAMPUS COMPANION", isSubPage = 
           <p className="text-[10px] md:text-[11px] font-bold uppercase tracking-[0.2em] text-slate-400">
             {subtitle}
           </p>
-          <div className="mt-1 flex items-center gap-2.5">
-            <h1 className="truncate text-xl md:text-2xl lg:text-[26px] font-black tracking-tight text-white">
+          <div className="mt-0.5 flex items-center gap-2.5">
+            <h1 className="truncate text-xl md:text-2xl lg:text-[26px] font-bold tracking-[-0.015em] leading-snug text-white">
               {title}
             </h1>
           </div>
