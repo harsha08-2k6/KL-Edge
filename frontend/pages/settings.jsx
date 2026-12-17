@@ -298,7 +298,7 @@ export default function Settings() {
                 setNickname(event.target.value);
                 saveCredentials({ erpId, password, nickname: event.target.value });
               }}
-              placeholder="e.g. Harsha (shows ERP ID if left blank)"
+              placeholder="Enter nickname (shows ERP ID if left blank)"
               autoComplete="nickname"
             />
           </label>
