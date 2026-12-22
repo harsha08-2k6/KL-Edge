@@ -254,10 +254,9 @@ MARKS_CANDIDATE_PATHS = [
 
 SEATING_CANDIDATE_PATHS = [
     "index.php?r=examsection/exam-invigilator-student-room-allotment-info/stud_my_seating_plan",
-    "index.php?r=studentexam/seatingplan/index",
-    "index.php?r=examination/seatingplan/index",
-    "index.php?r=studentexam/hallticket/index"
 ]
+
+_INVALID_SEATING_URLS: set = set()
 
 CGPA_CANDIDATE_PATHS = [
     "index.php?r=studentinfo/studentendexamresult/searchgetmycgpa",
@@ -680,9 +679,12 @@ async def create_captcha_session() -> Dict[str, str]:
 class ERPSessionManager:
     """Centralized, thread-safe & async-safe per-student ERP session manager."""
 
+    AUTH_FAILURE_COOLDOWN_SECONDS = 15.0
+
     def __init__(self) -> None:
         self._guard = threading.Lock()
         self._user_locks: Dict[tuple, asyncio.Lock] = {}
+        self._recent_auth_failures: Dict[str, tuple] = {}
 
     def get_user_lock(self, erp_id: str) -> asyncio.Lock:
         loop = asyncio.get_running_loop()
@@ -702,9 +704,33 @@ class ERPSessionManager:
 
     async def get_authenticated_session(self, payload: Dict[str, str]) -> httpx.AsyncClient:
         erp_id = (payload.get("erpId") or "").strip()
+        user_key = erp_id.lower() or "__anon__"
+        user_captcha = (payload.get("captcha") or "").strip()
         lock = self.get_user_lock(erp_id)
         async with lock:
-            return await _perform_login_locked(payload)
+            if user_captcha:
+                with self._guard:
+                    self._recent_auth_failures.pop(user_key, None)
+            else:
+                with self._guard:
+                    failure = self._recent_auth_failures.get(user_key)
+                if failure:
+                    fail_ts, fail_status, fail_msg = failure
+                    if (time.time() - fail_ts) < self.AUTH_FAILURE_COOLDOWN_SECONDS:
+                        raise AppError(fail_msg, fail_status)
+                    with self._guard:
+                        self._recent_auth_failures.pop(user_key, None)
+
+            try:
+                sess = await _perform_login_locked(payload)
+                with self._guard:
+                    self._recent_auth_failures.pop(user_key, None)
+                return sess
+            except AppError as exc:
+                if not user_captcha:
+                    with self._guard:
+                        self._recent_auth_failures[user_key] = (time.time(), exc.status_code, exc.message)
+                raise
 
 
 session_manager = ERPSessionManager()
@@ -2157,11 +2183,13 @@ async def sync_seating_plan(payload: Dict[str, str], session: Optional[httpx.Asy
         if u not in candidate_urls:
             candidate_urls.append(u)
 
-    # Prepare starting URLs with per-page=100
+    # Prepare starting URLs with per-page=100, skipping known invalid (404) endpoints
     to_visit = []
     for u in candidate_urls:
         sep = "&" if "?" in u else "?"
         url_with_page = u if "per-page=" in u else f"{u}{sep}per-page=100"
+        if url_with_page in _INVALID_SEATING_URLS:
+            continue
         if url_with_page not in to_visit:
             to_visit.append(url_with_page)
 
@@ -2230,6 +2258,8 @@ async def sync_seating_plan(payload: Dict[str, str], session: Optional[httpx.Asy
                 r = await request_page(session, url, headers=build_headers(url))
                 return url, (r.text or "")
             except Exception as err:
+                if "404" in str(err):
+                    _INVALID_SEATING_URLS.add(url)
                 if DEBUG_ENABLED:
                     print(f"[erp:seating] Page fetch error for {url}: {err}", flush=True)
                 return url, ""
@@ -3952,7 +3982,8 @@ async def fetch_timetable_from_url(
         if csrf and "_csrf" not in data:
             data["_csrf"] = csrf
 
-        print(f"[erp:timetable] Step 3: Submitting timetable filter form to '{action_url}' with data: {data}", flush=True)
+        safe_data = {k: ("***" if k.lower() in {"_csrf", "password", "captcha"} else v) for k, v in data.items()}
+        print(f"[erp:timetable] Step 3: Submitting timetable filter form to '{action_url}' with data: {safe_data}", flush=True)
         result_response = await submit_form(session, form, data, referer=url)
         res_html = result_response.text or ""
         res_html = extract_html_from_json(res_html)

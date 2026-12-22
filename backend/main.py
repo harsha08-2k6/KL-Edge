@@ -419,7 +419,7 @@ async def run_full_sync(payload: dict) -> dict:
 
     academic_year = payload.get("academicYear", "")
     semester_id = payload.get("semesterId", "")
-    force_refresh = bool(payload.get("forceRefresh") or payload.get("refreshTimetable"))
+    force_refresh = bool(payload.get("forceRefresh") or payload.get("force_refresh") or payload.get("refreshTimetable"))
 
     feature_statuses = {}
     now_iso = f"{datetime.utcnow().isoformat()}Z"
@@ -526,7 +526,7 @@ async def run_full_sync(payload: dict) -> dict:
         }
 
     # Timetable processing
-    if timetable and timetable.get("grid"):
+    if need_tt_scrape and timetable and timetable.get("grid"):
         refreshed_at = timetable.get("refreshedAt") or f"{datetime.utcnow().isoformat()}Z"
         timetable["source"] = "live"
         timetable["cached"] = False
@@ -556,12 +556,12 @@ async def run_full_sync(payload: dict) -> dict:
             "cached": True,
             "cachedAt": cached_at,
             "refreshedAt": refreshed_at,
-            "fallback": True,
+            "fallback": not need_tt_scrape,
             "count": len(timetable.get("grid", [])),
             "mappingsCount": len(timetable.get("mappings", [])),
             "duration_seconds": round(tt_dur, 3)
         }
-        print(f"[erp:sync] Timetable source: CACHE (FALLBACK) | Cached at: {cached_at} | Rows: {feature_statuses['timetable']['count']} | Mappings: {feature_statuses['timetable']['mappingsCount']}", flush=True)
+        print(f"[erp:sync] Timetable source: CACHE | Cached at: {cached_at} | Rows: {feature_statuses['timetable']['count']} | Mappings: {feature_statuses['timetable']['mappingsCount']}", flush=True)
     elif tt_err:
         feature_statuses["timetable"] = {
             "status": "failed",
@@ -845,7 +845,7 @@ async def update_leaderboard(payload: StreakUpdate):
     try:
         await asyncio.to_thread(_execute_upsert)
         elapsed_ms = (time.perf_counter() - t_start) * 1000
-        print(f"[api:leaderboard:update] user={payload.erpId} updated in {elapsed_ms:.2f}ms", flush=True)
+        print(f"[api:leaderboard:update] user={mask_erp_id(payload.erpId)} updated in {elapsed_ms:.2f}ms", flush=True)
         return {"status": "ok", "elapsedMs": round(elapsed_ms, 2)}
     except Exception as e:
         print(f"Failed to update leaderboard in Supabase: {e}", flush=True)
@@ -2110,6 +2110,24 @@ def sync_lms(body: LmsSyncRequest, authorization: Optional[str] = Header(None)):
     raise AppError("Missing LMS session token or credentials. Please connect your LMS account.", 401)
 
 if __name__ == "__main__":
+    import logging
+    import re as _re
     import uvicorn
-    # Use reload=True for development, which might be causing the issue on Windows.
+
+    class _RedactErpIdFilter(logging.Filter):
+        def filter(self, record: logging.LogRecord) -> bool:
+            if hasattr(record, "args") and isinstance(record.args, tuple):
+                new_args = []
+                for a in record.args:
+                    if isinstance(a, str) and "erpId=" in a:
+                        a = _re.sub(
+                            r"(erpId=)([^&\s\"']+)",
+                            lambda m: f"{m.group(1)}{mask_erp_id(m.group(2))}",
+                            a,
+                        )
+                    new_args.append(a)
+                record.args = tuple(new_args)
+            return True
+
+    logging.getLogger("uvicorn.access").addFilter(_RedactErpIdFilter())
     uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)

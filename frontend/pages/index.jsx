@@ -421,14 +421,14 @@ export default function Home() {
       loadLocalData();
       const needsAuth = failedModules.some(({ o }) => o.reason?.status === 401 || o.reason?.status === 410 || o.value?.meta?.sync_status === "auth_required");
 
-      if (failedModules.length === 0 && liveModules.length === outcomes.length) {
+      if (failedModules.length === 0 && liveModules.length > 0) {
         setSyncStatus("success");
         if (isManual || isAuto) {
           setSuccessMessage("All ERP data updated successfully");
           setTimeout(() => setSuccessMessage(""), 3500);
         }
       } else if (failedModules.length === 0 && liveModules.length === 0) {
-        // All modules returned cached data: do NOT report a live sync success
+        // All modules returned cached/empty data: do NOT report a live sync success
         setSyncStatus("cached");
         if (isManual) {
           setMessage("Showing cached data. Click Resync again if ERP was slow.");
