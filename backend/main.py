@@ -163,7 +163,7 @@ def make_timetable_cache_key(erp_id: str, academic_year: str, semester_id: str) 
     c_id = (erp_id or "").strip().lower()
     c_year = (academic_year or "").strip().lower().replace(" ", "")
     c_sem = (semester_id or "").strip().lower().replace(" ", "")
-    return f"timetable:{c_id}:{c_year}:{c_sem}"
+    return f"timetable:v2:{c_id}:{c_year}:{c_sem}"
 
 
 def get_cached_timetable(erp_id: str, academic_year: str, semester_id: str) -> Optional[dict]:

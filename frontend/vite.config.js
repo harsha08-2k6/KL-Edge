@@ -19,6 +19,12 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      workbox: {
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
+        navigateFallbackDenylist: [/^\/api\//]
+      },
       manifest: {
         name: 'KL Edge',
         short_name: 'KLEdge',
