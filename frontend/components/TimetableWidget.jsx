@@ -52,14 +52,16 @@ export function TimetableWidget({ grid, attendance }) {
   const classesWithTimes = useMemo(() => {
     return todayRows.map(item => {
       const time = parseSlotStartTime(item.slot);
-      const { courseCode, classroom } = parseCellValue(item.value);
+      const { courseCode, classroom, classType, classTypeLabel } = parseCellValue(item.value);
       const shortName = getShortSubjectName(courseCode, subjectMap);
       return {
         ...item,
         time,
         shortName,
         courseCode,
-        classroom
+        classroom,
+        classType,
+        classTypeLabel
       };
     }).filter(item => item.time !== null)
       .sort((a, b) => {
@@ -220,7 +222,9 @@ export function TimetableWidget({ grid, attendance }) {
                 <h4 className="text-lg font-black text-ink mt-0.5">
                   {nextClassInfo.shortName}{nextClassInfo.classroom ? ` - ${nextClassInfo.classroom}` : ""}
                 </h4>
-                <p className="text-[10px] font-bold text-ink/40 mt-0.5 uppercase tracking-wide">{nextClassInfo.courseCode}</p>
+                <p className="text-[10px] font-bold text-ink/40 mt-0.5 uppercase tracking-wide">
+                  {nextClassInfo.courseCode}{nextClassInfo.classTypeLabel ? ` • ${nextClassInfo.classTypeLabel}` : ""}
+                </p>
               </div>
 
               <div className="rounded-xl bg-surface/60 py-3 px-4 inline-block">

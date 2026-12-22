@@ -4075,7 +4075,11 @@ def parse_timetable_html(html: str) -> Dict[str, object]:
 
             # 4. Class Type (L = Lecture, T = Tutorial, P = Practical, S = Skill)
             class_type = ""
-            m_type = re.search(r"(?:^|\s)-\s*([LTPS])\s*-(?:\s|$)", cell, re.IGNORECASE)
+            m_type = re.search(
+                r"\b(?:\d{2}[A-Z]{2,6}[0-9A-Z]{3,6}|\d{2}[A-Z]{2,8}\d{2,4}[A-Z]?)\s*-\s*([LTPS])(?=\s*-|\s|$)",
+                cell,
+                re.IGNORECASE,
+            ) or re.search(r"(?:^|\s)-\s*([LTPS])(?=\s+-|\s*$)", cell, re.IGNORECASE)
             if m_type:
                 class_type = m_type.group(1).upper()
 

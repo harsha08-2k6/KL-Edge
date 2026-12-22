@@ -527,6 +527,8 @@ export default function Home() {
         ...item,
         courseCode: parsed.courseCode,
         classroom: parsed.classroom,
+        classType: parsed.classType,
+        classTypeLabel: parsed.classTypeLabel,
         title: displayTitle,
         startTime: startTime || item.slot
       };
@@ -910,6 +912,11 @@ export default function Home() {
                 </p>
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-bold text-[#e9dcc9]">
                   <span>{activeFocusClass.timeString || activeFocusClass.slot}</span>
+                  {activeFocusClass.classTypeLabel && (
+                    <span className="rounded-lg border border-[#e9dcc9]/30 bg-[#e9dcc9]/15 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#e9dcc9]">
+                      {activeFocusClass.classTypeLabel}
+                    </span>
+                  )}
                   {activeFocusClass.classroom && (
                     <span className="rounded-lg border border-white/10 bg-white/[0.06] px-2 py-0.5 text-[11px] text-white">
                       {activeFocusClass.classroom}
@@ -1006,6 +1013,9 @@ export default function Home() {
                         <p className="truncate text-sm md:text-base font-bold text-white">{cls.title}</p>
                         <p className="mt-0.5 truncate text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                           {cls.classroom ? `RM-${cls.classroom}` : cls.courseCode || "Class"}{" "}
+                          {cls.classTypeLabel && (
+                            <span className="text-[#e9dcc9]">• {cls.classTypeLabel} </span>
+                          )}
                           <span className="text-[#e9dcc9]/80">• {cls.slot}</span>
                         </p>
                       </div>

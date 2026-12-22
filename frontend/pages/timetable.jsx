@@ -207,7 +207,7 @@ export default function Timetable() {
                   </p>
                   {selectedRows.length ? (
                     selectedRows.map((item, index) => {
-                      const { courseCode, classroom } = parseCellValue(item.value);
+                      const { courseCode, classroom, classTypeLabel } = parseCellValue(item.value);
                       const subjectName = getSubjectDisplayName(courseCode, subjectMap);
 
                       return (
@@ -216,9 +216,16 @@ export default function Timetable() {
                           className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.05] px-4 py-3 opacity-80"
                         >
                           <div className="min-w-0">
-                            <p className="text-[10px] font-bold uppercase tracking-wider text-[#e9dcc9]">
-                              {formatSlotWithTime(item.slot)}
-                            </p>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="text-[10px] font-bold uppercase tracking-wider text-[#e9dcc9]">
+                                {formatSlotWithTime(item.slot)}
+                              </p>
+                              {classTypeLabel && (
+                                <span className="rounded-md border border-white/15 bg-white/[0.08] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-slate-200">
+                                  {classTypeLabel}
+                                </span>
+                              )}
+                            </div>
                             <p className="mt-0.5 text-sm font-black text-white truncate">
                               {subjectName || courseCode}
                             </p>
@@ -243,7 +250,7 @@ export default function Timetable() {
           ) : selectedRows.length ? (
             <div className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-3">
               {selectedRows.map((item, index) => {
-                const { courseCode, classroom } = parseCellValue(item.value);
+                const { courseCode, classroom, classTypeLabel } = parseCellValue(item.value);
                 const subjectName = getSubjectDisplayName(courseCode, subjectMap);
 
                 return (
@@ -252,9 +259,16 @@ export default function Timetable() {
                     className="flex items-center justify-between gap-3 rounded-[22px] border border-white/[0.12] bg-white/[0.06] p-4 transition-all hover:bg-white/[0.10]"
                   >
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#e9dcc9]">
-                        <Clock size={12} />
-                        <span>{formatSlotWithTime(item.slot)}</span>
+                      <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#e9dcc9]">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Clock size={12} />
+                          <span>{formatSlotWithTime(item.slot)}</span>
+                        </span>
+                        {classTypeLabel && (
+                          <span className="rounded-lg border border-[#e9dcc9]/30 bg-[#e9dcc9]/15 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#e9dcc9]">
+                            {classTypeLabel}
+                          </span>
+                        )}
                       </div>
                       <p className="mt-1.5 text-sm md:text-base font-black text-white leading-snug">
                         {subjectName || courseCode}

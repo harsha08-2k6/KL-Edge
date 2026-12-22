@@ -259,6 +259,32 @@ export function getSubjectDisplayName(value, subjectMap = {}) {
   return "";
 }
 
+export const CLASS_TYPE_LABELS = {
+  L: "Lecture",
+  T: "Tutorial",
+  P: "Practical",
+  S: "Skill"
+};
+
+export function extractClassType(text = "") {
+  const str = String(text || "").trim();
+  if (!str) return { classType: "", classTypeLabel: "" };
+
+  // Prefer the token immediately following a course code (e.g. "24CS04EF-L - S-1" or "23CS06EF - L - ...")
+  const afterCode = str.match(
+    /\b(?:\d{2}[A-Z]{2,6}[0-9A-Z]{3,6}|\d{2}[A-Z]{2,8}\d{2,4}[A-Z]?)\s*-\s*([LTPS])(?=\s*-|\s|$)/i
+  );
+  const fallback = !afterCode
+    ? str.match(/(?:^|\s)-\s*([LTPS])(?=\s+-|\s*$)/i)
+    : null;
+
+  const code = (afterCode?.[1] || fallback?.[1] || "").toUpperCase();
+  return {
+    classType: code,
+    classTypeLabel: CLASS_TYPE_LABELS[code] || ""
+  };
+}
+
 export function parseCellValue(value = "") {
   const text = String(value).trim();
 
@@ -267,10 +293,13 @@ export function parseCellValue(value = "") {
   if (roomNoMatch) {
     const rawCourse = roomNoMatch[1].trim();
     const codeMatch = rawCourse.match(/\b(\d{2}[A-Z]{2,6}[0-9A-Z]{3,6}|\d{2}[A-Z]{2,8}\d{2,4}[A-Z]?)\b/);
+    const { classType, classTypeLabel } = extractClassType(rawCourse);
     return {
       courseCode: codeMatch ? codeMatch[0] : rawCourse,
       classroom: roomNoMatch[2].trim(),
-      rawCourse
+      rawCourse,
+      classType,
+      classTypeLabel
     };
   }
 
@@ -279,10 +308,13 @@ export function parseCellValue(value = "") {
   if (match) {
     const rawCourse = match[1].trim();
     const codeMatch = rawCourse.match(/\b(\d{2}[A-Z]{2,6}[0-9A-Z]{3,6}|\d{2}[A-Z]{2,8}\d{2,4}[A-Z]?)\b/);
+    const { classType, classTypeLabel } = extractClassType(rawCourse);
     return {
       courseCode: codeMatch ? codeMatch[0] : rawCourse,
       classroom: match[2].trim(),
-      rawCourse
+      rawCourse,
+      classType,
+      classTypeLabel
     };
   }
   // Try splitting on whitespace if last token looks like a room (short alphanumeric)
@@ -292,15 +324,19 @@ export function parseCellValue(value = "") {
     if (/^[A-Z0-9]{2,8}$/i.test(last) && last !== text) {
       const rawCourse = parts.slice(0, -1).join(" ");
       const codeMatch = rawCourse.match(/\b(\d{2}[A-Z]{2,6}[0-9A-Z]{3,6}|\d{2}[A-Z]{2,8}\d{2,4}[A-Z]?)\b/);
+      const { classType, classTypeLabel } = extractClassType(rawCourse);
       return {
         courseCode: codeMatch ? codeMatch[0] : rawCourse,
         classroom: last,
-        rawCourse
+        rawCourse,
+        classType,
+        classTypeLabel
       };
     }
   }
   const codeMatch = text.match(/\b(\d{2}[A-Z]{2,6}[0-9A-Z]{3,6}|\d{2}[A-Z]{2,8}\d{2,4}[A-Z]?)\b/);
-  return { courseCode: codeMatch ? codeMatch[0] : text, classroom: "", rawCourse: text };
+  const { classType, classTypeLabel } = extractClassType(text);
+  return { courseCode: codeMatch ? codeMatch[0] : text, classroom: "", rawCourse: text, classType, classTypeLabel };
 }
 
 export function getShortSubjectName(value, subjectMap = {}) {
@@ -807,11 +843,13 @@ export function getCurrentAndNextClass(grid, attendance = [], customSubjectNames
   
   const formatClassInfo = (classItem) => {
     if (!classItem) return null;
-    const { courseCode, classroom } = parseCellValue(classItem.value);
+    const { courseCode, classroom, classType, classTypeLabel } = parseCellValue(classItem.value);
     const subjectName = getSubjectDisplayName(courseCode, subjectMap);
     return {
       courseCode,
       classroom,
+      classType,
+      classTypeLabel,
       subjectName: subjectName || courseCode,
       slot: classItem.slot,
       timeString: classItem.times ? `${classItem.times.start} - ${classItem.times.end}` : "",
@@ -846,10 +884,12 @@ export function mergeConsecutiveClasses(rows) {
     const currSlotNum = parseInt(getSlotNumber(current.originalSlots[current.originalSlots.length - 1]), 10);
     const rowSlotNum = parseInt(getSlotNumber(row.slot), 10);
     const sameRoom = !currParsed.classroom || !rowParsed.classroom || currParsed.classroom === rowParsed.classroom;
+    const sameType = !currParsed.classType || !rowParsed.classType || currParsed.classType === rowParsed.classType;
     if (
       currParsed.courseCode === rowParsed.courseCode &&
       currParsed.courseCode !== "" &&
       sameRoom &&
+      sameType &&
       Number.isFinite(currSlotNum) &&
       Number.isFinite(rowSlotNum) &&
       rowSlotNum === currSlotNum + 1
