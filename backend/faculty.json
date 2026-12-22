@@ -2609,11 +2609,11 @@
   },
   {
     "faculty": "MS.G.ANUSHA",
-    "cabin": "M119",
+    "cabin": "R305-16",
     "department": "CSE-4",
     "empId": "8410",
-    "roomNo": "M119",
-    "cabinSeq": "CABIN"
+    "roomNo": "R305",
+    "cabinSeq": "16"
   },
   {
     "faculty": "DR.MOHSIN FAYAZ",

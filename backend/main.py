@@ -38,7 +38,7 @@ from supabase_client import get_supabase
 
 
 # Redis key for faculty cache
-FACULTY_CACHE_KEY = "faculty_cache"
+FACULTY_CACHE_KEY = "faculty_cache_v2"
 FACULTY_CACHE_TTL_SECONDS = 86400  # 24 hours
 
 
