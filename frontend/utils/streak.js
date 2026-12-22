@@ -213,27 +213,52 @@ export function getStreakStats(visitsArray) {
     };
 }
 
+const inFlightLeaderboardSync = new Map();
+const lastSyncedLeaderboard = new Map();
+
 export async function syncLeaderboard(erpId, stats, isPublic = true) {
-    if (!erpId) return;
-    const t0 = performance.now();
-    try {
-        const API_BASE = import.meta.env.VITE_API_BASE || "";
-        const res = await fetch(`${API_BASE}/api/leaderboard/update`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                erpId,
-                streak: stats.streak,
-                longestStreak: stats.longestStreak,
-                activeDays: stats.totalActiveDays,
-                isPublic
-            })
-        });
-        const data = await res.json();
-        const dur = performance.now() - t0;
-        console.log(`[streak:timing] syncLeaderboard(${erpId}) took ${dur.toFixed(2)}ms (skipped: ${!!data.skipped})`);
-        return data;
-    } catch (e) {
-        console.error("Failed to sync leaderboard", e);
+    if (!erpId || !stats) return;
+
+    const payloadKey = `${stats.streak}|${stats.longestStreak}|${stats.totalActiveDays}|${Boolean(isPublic)}`;
+    const prev = lastSyncedLeaderboard.get(erpId);
+    const now = Date.now();
+    if (prev && prev.payloadKey === payloadKey && (now - prev.ts) < 300000) {
+        return { status: "ok", skipped: true };
     }
+
+    if (inFlightLeaderboardSync.has(erpId)) {
+        return inFlightLeaderboardSync.get(erpId);
+    }
+
+    const t0 = performance.now();
+    const syncPromise = (async () => {
+        try {
+            const API_BASE = import.meta.env.VITE_API_BASE || "";
+            const res = await fetch(`${API_BASE}/api/leaderboard/update`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    erpId,
+                    streak: stats.streak,
+                    longestStreak: stats.longestStreak,
+                    activeDays: stats.totalActiveDays,
+                    isPublic
+                })
+            });
+            const data = await res.json();
+            if (res.ok && data?.status === "ok") {
+                lastSyncedLeaderboard.set(erpId, { payloadKey, ts: Date.now() });
+            }
+            const dur = performance.now() - t0;
+            console.log(`[streak:timing] syncLeaderboard(${erpId}) took ${dur.toFixed(2)}ms (skipped: ${!!data.skipped})`);
+            return data;
+        } catch (e) {
+            console.error("Failed to sync leaderboard", e);
+        } finally {
+            inFlightLeaderboardSync.delete(erpId);
+        }
+    })();
+
+    inFlightLeaderboardSync.set(erpId, syncPromise);
+    return syncPromise;
 }

@@ -19,6 +19,20 @@ export default function Streak() {
   const credentials = readLocal(STORAGE_KEYS.credentials, { erpId: "" });
   const erpId = credentials.erpId;
 
+  const fetchLeaderboard = useCallback(async () => {
+    if (!erpId) return;
+    try {
+      const API_BASE = import.meta.env.VITE_API_BASE || "";
+      const res = await fetch(`${API_BASE}/api/leaderboard?erpId=${erpId}&group=${activeTab}`);
+      const data = await res.json();
+      setLeaderboard(data.leaderboard || []);
+      setUserRank(data.userRank);
+      setUserData(data.userData);
+    } catch (e) {
+      console.error(e);
+    }
+  }, [erpId, activeTab]);
+
   const updateStreak = useCallback(async () => {
     if (!erpId) return;
     
@@ -29,8 +43,8 @@ export default function Streak() {
     setStats(currentStats);
     
     await syncLeaderboard(erpId, currentStats, isPublic);
-    fetchLeaderboard();
-  }, [isPublic, erpId, activeTab]);
+    await fetchLeaderboard();
+  }, [isPublic, erpId, fetchLeaderboard]);
 
   useEffect(() => {
     updateStreak();
@@ -54,19 +68,6 @@ export default function Streak() {
       window.removeEventListener("focus", handleVisibility);
     };
   }, [updateStreak]);
-
-  const fetchLeaderboard = async () => {
-    try {
-      const API_BASE = import.meta.env.VITE_API_BASE || "";
-      const res = await fetch(`${API_BASE}/api/leaderboard?erpId=${erpId}&group=${activeTab}`);
-      const data = await res.json();
-      setLeaderboard(data.leaderboard || []);
-      setUserRank(data.userRank);
-      setUserData(data.userData);
-    } catch (e) {
-      console.error(e);
-    }
-  };
 
   const togglePrivacy = () => {
     const nextVal = !isPublic;

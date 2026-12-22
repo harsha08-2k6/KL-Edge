@@ -158,6 +158,12 @@ export default function Home() {
   const [lastUpdated, setLastUpdated] = useState(() => readLocal(STORAGE_KEYS.lastUpdated, null));
   const [syncBusy, setSyncBusy] = useState(false);
   const [syncStatus, setSyncStatus] = useState("idle");
+  const [moduleStates, setModuleStates] = useState({
+    attendance: "idle",
+    timetable: "idle",
+    seatingPlan: "idle",
+    cgpa: "idle",
+  });
   const [relativeTime, setRelativeTime] = useState(() => getRelativeTimeString(readLocal(STORAGE_KEYS.lastUpdated, null)));
   const [message, setMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
@@ -222,7 +228,14 @@ export default function Home() {
     syncInProgressRef.current = true;
     setSyncBusy(true);
     setSyncStatus("syncing");
+    setModuleStates({
+      attendance: "syncing",
+      timetable: "syncing",
+      seatingPlan: "syncing",
+      cgpa: "syncing",
+    });
     setMessage("");
+    setSuccessMessage("");
 
     try {
       const baseParams = {
@@ -233,17 +246,31 @@ export default function Home() {
         forceRefresh: isManual
       };
 
+      const classifyOutcome = (res) => {
+        const metaStatus = res?.meta?.sync_status;
+        if (metaStatus === "auth_required") return "auth_required";
+        if (metaStatus === "error") return "error";
+        if (res?.meta?.data_source === "cache" || res?.cached) return "cache";
+        if (metaStatus === "empty" || res?.status === "empty") return "empty";
+        return "live";
+      };
+
       // Dispatch all modules concurrently using Promise.allSettled for individual non-blocking loading
       const attendancePromise = syncAttendanceOnly(baseParams)
         .then((res) => {
-          if (Array.isArray(res?.attendance) && (res.attendance.length > 0 || res?.status === "ok")) {
+          if (Array.isArray(res?.attendance) && res.attendance.length > 0) {
             writeLocal(STORAGE_KEYS.attendance, res.attendance);
             loadLocalData();
           }
           if (res?.captchaSessionId) {
             writeLocal(STORAGE_KEYS.captchaSessionId, res.captchaSessionId);
           }
+          setModuleStates((prev) => ({ ...prev, attendance: classifyOutcome(res) }));
           return res;
+        })
+        .catch((err) => {
+          setModuleStates((prev) => ({ ...prev, attendance: err?.status === 401 || err?.status === 410 ? "auth_required" : "error" }));
+          throw err;
         });
 
       const timetablePromise = syncTimetableOnly(baseParams)
@@ -252,16 +279,24 @@ export default function Home() {
             const timetableToSave = { ...res, academicYear: syncOptions.academicYear, semesterId: syncOptions.semesterId };
             writeLocal(STORAGE_KEYS.timetable, timetableToSave);
             writeLocal(STORAGE_KEYS.timetableStatus, {
-              status: res.status || "ok",
-              source: res.source || (res.cached ? "cache" : "live"),
-              refreshedAt: res.refreshedAt || new Date().toISOString(),
+              status: res.meta?.sync_status || res.status || "ok",
+              source: res.meta?.data_source || res.source || (res.cached ? "cache" : "live"),
+              refreshedAt: res.meta?.last_successful_sync || res.refreshedAt || new Date().toISOString(),
               cachedAt: res.cachedAt || null,
               mappingsCount: (res.mappings || []).length,
-              message: res.message || ""
+              message: res.meta?.error_message || res.message || ""
             });
             loadLocalData();
           }
+          if (res?.captchaSessionId) {
+            writeLocal(STORAGE_KEYS.captchaSessionId, res.captchaSessionId);
+          }
+          setModuleStates((prev) => ({ ...prev, timetable: classifyOutcome(res) }));
           return res;
+        })
+        .catch((err) => {
+          setModuleStates((prev) => ({ ...prev, timetable: err?.status === 401 || err?.status === 410 ? "auth_required" : "error" }));
+          throw err;
         });
 
       const seatingPromise = syncSeatingPlanOnly(baseParams)
@@ -270,7 +305,15 @@ export default function Home() {
             const existingPlans = readLocal(STORAGE_KEYS.seatingPlan, []);
             writeLocal(STORAGE_KEYS.seatingPlan, mergeSeatingPlans(existingPlans, res.seatingPlan));
           }
+          if (res?.captchaSessionId) {
+            writeLocal(STORAGE_KEYS.captchaSessionId, res.captchaSessionId);
+          }
+          setModuleStates((prev) => ({ ...prev, seatingPlan: classifyOutcome(res) }));
           return res;
+        })
+        .catch((err) => {
+          setModuleStates((prev) => ({ ...prev, seatingPlan: err?.status === 401 || err?.status === 410 ? "auth_required" : "error" }));
+          throw err;
         });
 
       const cgpaPromise = syncCgpaOnly(baseParams)
@@ -279,18 +322,37 @@ export default function Home() {
             writeLocal(STORAGE_KEYS.cgpa, res.cgpa);
             loadLocalData();
           }
+          if (res?.captchaSessionId) {
+            writeLocal(STORAGE_KEYS.captchaSessionId, res.captchaSessionId);
+          }
+          setModuleStates((prev) => ({ ...prev, cgpa: classifyOutcome(res) }));
           return res;
+        })
+        .catch((err) => {
+          setModuleStates((prev) => ({ ...prev, cgpa: err?.status === 401 || err?.status === 410 ? "auth_required" : "error" }));
+          throw err;
         });
 
-      const [attOutcome, ttOutcome, seatOutcome] = await Promise.allSettled([
+      const [attOutcome, ttOutcome, seatOutcome, cgpaOutcome] = await Promise.allSettled([
         attendancePromise,
         timetablePromise,
         seatingPromise,
         cgpaPromise
       ]);
 
-      const nowIso = new Date().toISOString();
-      writeLocal(STORAGE_KEYS.lastUpdated, nowIso);
+      const outcomes = [
+        { name: "Attendance", o: attOutcome },
+        { name: "Timetable", o: ttOutcome },
+        { name: "Seating Plan", o: seatOutcome },
+        { name: "CGPA", o: cgpaOutcome },
+      ];
+      const failedModules = outcomes.filter(({ o }) => o.status === "rejected" || ["error", "auth_required"].includes(o.value?.meta?.sync_status));
+      const anySuccess = outcomes.some(({ o }) => o.status === "fulfilled" && !["error", "auth_required"].includes(o.value?.meta?.sync_status));
+
+      if (anySuccess) {
+        const nowIso = new Date().toISOString();
+        writeLocal(STORAGE_KEYS.lastUpdated, nowIso);
+      }
 
       // Check changes for notifications safely
       try {
@@ -309,11 +371,23 @@ export default function Home() {
       }
 
       loadLocalData();
-      setSyncStatus("success");
-
-      if (isManual) {
-        setSuccessMessage("Resync successful!");
-        setTimeout(() => setSuccessMessage(""), 3000);
+      if (failedModules.length === 0) {
+        setSyncStatus("success");
+        if (isManual) {
+          setSuccessMessage("Resync successful!");
+          setTimeout(() => setSuccessMessage(""), 3000);
+        }
+      } else {
+        setSyncStatus(anySuccess ? "partial" : "failed");
+        if (isManual) {
+          const names = failedModules.map((m) => m.name).join(", ");
+          const needsAuth = failedModules.some(({ o }) => o.reason?.status === 401 || o.reason?.status === 410 || o.value?.meta?.sync_status === "auth_required");
+          setMessage(
+            needsAuth
+              ? `Authentication required for: ${names}. Check Settings or retry.`
+              : `Failed to sync: ${names}. Showing saved data where available.`
+          );
+        }
       }
     } catch (error) {
       console.error("Sync failed:", error);
@@ -819,7 +893,7 @@ export default function Home() {
       </GlassModal>
 
       {/* Subtle Sync Status Bar */}
-      <div className="mb-4 flex items-center justify-between rounded-2xl border border-white/[0.12] bg-white/[0.06] px-4 py-2.5 text-xs font-semibold text-slate-300 backdrop-blur-xl">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/[0.12] bg-white/[0.06] px-4 py-2.5 text-xs font-semibold text-slate-300 backdrop-blur-xl">
         <div className="flex items-center gap-2">
           <span
             className={`inline-block h-2 w-2 rounded-full ${
@@ -827,6 +901,8 @@ export default function Home() {
                 ? "bg-amber-400 animate-pulse"
                 : syncStatus === "success"
                 ? "bg-emerald-400"
+                : syncStatus === "partial"
+                ? "bg-amber-400"
                 : syncStatus === "failed"
                 ? "bg-rose-400"
                 : "bg-[#e9dcc9]/80"
@@ -835,13 +911,49 @@ export default function Home() {
           <span>
             {syncStatus === "syncing" && "Syncing ERP & streak data..."}
             {syncStatus === "success" && "Updated just now"}
+            {syncStatus === "partial" && "Partially updated. Some modules failed."}
             {syncStatus === "failed" && "Couldn't refresh. Showing saved data."}
             {syncStatus === "idle" && `Last updated ${relativeTime}`}
           </span>
         </div>
-        <span className="text-[11px] text-slate-400">
-          {lastUpdated ? new Date(lastUpdated).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "Auto-sync"}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          {syncStatus !== "idle" && (
+            <div className="hidden sm:flex items-center gap-1.5 text-[10px]">
+              {[
+                { key: "attendance", label: "Att" },
+                { key: "timetable", label: "TT" },
+                { key: "seatingPlan", label: "Seat" },
+                { key: "cgpa", label: "CGPA" },
+              ].map((m) => {
+                const st = moduleStates[m.key];
+                const tone =
+                  st === "syncing"
+                    ? "text-amber-300"
+                    : st === "live"
+                    ? "text-emerald-300"
+                    : st === "cache"
+                    ? "text-sky-300"
+                    : st === "error" || st === "auth_required"
+                    ? "text-rose-300"
+                    : "text-slate-400";
+                return (
+                  <span key={m.key} className={`rounded-md bg-white/[0.06] px-1.5 py-0.5 font-bold ${tone}`}>
+                    {m.label}: {st}
+                  </span>
+                );
+              })}
+            </div>
+          )}
+          <span className="text-[11px] text-slate-400">
+            {lastUpdated
+              ? `${new Date(lastUpdated).toLocaleTimeString("en-IN", {
+                  timeZone: "Asia/Kolkata",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })} IST`
+              : "Auto-sync"}
+          </span>
+        </div>
       </div>
 
       {message && (

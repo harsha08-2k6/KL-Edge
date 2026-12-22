@@ -17,6 +17,7 @@ from erp_scraper import (
     create_captcha_session,
     get_captcha_session,
     load_faculty,
+    mask_erp_id,
     perform_login,
     redis_client,
     sync_attendance,
@@ -159,6 +160,66 @@ def set_cached_json(key: str, value):
 TIMETABLE_CACHE_TTL_SECONDS = int(os.getenv("TIMETABLE_CACHE_TTL_SECONDS", "604800"))  # 7 days
 
 
+ATTENDANCE_CACHE_TTL_SECONDS = int(os.getenv("ATTENDANCE_CACHE_TTL_SECONDS", "900"))  # 15 minutes
+
+
+def make_attendance_cache_key(erp_id: str, academic_year: str, semester_id: str) -> str:
+    c_id = (erp_id or "").strip().lower()
+    c_year = (academic_year or "").strip().lower().replace(" ", "")
+    c_sem = (semester_id or "").strip().lower().replace(" ", "")
+    return f"attendance:v1:{c_id}:{c_year}:{c_sem}"
+
+
+def get_cached_attendance(erp_id: str, academic_year: str, semester_id: str) -> Optional[dict]:
+    if not erp_id or not academic_year or not semester_id:
+        return None
+    key = make_attendance_cache_key(erp_id, academic_year, semester_id)
+    cached = get_cached_json(key)
+    if not cached or not isinstance(cached, dict):
+        return None
+    cached_at = cached.get("_cached_at")
+    if cached_at:
+        try:
+            cached_time = datetime.fromisoformat(cached_at.replace("Z", ""))
+            if datetime.utcnow() - cached_time > timedelta(seconds=ATTENDANCE_CACHE_TTL_SECONDS):
+                return None
+        except Exception:
+            pass
+    return cached
+
+
+def set_cached_attendance(erp_id: str, academic_year: str, semester_id: str, records: list):
+    if not erp_id or not academic_year or not semester_id or not records:
+        return
+    key = make_attendance_cache_key(erp_id, academic_year, semester_id)
+    now_iso = f"{datetime.utcnow().isoformat()}Z"
+    set_cached_json(key, {
+        "attendance": records,
+        "_cached_at": now_iso,
+        "last_successful_sync": now_iso,
+        "record_count": len(records),
+    })
+
+
+def build_module_meta(
+    *,
+    last_attempted_sync: str,
+    last_successful_sync: Optional[str],
+    data_source: str,
+    sync_status: str,
+    record_count: int,
+    error_message: Optional[str] = None,
+) -> dict:
+    return {
+        "last_attempted_sync": last_attempted_sync,
+        "last_successful_sync": last_successful_sync,
+        "data_source": data_source,
+        "sync_status": sync_status,
+        "record_count": record_count,
+        "error_message": error_message,
+    }
+
+
 def make_timetable_cache_key(erp_id: str, academic_year: str, semester_id: str) -> str:
     c_id = (erp_id or "").strip().lower()
     c_year = (academic_year or "").strip().lower().replace(" ", "")
@@ -277,9 +338,12 @@ def set_cached_seating_plan(erp_id: str, academic_year: str, semester_id: str, d
     set_cached_json(key, data)
 
 
+CGPA_CACHE_TTL_SECONDS = int(os.getenv("CGPA_CACHE_TTL_SECONDS", "21600"))  # 6 hours
+
+
 def make_cgpa_cache_key(erp_id: str) -> str:
     c_id = (erp_id or "").strip().lower()
-    return f"cgpa:{c_id}"
+    return f"cgpa:v2:{c_id}"
 
 
 def get_cached_cgpa(erp_id: str) -> Optional[dict]:
@@ -287,45 +351,72 @@ def get_cached_cgpa(erp_id: str) -> Optional[dict]:
         return None
     key = make_cgpa_cache_key(erp_id)
     cached = get_cached_json(key)
-    if cached and isinstance(cached, dict):
-        return cached
-    return None
+    if not cached or not isinstance(cached, dict):
+        return None
+    cached_at = cached.get("_cached_at")
+    if cached_at:
+        try:
+            cached_time = datetime.fromisoformat(cached_at.replace("Z", ""))
+            if datetime.utcnow() - cached_time > timedelta(seconds=CGPA_CACHE_TTL_SECONDS):
+                return None
+        except Exception:
+            pass
+    return cached
 
 
 def set_cached_cgpa(erp_id: str, data: dict):
     if not erp_id or not data:
         return
     key = make_cgpa_cache_key(erp_id)
-    set_cached_json(key, data)
+    to_store = dict(data)
+    now_iso = f"{datetime.utcnow().isoformat()}Z"
+    to_store["_cached_at"] = now_iso
+    to_store["cachedAt"] = now_iso
+    set_cached_json(key, to_store)
 
 
 async def run_full_sync(payload: dict) -> dict:
     total_start = time.time()
+    erp_id = payload.get("erpId", "")
+    masked_id = mask_erp_id(erp_id)
 
     # 1. Authenticate once and reuse the valid ERP session
     login_start = time.time()
+    auth_start_ts = datetime.utcnow().strftime("%H:%M:%S.%f")[:-3]
+    print(f"[erp:sync] [{auth_start_ts}] Auth start user={masked_id}", flush=True)
     session = await perform_login(payload)
     login_dur = time.time() - login_start
-    print(f"[erp:sync] ERP authentication completed in {login_dur:.3f}s", flush=True)
+    auth_end_ts = datetime.utcnow().strftime("%H:%M:%S.%f")[:-3]
+    print(f"[erp:sync] [{auth_end_ts}] Auth complete user={masked_id} dur={login_dur:.3f}s", flush=True)
 
     async def safe_sync(label, handler, fallback):
         t0 = time.time()
+        start_ts = datetime.utcnow().strftime("%H:%M:%S.%f")[:-3]
+        print(f"[erp:{label}] [{start_ts}] Fetch start user={masked_id}", flush=True)
+        cloned = clone_session(session)
         try:
-            res = await handler()
+            res = await handler(cloned)
             dur = time.time() - t0
+            end_ts = datetime.utcnow().strftime("%H:%M:%S.%f")[:-3]
+            print(f"[erp:{label}] [{end_ts}] Fetch complete user={masked_id} dur={dur:.3f}s", flush=True)
             return res, None, dur
         except AppError as exc:
             dur = time.time() - t0
-            if os.getenv("ERP_DEBUG", "").lower() in {"1", "true", "yes"}:
-                print(f"[erp:{label}] {exc.message}", flush=True)
+            end_ts = datetime.utcnow().strftime("%H:%M:%S.%f")[:-3]
+            print(f"[erp:{label}] [{end_ts}] Fetch error user={masked_id} dur={dur:.3f}s err={exc.message}", flush=True)
             return fallback, exc.message, dur
         except Exception as exc:
             dur = time.time() - t0
-            if os.getenv("ERP_DEBUG", "").lower() in {"1", "true", "yes"}:
-                print(f"[erp:{label}] {exc}", flush=True)
+            end_ts = datetime.utcnow().strftime("%H:%M:%S.%f")[:-3]
+            print(f"[erp:{label}] [{end_ts}] Fetch error user={masked_id} dur={dur:.3f}s err={exc}", flush=True)
             return fallback, str(exc), dur
+        finally:
+            if cloned is not None and cloned is not session and hasattr(cloned, "aclose"):
+                try:
+                    await cloned.aclose()
+                except Exception:
+                    pass
 
-    erp_id = payload.get("erpId", "")
     academic_year = payload.get("academicYear", "")
     semester_id = payload.get("semesterId", "")
     force_refresh = bool(payload.get("forceRefresh") or payload.get("refreshTimetable"))
@@ -347,33 +438,33 @@ async def run_full_sync(payload: dict) -> dict:
     # Build active sync tasks dynamically:
     # 1. Attendance is ALWAYS scraped live (changes dynamically as classes happen)
     tasks = [
-        safe_sync("attendance", lambda: sync_attendance(payload, session=session), [])
+        safe_sync("attendance", lambda s: sync_attendance(payload, session=s), [])
     ]
     task_keys = ["attendance"]
 
     # 2. Timetable: only scrape live if cache is empty or student requested force refresh
     need_tt_scrape = force_refresh or not (cached_tt and cached_tt.get("grid"))
     if need_tt_scrape:
-        tasks.append(safe_sync("timetable", lambda: sync_timetable(payload, session=session), None))
+        tasks.append(safe_sync("timetable", lambda s: sync_timetable(payload, session=s), None))
         task_keys.append("timetable")
     else:
-        print(f"[erp:sync] Timetable served from fast cache for {erp_id} (skipping 15s scrape)", flush=True)
+        print(f"[erp:sync] Timetable served from fast cache for {masked_id} (skipping scrape)", flush=True)
 
     # 3. Seating Plan: only scrape live if cache is empty or student requested force refresh
     need_seat_scrape = force_refresh or not (cached_seating is not None and len(cached_seating) > 0)
     if need_seat_scrape:
-        tasks.append(safe_sync("seating-plan", lambda: sync_seating_plan(payload, session=session), None))
+        tasks.append(safe_sync("seating-plan", lambda s: sync_seating_plan(payload, session=s), None))
         task_keys.append("seating-plan")
     else:
-        print(f"[erp:sync] Seating plan served from fast cache for {erp_id} (skipping 14s scrape)", flush=True)
+        print(f"[erp:sync] Seating plan served from fast cache for {masked_id} (skipping scrape)", flush=True)
 
     # 4. CGPA: only scrape live if cache is empty or student requested force refresh
     need_cgpa_scrape = force_refresh or not (cached_cgpa and (cached_cgpa.get("value") is not None or cached_cgpa.get("subjects") or cached_cgpa.get("semesters")))
     if need_cgpa_scrape:
-        tasks.append(safe_sync("cgpa", lambda: sync_cgpa(payload, session=session), None))
+        tasks.append(safe_sync("cgpa", lambda s: sync_cgpa(payload, session=s), None))
         task_keys.append("cgpa")
     else:
-        print(f"[erp:sync] CGPA served from fast cache for {erp_id} (skipping 13s scrape)", flush=True)
+        print(f"[erp:sync] CGPA served from fast cache for {masked_id} (skipping scrape)", flush=True)
 
     # Execute active sync operations concurrently using asyncio.gather
     raw_sync_results = await asyncio.gather(*tasks, return_exceptions=True)
@@ -880,30 +971,38 @@ async def log_streak_visit(payload: VisitLog):
     # 2. Execute database operations in a background worker thread to NEVER block the event loop
     def _execute_streak_log():
         t_db_start = time.perf_counter()
-        # Ensure user_streaks record exists first to satisfy foreign key
-        if payload.erpId not in _known_user_streaks:
-            supabase.table("user_streaks").upsert({"user_id": payload.erpId}, on_conflict="user_id").execute()
-            _known_user_streaks.add(payload.erpId)
-            
-        # Upsert visit in a single database round trip
-        supabase.table("user_visits").upsert(
-            {"user_id": payload.erpId, "visit_date": today},
-            on_conflict="user_id,visit_date"
-        ).execute()
+        # Upsert visit in a single database round trip (only create user_streaks row on FK error or first seen)
+        try:
+            supabase.table("user_visits").upsert(
+                {"user_id": payload.erpId, "visit_date": today},
+                on_conflict="user_id,visit_date"
+            ).execute()
+        except Exception as visit_exc:
+            if payload.erpId not in _known_user_streaks:
+                supabase.table("user_streaks").upsert({"user_id": payload.erpId}, on_conflict="user_id").execute()
+                _known_user_streaks.add(payload.erpId)
+                supabase.table("user_visits").upsert(
+                    {"user_id": payload.erpId, "visit_date": today},
+                    on_conflict="user_id,visit_date"
+                ).execute()
+            else:
+                raise visit_exc
+        _known_user_streaks.add(payload.erpId)
         
-        # Populate in-memory caches
+        # Populate in-memory & L2 KV caches
         _logged_visits_cache.add(cache_key)
         if payload.erpId in _user_visits_cache:
             ts, visits_list = _user_visits_cache[payload.erpId]
             if today not in visits_list:
                 visits_list.append(today)
                 _user_visits_cache[payload.erpId] = (time.time(), visits_list)
+                set_cached_json(f"visits:v1:{payload.erpId}", {"visits": visits_list, "_ts": time.time()})
         return time.perf_counter() - t_db_start
 
     try:
         db_duration = await asyncio.to_thread(_execute_streak_log)
         elapsed_ms = (time.perf_counter() - t_start) * 1000
-        print(f"[api:streak:log] user={payload.erpId} date={today} db_time={db_duration:.3f}s total_elapsed={elapsed_ms:.2f}ms", flush=True)
+        print(f"[api:streak:log] user={mask_erp_id(payload.erpId)} date={today} db_time={db_duration:.3f}s total_elapsed={elapsed_ms:.2f}ms", flush=True)
         return {
             "status": "ok",
             "cached": False,
@@ -912,38 +1011,75 @@ async def log_streak_visit(payload: VisitLog):
         }
     except Exception as e:
         elapsed_ms = (time.perf_counter() - t_start) * 1000
-        print(f"Failed to log visit in Supabase: {e} (elapsed={elapsed_ms:.2f}ms)", flush=True)
+        print(f"Failed to log visit in Supabase for {mask_erp_id(payload.erpId)}: {e} (elapsed={elapsed_ms:.2f}ms)", flush=True)
         return {"status": "error", "message": str(e), "elapsedMs": round(elapsed_ms, 2)}
 
 
 @app.get("/api/streak/visits")
 async def get_streak_visits(erpId: str):
     t_start = time.perf_counter()
+    t_conn_start = time.perf_counter()
     supabase = get_supabase()
+    db_connect_ms = (time.perf_counter() - t_conn_start) * 1000
     if not supabase:
-        return {"visits": []}
+        return {"visits": [], "timings": {"db_connect_ms": round(db_connect_ms, 2), "query_ms": 0.0, "process_ms": 0.0}}
     
     now = time.time()
     if erpId in _user_visits_cache:
         cached_ts, cached_visits = _user_visits_cache[erpId]
         if now - cached_ts < VISITS_CACHE_TTL:
             elapsed_ms = (time.perf_counter() - t_start) * 1000
-            print(f"[api:streak:visits] user={erpId} cached=True count={len(cached_visits)} elapsed={elapsed_ms:.2f}ms", flush=True)
-            return {"visits": cached_visits, "cached": True, "elapsedMs": round(elapsed_ms, 2)}
+            print(f"[api:streak:visits] user={mask_erp_id(erpId)} cached=L1 count={len(cached_visits)} elapsed={elapsed_ms:.2f}ms", flush=True)
+            return {
+                "visits": cached_visits,
+                "cached": True,
+                "elapsedMs": round(elapsed_ms, 2),
+                "timings": {"db_connect_ms": round(db_connect_ms, 2), "query_ms": 0.0, "process_ms": round(elapsed_ms, 2)}
+            }
+
+    # Check L2 persistent KV cache (survives backend restarts/cold starts)
+    kv_visits = get_cached_json(f"visits:v1:{erpId}")
+    if kv_visits and isinstance(kv_visits, dict) and (now - float(kv_visits.get("_ts", 0)) < VISITS_CACHE_TTL):
+        visits = kv_visits.get("visits") or []
+        _user_visits_cache[erpId] = (float(kv_visits["_ts"]), visits)
+        elapsed_ms = (time.perf_counter() - t_start) * 1000
+        print(f"[api:streak:visits] user={mask_erp_id(erpId)} cached=L2 count={len(visits)} elapsed={elapsed_ms:.2f}ms", flush=True)
+        return {
+            "visits": visits,
+            "cached": True,
+            "elapsedMs": round(elapsed_ms, 2),
+            "timings": {"db_connect_ms": round(db_connect_ms, 2), "query_ms": 0.0, "process_ms": round(elapsed_ms, 2)}
+        }
     
     def _fetch_visits():
-        res = supabase.table("user_visits").select("visit_date").eq("user_id", erpId).execute()
-        return [row["visit_date"] for row in res.data]
+        q_start = time.perf_counter()
+        res = supabase.table("user_visits").select("visit_date").eq("user_id", erpId).order("visit_date").execute()
+        q_ms = (time.perf_counter() - q_start) * 1000
+        p_start = time.perf_counter()
+        rows = [row["visit_date"] for row in (res.data or [])]
+        p_ms = (time.perf_counter() - p_start) * 1000
+        return rows, q_ms, p_ms
 
     try:
-        visits = await asyncio.to_thread(_fetch_visits)
-        _user_visits_cache[erpId] = (time.time(), visits)
+        visits, query_ms, process_ms = await asyncio.to_thread(_fetch_visits)
+        ts_now = time.time()
+        _user_visits_cache[erpId] = (ts_now, visits)
+        set_cached_json(f"visits:v1:{erpId}", {"visits": visits, "_ts": ts_now})
         elapsed_ms = (time.perf_counter() - t_start) * 1000
-        print(f"[api:streak:visits] user={erpId} db_fetch count={len(visits)} elapsed={elapsed_ms:.2f}ms", flush=True)
-        return {"visits": visits, "cached": False, "elapsedMs": round(elapsed_ms, 2)}
+        print(f"[api:streak:visits] user={mask_erp_id(erpId)} db_fetch count={len(visits)} query_ms={query_ms:.2f} total_ms={elapsed_ms:.2f}", flush=True)
+        return {
+            "visits": visits,
+            "cached": False,
+            "elapsedMs": round(elapsed_ms, 2),
+            "timings": {
+                "db_connect_ms": round(db_connect_ms, 2),
+                "query_ms": round(query_ms, 2),
+                "process_ms": round(process_ms, 2),
+            }
+        }
     except Exception as e:
-        print(f"Failed to fetch visits from Supabase: {e}", flush=True)
-        return {"visits": []}
+        print(f"Failed to fetch visits from Supabase for {mask_erp_id(erpId)}: {e}", flush=True)
+        return {"visits": [], "error": str(e)}
 
 @app.post("/api/steps/sync")
 async def sync_steps(payload: StepsSync):
@@ -1369,30 +1505,110 @@ async def sync_attendance_only_route(body: SyncRequest):
     if not all([body.erpId, body.password, body.academicYear, body.semesterId]):
         raise AppError("ERP ID, password, academic year, and semester are required.", 400)
 
-    session_id = body.captchaSessionId
-    if not session_id:
-        try:
-            captcha_res = await create_captcha_session()
-            session_id = captcha_res["sessionId"]
-        except Exception as exc:
-            raise AppError(f"Failed to initialize CAPTCHA session: {str(exc)}", 502)
+    attempted_at = f"{datetime.utcnow().isoformat()}Z"
+    cached_entry = get_cached_attendance(body.erpId, body.academicYear, body.semesterId)
+    if not body.forceRefresh and cached_entry and cached_entry.get("attendance"):
+        records = cached_entry["attendance"]
+        return {
+            "attendance": records,
+            "academicYear": body.academicYear,
+            "semesterId": body.semesterId,
+            "count": len(records),
+            "status": "ok",
+            "cached": True,
+            "syncedAt": cached_entry.get("last_successful_sync") or attempted_at,
+            "meta": build_module_meta(
+                last_attempted_sync=attempted_at,
+                last_successful_sync=cached_entry.get("last_successful_sync"),
+                data_source="cache",
+                sync_status="ok",
+                record_count=len(records),
+            ),
+        }
 
     payload = body.model_dump()
-    payload["captchaSessionId"] = session_id
-
-    session = await perform_login(payload)
-    attendance = await sync_attendance(payload, session=session)
-
-    now_iso = f"{datetime.utcnow().isoformat()}Z"
-    return {
-        "attendance": attendance or [],
-        "academicYear": body.academicYear,
-        "semesterId": body.semesterId,
-        "count": len(attendance or []),
-        "status": "ok",
-        "syncedAt": now_iso,
-        "captchaSessionId": session_id
-    }
+    try:
+        session = await perform_login(payload)
+        attendance = await sync_attendance(payload, session=session)
+        resolved_sid = getattr(session, "captcha_session_id", None) or body.captchaSessionId or ""
+        if attendance:
+            set_cached_attendance(body.erpId, body.academicYear, body.semesterId, attendance)
+            return {
+                "attendance": attendance,
+                "academicYear": body.academicYear,
+                "semesterId": body.semesterId,
+                "count": len(attendance),
+                "status": "ok",
+                "cached": False,
+                "syncedAt": attempted_at,
+                "captchaSessionId": resolved_sid,
+                "meta": build_module_meta(
+                    last_attempted_sync=attempted_at,
+                    last_successful_sync=attempted_at,
+                    data_source="live",
+                    sync_status="ok",
+                    record_count=len(attendance),
+                ),
+            }
+        # Empty response from ERP: preserve cached records if available
+        if cached_entry and cached_entry.get("attendance"):
+            records = cached_entry["attendance"]
+            return {
+                "attendance": records,
+                "academicYear": body.academicYear,
+                "semesterId": body.semesterId,
+                "count": len(records),
+                "status": "empty",
+                "cached": True,
+                "syncedAt": cached_entry.get("last_successful_sync") or attempted_at,
+                "captchaSessionId": resolved_sid,
+                "meta": build_module_meta(
+                    last_attempted_sync=attempted_at,
+                    last_successful_sync=cached_entry.get("last_successful_sync"),
+                    data_source="cache",
+                    sync_status="empty",
+                    record_count=len(records),
+                    error_message="ERP returned empty attendance; preserved cached records.",
+                ),
+            }
+        return {
+            "attendance": [],
+            "academicYear": body.academicYear,
+            "semesterId": body.semesterId,
+            "count": 0,
+            "status": "empty",
+            "cached": False,
+            "syncedAt": attempted_at,
+            "captchaSessionId": resolved_sid,
+            "meta": build_module_meta(
+                last_attempted_sync=attempted_at,
+                last_successful_sync=None,
+                data_source="none",
+                sync_status="empty",
+                record_count=0,
+            ),
+        }
+    except AppError as exc:
+        if cached_entry and cached_entry.get("attendance"):
+            records = cached_entry["attendance"]
+            return {
+                "attendance": records,
+                "academicYear": body.academicYear,
+                "semesterId": body.semesterId,
+                "count": len(records),
+                "status": "error",
+                "cached": True,
+                "syncedAt": cached_entry.get("last_successful_sync") or attempted_at,
+                "meta": build_module_meta(
+                    last_attempted_sync=attempted_at,
+                    last_successful_sync=cached_entry.get("last_successful_sync"),
+                    data_source="cache",
+                    sync_status="auth_required" if exc.status_code in (401, 410) else "error",
+                    record_count=len(records),
+                    error_message=exc.message,
+                ),
+            }
+        raise
 
 
 @app.post("/api/cgpa/sync")
@@ -1400,32 +1616,94 @@ async def sync_cgpa_only_route(body: SyncRequest):
     if not all([body.erpId, body.password]):
         raise AppError("ERP ID and password are required.", 400)
 
-    session_id = body.captchaSessionId
-    if not session_id:
-        try:
-            captcha_res = await create_captcha_session()
-            session_id = captcha_res["sessionId"]
-        except Exception as exc:
-            raise AppError(f"Failed to initialize CAPTCHA session: {str(exc)}", 502)
+    attempted_at = f"{datetime.utcnow().isoformat()}Z"
+    cached = get_cached_cgpa(body.erpId)
+    has_valid_cache = bool(cached and (cached.get("value") is not None or cached.get("subjects") or cached.get("semesters")))
+
+    if not body.forceRefresh and has_valid_cache:
+        return {
+            "cgpa": cached,
+            "status": "ok",
+            "cached": True,
+            "syncedAt": cached.get("cachedAt") or attempted_at,
+            "meta": build_module_meta(
+                last_attempted_sync=attempted_at,
+                last_successful_sync=cached.get("cachedAt"),
+                data_source="cache",
+                sync_status="ok",
+                record_count=len(cached.get("subjects") or []),
+            ),
+        }
 
     payload = body.model_dump()
-    payload["captchaSessionId"] = session_id
-
-    if not body.forceRefresh:
-        cached = get_cached_cgpa(body.erpId)
-        if cached and (cached.get("value") is not None or cached.get("subjects") or cached.get("semesters")):
-            return {"cgpa": cached, "status": "ok", "cached": True}
-
-    session = await perform_login(payload)
-    cgpa = await sync_cgpa(payload, session=session)
-    if cgpa and (cgpa.get("value") is not None or cgpa.get("subjects") or cgpa.get("semesters")):
-        set_cached_cgpa(body.erpId, cgpa)
-
-    return {
-        "cgpa": cgpa or {},
-        "status": "ok",
-        "syncedAt": f"{datetime.utcnow().isoformat()}Z"
-    }
+    try:
+        session = await perform_login(payload)
+        cgpa = await sync_cgpa(payload, session=session)
+        resolved_sid = getattr(session, "captcha_session_id", None) or body.captchaSessionId or ""
+        has_live = bool(cgpa and (cgpa.get("value") is not None or cgpa.get("subjects") or cgpa.get("semesters")))
+        if has_live:
+            set_cached_cgpa(body.erpId, cgpa)
+            return {
+                "cgpa": cgpa,
+                "status": "ok",
+                "cached": False,
+                "captchaSessionId": resolved_sid,
+                "syncedAt": attempted_at,
+                "meta": build_module_meta(
+                    last_attempted_sync=attempted_at,
+                    last_successful_sync=attempted_at,
+                    data_source="live",
+                    sync_status="ok",
+                    record_count=len(cgpa.get("subjects") or []),
+                ),
+            }
+        if has_valid_cache:
+            return {
+                "cgpa": cached,
+                "status": "empty",
+                "cached": True,
+                "captchaSessionId": resolved_sid,
+                "syncedAt": cached.get("cachedAt") or attempted_at,
+                "meta": build_module_meta(
+                    last_attempted_sync=attempted_at,
+                    last_successful_sync=cached.get("cachedAt"),
+                    data_source="cache",
+                    sync_status="empty",
+                    record_count=len(cached.get("subjects") or []),
+                    error_message="ERP returned empty CGPA; preserved cached records.",
+                ),
+            }
+        return {
+            "cgpa": cgpa or {},
+            "status": "empty",
+            "cached": False,
+            "captchaSessionId": resolved_sid,
+            "syncedAt": attempted_at,
+            "meta": build_module_meta(
+                last_attempted_sync=attempted_at,
+                last_successful_sync=None,
+                data_source="none",
+                sync_status="empty",
+                record_count=0,
+            ),
+        }
+    except AppError as exc:
+        if has_valid_cache:
+            return {
+                "cgpa": cached,
+                "status": "error",
+                "cached": True,
+                "syncedAt": cached.get("cachedAt") or attempted_at,
+                "meta": build_module_meta(
+                    last_attempted_sync=attempted_at,
+                    last_successful_sync=cached.get("cachedAt"),
+                    data_source="cache",
+                    sync_status="auth_required" if exc.status_code in (401, 410) else "error",
+                    record_count=len(cached.get("subjects") or []),
+                    error_message=exc.message,
+                ),
+            }
+        raise
 
 
 @app.get("/api/cgpa")
@@ -1496,28 +1774,73 @@ async def sync_timetable_only_route(body: SyncRequest):
     if not all([body.erpId, body.password, body.academicYear, body.semesterId]):
         raise AppError("ERP ID, password, academic year, and semester are required.", 400)
 
-    # Check cache first if not forced
-    if not (body.forceRefresh or body.refreshTimetable):
-        cached = get_cached_timetable(body.erpId, body.academicYear, body.semesterId)
-        if cached and cached.get("grid"):
-            return cached
+    attempted_at = f"{datetime.utcnow().isoformat()}Z"
+    cached = get_cached_timetable(body.erpId, body.academicYear, body.semesterId)
+    has_valid_cache = bool(cached and cached.get("grid"))
 
-    session_id = body.captchaSessionId
-    if not session_id:
-        try:
-            captcha_res = await create_captcha_session()
-            session_id = captcha_res["sessionId"]
-        except Exception as exc:
-            raise AppError(f"Failed to initialize CAPTCHA session: {str(exc)}", 502)
+    # Check cache first if not forced
+    if not (body.forceRefresh or body.refreshTimetable) and has_valid_cache:
+        resp = dict(cached)
+        resp["meta"] = build_module_meta(
+            last_attempted_sync=attempted_at,
+            last_successful_sync=cached.get("refreshedAt") or cached.get("cachedAt"),
+            data_source="cache",
+            sync_status="ok",
+            record_count=len(cached.get("grid") or []),
+        )
+        return resp
 
     payload = body.model_dump()
-    payload["captchaSessionId"] = session_id
-
-    session = await perform_login(payload)
-    timetable = await sync_timetable(payload, session=session)
-    if timetable and timetable.get("grid"):
-        set_cached_timetable(body.erpId, body.academicYear, body.semesterId, timetable)
-    return timetable
+    try:
+        session = await perform_login(payload)
+        timetable = await sync_timetable(payload, session=session)
+        resolved_sid = getattr(session, "captcha_session_id", None) or body.captchaSessionId or ""
+        if timetable and timetable.get("grid"):
+            set_cached_timetable(body.erpId, body.academicYear, body.semesterId, timetable)
+            timetable["captchaSessionId"] = resolved_sid
+            timetable["meta"] = build_module_meta(
+                last_attempted_sync=attempted_at,
+                last_successful_sync=timetable.get("refreshedAt") or attempted_at,
+                data_source="live",
+                sync_status="ok",
+                record_count=len(timetable.get("grid") or []),
+            )
+            return timetable
+        if has_valid_cache:
+            resp = dict(cached)
+            resp["captchaSessionId"] = resolved_sid
+            resp["meta"] = build_module_meta(
+                last_attempted_sync=attempted_at,
+                last_successful_sync=cached.get("refreshedAt") or cached.get("cachedAt"),
+                data_source="cache",
+                sync_status="empty",
+                record_count=len(cached.get("grid") or []),
+                error_message="ERP returned empty timetable; preserved cached schedule.",
+            )
+            return resp
+        timetable["captchaSessionId"] = resolved_sid
+        timetable["meta"] = build_module_meta(
+            last_attempted_sync=attempted_at,
+            last_successful_sync=None,
+            data_source="none",
+            sync_status="empty",
+            record_count=0,
+            error_message=timetable.get("message"),
+        )
+        return timetable
+    except AppError as exc:
+        if has_valid_cache:
+            resp = dict(cached)
+            resp["meta"] = build_module_meta(
+                last_attempted_sync=attempted_at,
+                last_successful_sync=cached.get("refreshedAt") or cached.get("cachedAt"),
+                data_source="cache",
+                sync_status="auth_required" if exc.status_code in (401, 410) else "error",
+                record_count=len(cached.get("grid") or []),
+                error_message=exc.message,
+            )
+            return resp
+        raise
 
 
 @app.post("/api/seating-plan/sync")
@@ -1525,34 +1848,93 @@ async def sync_seating_plan_only_route(body: SyncRequest):
     if not all([body.erpId, body.password, body.academicYear, body.semesterId]):
         raise AppError("ERP ID, password, academic year, and semester are required.", 400)
 
-    session_id = body.captchaSessionId
-    if not session_id:
-        try:
-            captcha_res = await create_captcha_session()
-            session_id = captcha_res["sessionId"]
-        except Exception as exc:
-            raise AppError(f"Failed to initialize CAPTCHA session: {str(exc)}", 502)
-
-    payload = body.model_dump()
-    payload["captchaSessionId"] = session_id
-
-    session = await perform_login(payload)
-    plans = await sync_seating_plan(payload, session=session)
-
-    # Merge incoming plans with existing cached plans to ensure all semesters/exams are preserved
+    attempted_at = f"{datetime.utcnow().isoformat()}Z"
     existing_cached = get_cached_seating_plan(body.erpId, body.academicYear, body.semesterId) or []
+    payload = body.model_dump()
 
-    merged_plans = merge_seating_records(existing_cached, plans or [])
-    set_cached_seating_plan(body.erpId, body.academicYear, body.semesterId, merged_plans)
+    try:
+        session = await perform_login(payload)
+        plans = await sync_seating_plan(payload, session=session)
+        resolved_sid = getattr(session, "captcha_session_id", None) or body.captchaSessionId or ""
 
-    return {
-        "seatingPlan": merged_plans,
-        "academicYear": body.academicYear,
-        "semesterId": body.semesterId,
-        "count": len(merged_plans),
-        "status": "ok",
-        "syncedAt": f"{datetime.utcnow().isoformat()}Z"
-    }
+        if plans:
+            merged_plans = merge_seating_records(existing_cached, plans)
+            set_cached_seating_plan(body.erpId, body.academicYear, body.semesterId, merged_plans)
+            return {
+                "seatingPlan": merged_plans,
+                "academicYear": body.academicYear,
+                "semesterId": body.semesterId,
+                "count": len(merged_plans),
+                "status": "ok",
+                "cached": False,
+                "captchaSessionId": resolved_sid,
+                "syncedAt": attempted_at,
+                "meta": build_module_meta(
+                    last_attempted_sync=attempted_at,
+                    last_successful_sync=attempted_at,
+                    data_source="live",
+                    sync_status="ok",
+                    record_count=len(merged_plans),
+                ),
+            }
+
+        if existing_cached:
+            return {
+                "seatingPlan": existing_cached,
+                "academicYear": body.academicYear,
+                "semesterId": body.semesterId,
+                "count": len(existing_cached),
+                "status": "empty",
+                "cached": True,
+                "captchaSessionId": resolved_sid,
+                "syncedAt": attempted_at,
+                "meta": build_module_meta(
+                    last_attempted_sync=attempted_at,
+                    last_successful_sync=attempted_at,
+                    data_source="cache",
+                    sync_status="empty",
+                    record_count=len(existing_cached),
+                    error_message="No new seating records returned; preserved cached records.",
+                ),
+            }
+
+        return {
+            "seatingPlan": [],
+            "academicYear": body.academicYear,
+            "semesterId": body.semesterId,
+            "count": 0,
+            "status": "empty",
+            "cached": False,
+            "captchaSessionId": resolved_sid,
+            "syncedAt": attempted_at,
+            "meta": build_module_meta(
+                last_attempted_sync=attempted_at,
+                last_successful_sync=None,
+                data_source="none",
+                sync_status="empty",
+                record_count=0,
+            ),
+        }
+    except AppError as exc:
+        if existing_cached:
+            return {
+                "seatingPlan": existing_cached,
+                "academicYear": body.academicYear,
+                "semesterId": body.semesterId,
+                "count": len(existing_cached),
+                "status": "error",
+                "cached": True,
+                "syncedAt": attempted_at,
+                "meta": build_module_meta(
+                    last_attempted_sync=attempted_at,
+                    last_successful_sync=None,
+                    data_source="cache",
+                    sync_status="auth_required" if exc.status_code in (401, 410) else "error",
+                    record_count=len(existing_cached),
+                    error_message=exc.message,
+                ),
+            }
+        raise
 
 
 @app.get("/api/faculty")

@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 import json
 import os
 import re
+import threading
 import time
 import uuid
 from dataclasses import dataclass
@@ -21,6 +22,15 @@ except ImportError:
     pass
 
 load_dotenv()
+
+
+def mask_erp_id(erp_id: str) -> str:
+    val = str(erp_id or "").strip()
+    if not val:
+        return "***"
+    if len(val) <= 4:
+        return "*" * len(val)
+    return f"{val[:2]}***{val[-2:]}"
 
 
 def save_debug_html(filename: str, html: str, url: str = "") -> None:
@@ -667,43 +677,105 @@ async def create_captcha_session() -> Dict[str, str]:
     }
 
 
+class ERPSessionManager:
+    """Centralized, thread-safe & async-safe per-student ERP session manager."""
+
+    def __init__(self) -> None:
+        self._guard = threading.Lock()
+        self._user_locks: Dict[tuple, asyncio.Lock] = {}
+
+    def get_user_lock(self, erp_id: str) -> asyncio.Lock:
+        loop = asyncio.get_running_loop()
+        key = (id(loop), (erp_id or "").strip().lower() or "__anon__")
+        with self._guard:
+            lock = self._user_locks.get(key)
+            if lock is None:
+                lock = asyncio.Lock()
+                self._user_locks[key] = lock
+            # Prune stale loop entries if map grows large
+            if len(self._user_locks) > 512:
+                current_loop_id = id(loop)
+                stale_keys = [k for k in self._user_locks if k[0] != current_loop_id]
+                for k in stale_keys[:256]:
+                    self._user_locks.pop(k, None)
+            return lock
+
+    async def get_authenticated_session(self, payload: Dict[str, str]) -> httpx.AsyncClient:
+        erp_id = (payload.get("erpId") or "").strip()
+        lock = self.get_user_lock(erp_id)
+        async with lock:
+            return await _perform_login_locked(payload)
+
+
+session_manager = ERPSessionManager()
+
+
 async def perform_login(payload: Dict[str, str]) -> httpx.AsyncClient:
+    return await session_manager.get_authenticated_session(payload)
+
+
+async def _perform_login_locked(payload: Dict[str, str]) -> httpx.AsyncClient:
     erp_id = (payload.get("erpId") or "").strip()
     session_id = payload.get("captchaSessionId") or ""
     force_login = bool(payload.get("forceLogin") or payload.get("forceRefreshAuth"))
+    user_captcha = (payload.get("captcha") or "").strip()
+    masked_id = mask_erp_id(erp_id)
 
     # FAST PATH: Check if this student already has an active, authenticated ERP session
     if erp_id and not force_login:
         user_sess_data = get_user_erp_session(erp_id)
         if user_sess_data and user_sess_data.get("is_logged_in") and user_sess_data.get("cookies"):
             fast_session = reconstruct_session(user_sess_data["cookies"])
-            fast_session.captcha_session_id = session_id
+            fast_session.captcha_session_id = session_id or user_sess_data.get("session_id", "")
             fast_session.erp_id = erp_id
+            last_verified = float(user_sess_data.get("_verified_at") or 0)
+            if (time.time() - last_verified) < 15.0:
+                print(f"[erp:login] Reused recently verified session for {masked_id} (0ms auth)", flush=True)
+                return fast_session
             if await verify_session(fast_session):
-                print(f"[erp:login] Reused active authenticated session for user {erp_id} (0 network auth overhead)", flush=True)
+                user_sess_data["_verified_at"] = time.time()
+                save_user_erp_session(erp_id, user_sess_data)
+                print(f"[erp:login] Reused active authenticated session for user {masked_id} (0 network auth overhead)", flush=True)
                 return fast_session
             else:
                 if DEBUG_ENABLED:
-                    print(f"[erp:login] Saved session for {erp_id} expired on ERP, performing fresh login...", flush=True)
+                    print(f"[erp:login] Saved session for {masked_id} expired on ERP, performing fresh login...", flush=True)
                 clear_user_erp_session(erp_id)
 
-    captcha_session = get_captcha_session(session_id)
+    captcha_session = get_captcha_session(session_id) if session_id else None
+
+    # Enforce strict session isolation between different students
+    if captcha_session and erp_id:
+        bound_erp = (captcha_session.get("erp_id") or "").strip()
+        if bound_erp and bound_erp.lower() != erp_id.lower():
+            captcha_session = None
+            session_id = ""
+
+    # If captcha session is missing/expired and no manual captcha was passed, auto-initialize one
     if not captcha_session:
-        raise AppError("Captcha session expired. Refresh captcha and try again.", 410)
+        if user_captcha:
+            raise AppError("Captcha session expired. Refresh captcha and try again.", 410)
+        fresh = await create_captcha_session()
+        session_id = fresh["sessionId"]
+        captcha_session = get_captcha_session(session_id)
+        if not captcha_session:
+            raise AppError("Failed to initialize ERP captcha session.", 502)
 
     session = reconstruct_session(captcha_session.get("cookies", {}))
     session.captcha_session_id = session_id
     session.erp_id = erp_id
 
     # Check if already logged in to this session
-    if captcha_session.get("is_logged_in", False):
+    if captcha_session.get("is_logged_in", False) and not force_login:
         if await verify_session(session):
             if erp_id:
+                captcha_session["erp_id"] = erp_id
+                captcha_session["session_id"] = session_id
                 save_user_erp_session(erp_id, captcha_session)
             return session
         else:
             if DEBUG_ENABLED:
-                print("[erp:login] Saved session expired on ERP server, performing automatic re-login...", flush=True)
+                print(f"[erp:login] Saved session for {masked_id} expired on ERP server, performing automatic re-login...", flush=True)
             captcha_session["is_logged_in"] = False
             captcha_session["cookies"] = {}
             save_captcha_session(session_id, captcha_session)
@@ -716,23 +788,22 @@ async def perform_login(payload: Dict[str, str]) -> httpx.AsyncClient:
         max_attempts = 5
         attempt = 0
         login_html = captcha_session.get("login_html", "")
-        user_captcha = payload.get("captcha", "")
         
         while attempt < max_attempts:
             attempt += 1
+            if attempt > 1:
+                await asyncio.sleep(min(0.25 * (attempt - 1), 1.0))
             
             if attempt == 1 and user_captcha:
                 captcha_code = user_captcha
             else:
                 if DEBUG_ENABLED:
-                    print(f"[erp:login] Auto-solving captcha, attempt {attempt}/{max_attempts}...", flush=True)
+                    print(f"[erp:login] Auto-solving captcha for {masked_id}, attempt {attempt}/{max_attempts}...", flush=True)
                 try:
                     captcha_code, login_html = await refresh_login_captcha(session)
-                    if DEBUG_ENABLED:
-                        print(f"[erp:login] Solved captcha: '{captcha_code}'", flush=True)
                 except Exception as e:
                     if DEBUG_ENABLED:
-                        print(f"[erp:login] Failed to refresh/solve captcha: {e}", flush=True)
+                        print(f"[erp:login] Failed to refresh/solve captcha for {masked_id}: {e}", flush=True)
                     if attempt == max_attempts:
                         raise AppError(f"Failed to refresh/solve captcha: {str(e)}", 500)
                     continue
@@ -742,14 +813,10 @@ async def perform_login(payload: Dict[str, str]) -> httpx.AsyncClient:
             login_data = build_login_form_data(login_form, temp_payload)
 
             if DEBUG_ENABLED:
-                erp_id = payload.get("erpId", "") or ""
-                masked_id = f"{erp_id[:2]}***{erp_id[-2:]}" if len(erp_id) >= 4 else "***"
-                print(f"[erp:login] submit attempt {attempt}", {
+                print(f"[erp:login] submit attempt {attempt} for {masked_id}", {
                     "action": login_form.get("actionUrl"),
                     "method": login_form.get("method"),
                     "fields": list(login_data.keys()),
-                    "erpId": masked_id,
-                    "captcha": captcha_code
                 }, flush=True)
             
             csrf_token = (login_form.get("hiddenFields") or {}).get("_csrf", "")
@@ -807,9 +874,15 @@ async def perform_login(payload: Dict[str, str]) -> httpx.AsyncClient:
 
                 if not looks_like_login_failure(str(login_response.url), res_html, login_form):
                     captcha_session["is_logged_in"] = True
+                    captcha_session["erp_id"] = erp_id
+                    captcha_session["session_id"] = session_id
                     captcha_session["dashboard_html"] = res_html
                     captcha_session["cookies"] = serialize_cookies(session.cookies)
+                    captcha_session["created_at"] = time.time()
+                    captcha_session["_verified_at"] = time.time()
                     save_captcha_session(session_id, captcha_session)
+                    if erp_id:
+                        save_user_erp_session(erp_id, captcha_session)
                     login_csrf = extract_csrf_token(res_html) or get_csrf_from_session(session)
                     if login_csrf:
                         session.latest_csrf_token = login_csrf
@@ -837,9 +910,12 @@ async def perform_login(payload: Dict[str, str]) -> httpx.AsyncClient:
                 continue
 
             captcha_session["is_logged_in"] = True
+            captcha_session["erp_id"] = erp_id
+            captcha_session["session_id"] = session_id
             captcha_session["dashboard_html"] = res_html
             captcha_session["cookies"] = serialize_cookies(session.cookies)
             captcha_session["created_at"] = time.time()
+            captcha_session["_verified_at"] = time.time()
             save_captcha_session(session_id, captcha_session)
             if erp_id:
                 save_user_erp_session(erp_id, captcha_session)
@@ -1759,9 +1835,12 @@ async def sync_attendance(payload: Dict[str, str], session: Optional[httpx.Async
                 parsed = parse_attendance_tables(resp.text or "")
                 if parsed:
                     merged = merge_attendance_rows(parsed)
-                    duration = time.time() - start_time
-                    print(f"[erp:attendance] Fast path courselist succeeded: {len(merged)} records in {duration:.3f}s", flush=True)
-                    return merged
+                    if len(merged) > 1:
+                        duration = time.time() - start_time
+                        print(f"[erp:attendance] Fast path courselist succeeded: {len(merged)} records in {duration:.3f}s", flush=True)
+                        return merged
+                    if DEBUG_ENABLED:
+                        print(f"[erp:attendance] Fast path returned only {len(merged)} record(s); verifying via standard form path...", flush=True)
         except Exception as exc:
             if DEBUG_ENABLED:
                 print(f"[erp:attendance] Fast path courselist failed, falling back to form resolution: {exc}", flush=True)
@@ -2304,11 +2383,27 @@ async def sync_cgpa(payload: Dict[str, str], session: Optional[httpx.AsyncClient
     duration = time.time() - start_time
 
     if overall_cgpa is not None or unique_semesters or unique_subjects:
+        registered_credits = 0.0
+        completed_credits = 0.0
+        failed_subjects: List[str] = []
+        fail_grades = {"F", "FA", "AB", "DET", "R", "RA", "FAIL", "W"}
+        for sub in unique_subjects:
+            cr = to_number(str(sub.get("credits") or "")) or 0.0
+            grade_up = str(sub.get("grade") or "").strip().upper()
+            registered_credits += cr
+            if grade_up in fail_grades:
+                failed_subjects.append(sub.get("courseCode") or sub.get("subject") or "")
+            elif grade_up:
+                completed_credits += cr
+
         print(f"[erp:cgpa] Fetch success: CGPA={overall_cgpa}, {len(unique_semesters)} semesters, {len(unique_subjects)} courses in {duration:.3f}s", flush=True)
         return {
             "value": overall_cgpa,
             "semesters": unique_semesters,
             "subjects": unique_subjects,
+            "registeredCredits": round(registered_credits, 2) if registered_credits > 0 else None,
+            "completedCredits": round(completed_credits, 2) if completed_credits > 0 else None,
+            "failedSubjects": [f for f in failed_subjects if f],
             "count": len(unique_subjects),
             "duration_seconds": round(duration, 3)
         }
@@ -3252,6 +3347,7 @@ def parse_cgpa_html(html: str, payload: Dict[str, str], is_overall_page: bool = 
         grade_idx = find_index(headers, ["grade", "letter grade", "grade secured", "letter", "gr", "result"])
         points_idx = find_index(headers, ["points", "grade points", "gradepoint", "pt", "earned points", "secured points"])
         credits_idx = find_index(headers, ["credits", "credit", "cr", "credits earned", "credits registered"])
+        course_sem_idx = find_index(headers, ["semester", "term", "sem", "reg sem", "academic year", "ay"])
 
         if code_idx >= 0 and grade_idx >= 0:
             for row in rows:
@@ -3260,14 +3356,18 @@ def parse_cgpa_html(html: str, payload: Dict[str, str], is_overall_page: bool = 
                 grade = row_value(row, grade_idx)
                 points = row_value(row, points_idx) if points_idx >= 0 else ""
                 credit = row_value(row, credits_idx) if credits_idx >= 0 else ""
+                course_sem = row_value(row, course_sem_idx) if course_sem_idx >= 0 else ""
                 if code and grade and grade.lower() not in ["grade", "letter grade", "gr"]:
-                    subjects.append({
+                    sub_entry = {
                         "courseCode": code,
                         "subject": name or code,
                         "grade": grade,
                         "points": points,
                         "credits": credit
-                    })
+                    }
+                    if course_sem and course_sem.lower() not in ["semester", "term", "sem", "reg sem"]:
+                        sub_entry["semester"] = course_sem
+                    subjects.append(sub_entry)
 
         # Look for semester CGPA
         sem_idx = find_index(headers, ["semester", "term", "sem", "reg sem"])
@@ -3291,6 +3391,32 @@ def parse_cgpa_html(html: str, payload: Dict[str, str], is_overall_page: bool = 
         if valid_cgpas:
             cgpa_value = valid_cgpas[-1]
 
+    # If no dedicated semester summary table was present, derive per-semester summaries from course rows
+    if not semesters and subjects:
+        sem_buckets: Dict[str, List[Dict[str, object]]] = {}
+        for sub in subjects:
+            sem_label = str(sub.get("semester") or "").strip()
+            if sem_label:
+                sem_buckets.setdefault(sem_label, []).append(sub)
+        if sem_buckets:
+            for sem_label, sem_subs in sem_buckets.items():
+                total_cr = 0.0
+                total_pts = 0.0
+                for s in sem_subs:
+                    cr = to_number(str(s.get("credits") or ""))
+                    pt = to_number(str(s.get("points") or ""))
+                    if cr is not None and cr > 0 and pt is not None and pt >= 0:
+                        total_cr += cr
+                        total_pts += cr * pt
+                derived_sgpa = round(total_pts / total_cr, 2) if total_cr > 0 else ""
+                semesters.append({
+                    "semester": sem_label,
+                    "sgpa": derived_sgpa,
+                    "cgpa": cgpa_value if cgpa_value is not None else "",
+                    "credits": round(total_cr, 2) if total_cr > 0 else "",
+                    "courseCount": len(sem_subs)
+                })
+
     if not semesters and (sgpa_value is not None or cgpa_value is not None):
         semesters.append({
             "semester": payload.get("semesterId") or "Selected Semester",
@@ -3301,10 +3427,26 @@ def parse_cgpa_html(html: str, payload: Dict[str, str], is_overall_page: bool = 
     if not subjects and not semesters and cgpa_value is None:
         return {}
 
+    registered_credits = 0.0
+    completed_credits = 0.0
+    failed_subjects: List[str] = []
+    fail_grades = {"F", "FA", "AB", "DET", "R", "RA", "FAIL", "W"}
+    for sub in subjects:
+        cr = to_number(str(sub.get("credits") or "")) or 0.0
+        grade_up = str(sub.get("grade") or "").strip().upper()
+        registered_credits += cr
+        if grade_up in fail_grades:
+            failed_subjects.append(sub.get("courseCode") or sub.get("subject") or "")
+        elif grade_up:
+            completed_credits += cr
+
     return {
         "value": cgpa_value,
         "semesters": semesters,
-        "subjects": subjects
+        "subjects": subjects,
+        "registeredCredits": round(registered_credits, 2) if registered_credits > 0 else None,
+        "completedCredits": round(completed_credits, 2) if completed_credits > 0 else None,
+        "failedSubjects": [f for f in failed_subjects if f]
     }
 
 

@@ -20,6 +20,7 @@ export default function Cgpa() {
   const [rawCgpa, setRawCgpa] = useState(null);
   const [targetCgpa, setTargetCgpa] = useState("9.0");
   const [syncing, setSyncing] = useState(false);
+  const [syncNotice, setSyncNotice] = useState("");
   const [calcCourses, setCalcCourses] = useState([
     { id: 1, name: "Course 1", credits: "3", grade: 10 },
     { id: 2, name: "Course 2", credits: "4", grade: 9 },
@@ -28,23 +29,37 @@ export default function Cgpa() {
   const handleLiveSync = useCallback(async () => {
     const credentials = readLocal(STORAGE_KEYS.credentials, {});
     const syncOptions = readLocal(STORAGE_KEYS.syncOptions, {});
-    if (!credentials?.erpId || !credentials?.password || !syncOptions?.academicYear || !syncOptions?.semesterId) {
+    if (!credentials?.erpId || !credentials?.password) {
+      setSyncNotice("Please configure your ERP credentials in Settings first.");
       return;
     }
     setSyncing(true);
+    setSyncNotice("");
     try {
       const res = await syncCgpaOnly({
         erpId: credentials.erpId,
         password: credentials.password,
-        academicYear: syncOptions.academicYear,
-        semesterId: syncOptions.semesterId,
+        academicYear: syncOptions?.academicYear || "",
+        semesterId: syncOptions?.semesterId || "",
         captchaSessionId: readLocal(STORAGE_KEYS.captchaSessionId, ""),
         forceRefresh: true,
       });
+      if (res?.captchaSessionId) {
+        writeLocal(STORAGE_KEYS.captchaSessionId, res.captchaSessionId);
+      }
       if (res?.cgpa && (res.cgpa.value != null || res.cgpa.subjects?.length > 0 || res.cgpa.semesters?.length > 0)) {
         writeLocal(STORAGE_KEYS.cgpa, res.cgpa);
         setRawCgpa(res.cgpa);
+        setSyncNotice("CGPA synced from ERP.");
+      } else {
+        setSyncNotice("ERP returned no CGPA records yet.");
       }
+    } catch (err) {
+      setSyncNotice(
+        err?.status === 410 || err?.status === 401
+          ? "ERP session expired. Please Resync from the Dashboard."
+          : err?.message || "Failed to sync CGPA from ERP."
+      );
     } finally {
       setSyncing(false);
     }
@@ -127,6 +142,11 @@ export default function Cgpa() {
         </GlassButton>
       }
     >
+      {syncNotice && (
+        <div className="mb-4 rounded-2xl border border-white/[0.14] bg-white/[0.06] px-4 py-2.5 text-xs font-semibold text-[#e9dcc9]">
+          {syncNotice}
+        </div>
+      )}
       {cgpa ? (
         <div className="space-y-5">
           {/* Top Overview + Target Estimator */}

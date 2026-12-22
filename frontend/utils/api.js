@@ -59,17 +59,23 @@ export async function syncAttendanceOnly({ erpId, password, captcha = "", academ
 }
 
 export async function syncCgpaOnly({ erpId, password, captcha = "", academicYear = "", semesterId = "", captchaSessionId = "", forceRefresh = false }) {
+  const response = await fetch(`${API_BASE}/api/cgpa/sync`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ erpId, password, captcha, academicYear, semesterId, captchaSessionId, forceRefresh })
+  });
+  let data = null;
   try {
-    const response = await fetch(`${API_BASE}/api/cgpa/sync`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ erpId, password, captcha, academicYear, semesterId, captchaSessionId, forceRefresh })
-    });
-    if (!response.ok) return null;
-    return await response.json();
+    data = await response.json();
   } catch {
-    return null;
+    data = null;
   }
+  if (!response.ok) {
+    const err = new Error(data?.detail || data?.message || `CGPA sync failed (${response.status})`);
+    err.status = response.status;
+    throw err;
+  }
+  return data;
 }
 
 export async function syncAttendance({ erpId, password, captcha, academicYear, semesterId, captchaSessionId, forceRefresh = false, refreshTimetable = false }) {
