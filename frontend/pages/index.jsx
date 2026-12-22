@@ -21,6 +21,18 @@ import {
 } from "../utils/timetable.js";
 import { enrichSubjects } from "../utils/attendance.js";
 import { logVisit, getStreakStats, fetchVisits, syncLeaderboard, getTodayStr } from "../utils/streak.js";
+import {
+  AUTO_SYNC_INTERVAL_MS,
+  LAST_LIVE_SYNC_KEY,
+  LAST_SYNC_ATTEMPT_KEY,
+  acquireCrossTabSyncLock,
+  releaseCrossTabSyncLock,
+  isAutoSyncOverdue,
+  getNextSyncCountdownMs,
+  formatCountdown,
+  formatIstTime,
+  getTabId,
+} from "../utils/autoSync.js";
 
 function getRelativeTimeString(timestamp) {
   if (!timestamp) return "Never updated";
@@ -158,6 +170,12 @@ export default function Home() {
   const [lastUpdated, setLastUpdated] = useState(() => readLocal(STORAGE_KEYS.lastUpdated, null));
   const [syncBusy, setSyncBusy] = useState(false);
   const [syncStatus, setSyncStatus] = useState("idle");
+  const [dataSourceStatus, setDataSourceStatus] = useState(() => (readLocal(LAST_LIVE_SYNC_KEY, null) ? "live" : "cache"));
+  const [isOnline, setIsOnline] = useState(() => (typeof navigator !== "undefined" ? navigator.onLine : true));
+  const [lastLiveSync, setLastLiveSync] = useState(() => readLocal(LAST_LIVE_SYNC_KEY, null));
+  const [nextSyncIn, setNextSyncIn] = useState(() =>
+    formatCountdown(getNextSyncCountdownMs(readLocal(LAST_LIVE_SYNC_KEY, null)))
+  );
   const [moduleStates, setModuleStates] = useState({
     attendance: "idle",
     timetable: "idle",
@@ -195,8 +213,9 @@ export default function Home() {
 
   const loadLocalData = useCallback(() => {
     setRawSubjects(readLocal(STORAGE_KEYS.attendance, []));
-    const up = readLocal(STORAGE_KEYS.lastUpdated, null);
+    const up = readLocal(LAST_LIVE_SYNC_KEY, null) || readLocal(STORAGE_KEYS.lastUpdated, null);
     setLastUpdated(up);
+    setLastLiveSync(readLocal(LAST_LIVE_SYNC_KEY, null));
     setRelativeTime(getRelativeTimeString(up));
     const timetableData = readLocal(STORAGE_KEYS.timetable, { grid: [], mappings: [] });
     setTimetableGrid(Array.isArray(timetableData) ? timetableData : timetableData.grid || []);
@@ -206,8 +225,22 @@ export default function Home() {
     setTargetAttendance(readLocal("kl-edge.target", 75));
   }, []);
 
-  const performBackgroundSync = useCallback(async (isManual = false) => {
+  const performBackgroundSync = useCallback(async (syncMode = "initial") => {
+    // syncMode: "initial" (forceRefresh=false) | "auto" (forceRefresh=true) | "manual" (forceRefresh=true)
+    const isManual = syncMode === "manual" || syncMode === true;
+    const isAuto = syncMode === "auto";
+    const forceRefresh = isManual || isAuto;
+    const syncTrigger = isManual ? "manual" : isAuto ? "auto" : "initial";
+
     if (syncInProgressRef.current) return;
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setIsOnline(false);
+      setSyncStatus("offline");
+      if (isManual) {
+        setMessage("Offline. Showing cached data");
+      }
+      return;
+    }
 
     const credentials = readLocal(STORAGE_KEYS.credentials, {});
     const syncOptions = readLocal(STORAGE_KEYS.syncOptions, {});
@@ -224,8 +257,14 @@ export default function Home() {
       return;
     }
 
+    const tabId = getTabId();
+    if (!isManual && !acquireCrossTabSyncLock(tabId)) {
+      return;
+    }
+
     const captchaSessionId = readLocal(STORAGE_KEYS.captchaSessionId, "");
     syncInProgressRef.current = true;
+    writeLocal(LAST_SYNC_ATTEMPT_KEY, Date.now());
     setSyncBusy(true);
     setSyncStatus("syncing");
     setModuleStates({
@@ -243,7 +282,8 @@ export default function Home() {
         ...syncOptions,
         captcha: "",
         captchaSessionId,
-        forceRefresh: isManual
+        forceRefresh,
+        syncTrigger
       };
 
       const classifyOutcome = (res) => {
@@ -347,11 +387,19 @@ export default function Home() {
         { name: "CGPA", o: cgpaOutcome },
       ];
       const failedModules = outcomes.filter(({ o }) => o.status === "rejected" || ["error", "auth_required"].includes(o.value?.meta?.sync_status));
+      const liveModules = outcomes.filter(
+        ({ o }) => o.status === "fulfilled" && (o.value?.meta?.data_source === "live" || (o.value?.cached === false && !["error", "auth_required"].includes(o.value?.meta?.sync_status)))
+      );
       const anySuccess = outcomes.some(({ o }) => o.status === "fulfilled" && !["error", "auth_required"].includes(o.value?.meta?.sync_status));
 
-      if (anySuccess) {
+      if (liveModules.length > 0) {
         const nowIso = new Date().toISOString();
+        writeLocal(LAST_LIVE_SYNC_KEY, nowIso);
         writeLocal(STORAGE_KEYS.lastUpdated, nowIso);
+        setLastLiveSync(nowIso);
+        setDataSourceStatus("live");
+      } else if (anySuccess) {
+        setDataSourceStatus("cache");
       }
 
       // Check changes for notifications safely
@@ -371,42 +419,53 @@ export default function Home() {
       }
 
       loadLocalData();
-      if (failedModules.length === 0) {
+      const needsAuth = failedModules.some(({ o }) => o.reason?.status === 401 || o.reason?.status === 410 || o.value?.meta?.sync_status === "auth_required");
+
+      if (failedModules.length === 0 && liveModules.length === outcomes.length) {
         setSyncStatus("success");
-        if (isManual) {
-          setSuccessMessage("Resync successful!");
-          setTimeout(() => setSuccessMessage(""), 3000);
+        if (isManual || isAuto) {
+          setSuccessMessage("All ERP data updated successfully");
+          setTimeout(() => setSuccessMessage(""), 3500);
         }
-      } else {
-        setSyncStatus(anySuccess ? "partial" : "failed");
+      } else if (failedModules.length === 0 && liveModules.length === 0) {
+        // All modules returned cached data: do NOT report a live sync success
+        setSyncStatus("cached");
         if (isManual) {
-          const names = failedModules.map((m) => m.name).join(", ");
-          const needsAuth = failedModules.some(({ o }) => o.reason?.status === 401 || o.reason?.status === 410 || o.value?.meta?.sync_status === "auth_required");
+          setMessage("Showing cached data. Click Resync again if ERP was slow.");
+        }
+      } else if (failedModules.length < outcomes.length) {
+        setSyncStatus("partial");
+        if (isManual || isAuto) {
           setMessage(
             needsAuth
-              ? `Authentication required for: ${names}. Check Settings or retry.`
-              : `Failed to sync: ${names}. Showing saved data where available.`
+              ? "Authentication required. Please log in again"
+              : "Partially synced. Some modules could not be updated"
+          );
+        }
+      } else {
+        setSyncStatus(needsAuth ? "auth_required" : "failed");
+        if (isManual || isAuto) {
+          setMessage(
+            needsAuth
+              ? "Authentication required. Please log in again"
+              : "ERP unavailable. Showing last synced data"
           );
         }
       }
     } catch (error) {
       console.error("Sync failed:", error);
-      setSyncStatus("failed");
-      if (isManual) {
+      setSyncStatus(error?.status === 401 || error?.status === 410 ? "auth_required" : "failed");
+      if (isManual || isAuto) {
         setMessage(
-          error.status === 401
-            ? "ERP sync failed: Invalid credentials. Check your Settings."
-            : error.status === 410
-              ? "ERP sync failed: Session expired. Check your Settings."
-              : error.message || "Failed to sync ERP data."
+          error.status === 401 || error.status === 410
+            ? "Authentication required. Please log in again"
+            : "ERP unavailable. Showing last synced data"
         );
       }
     } finally {
+      releaseCrossTabSyncLock(tabId);
       syncInProgressRef.current = false;
       setSyncBusy(false);
-      setTimeout(() => {
-        setSyncStatus("idle");
-      }, 5000);
     }
   }, [loadLocalData]);
 
@@ -486,41 +545,33 @@ export default function Home() {
 
   const checkFreshnessAndSync = useCallback(async (isUserAction = false) => {
     if (syncInProgressRef.current) return;
-    if (typeof navigator !== "undefined" && !navigator.onLine) return;
-
-    const lastUp = readLocal(STORAGE_KEYS.lastUpdated, null);
-    const lastAttempt = readLocal("kl-edge.lastSyncAttempt", null);
-    const SYNC_INTERVAL = 15 * 60 * 1000; // 15 minutes
-    const ATTEMPT_COOLDOWN = 5 * 60 * 1000; // 5 minutes cooldown for background checks
-    const now = Date.now();
-
-    let timeSinceLastUp = Infinity;
-    if (lastUp) {
-      const parsedTime = new Date(lastUp).getTime();
-      if (!isNaN(parsedTime)) {
-        timeSinceLastUp = now - parsedTime;
-      }
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setIsOnline(false);
+      setSyncStatus("offline");
+      return;
     }
 
-    // Fix if system clock was moved backwards or date is from the future
-    if (timeSinceLastUp < 0) timeSinceLastUp = Infinity;
+    const lastLive = readLocal(LAST_LIVE_SYNC_KEY, null);
+    const lastAttempt = readLocal(LAST_SYNC_ATTEMPT_KEY, null);
+    const now = Date.now();
 
-    const timeSinceLastAttempt = lastAttempt && !isNaN(lastAttempt) ? now - lastAttempt : Infinity;
-    const isAttemptExpired = timeSinceLastAttempt > ATTEMPT_COOLDOWN || timeSinceLastAttempt < 0;
-
-    if (timeSinceLastUp > SYNC_INTERVAL) {
-      // If user actively opens/focuses the app, OR if the background cooldown has expired, trigger sync
-      if (isUserAction || isAttemptExpired) {
-        writeLocal("kl-edge.lastSyncAttempt", now);
-        await performBackgroundSync(false);
+    if (!lastLive) {
+      // First-time load without live sync timestamp: allow fast initial cached load (forceRefresh=false)
+      if (isUserAction) {
+        await performBackgroundSync("initial");
       }
+      return;
+    }
+
+    if (isAutoSyncOverdue(lastLive, lastAttempt, now, AUTO_SYNC_INTERVAL_MS)) {
+      await performBackgroundSync("auto");
     }
   }, [performBackgroundSync]);
 
   const handleFullResync = useCallback(async () => {
     const lmsTok = readLocal(STORAGE_KEYS.lmsToken, null);
     const tasks = [
-      performBackgroundSync(true),
+      performBackgroundSync("manual"),
       updateStreak()
     ];
     if (lmsTok) {
@@ -529,58 +580,90 @@ export default function Home() {
     await Promise.allSettled(tasks);
   }, [performBackgroundSync, updateStreak, handleLmsSync]);
 
+  const checkFreshnessRef = useRef(checkFreshnessAndSync);
+  useEffect(() => {
+    checkFreshnessRef.current = checkFreshnessAndSync;
+  }, [checkFreshnessAndSync]);
+
   useEffect(() => {
     loadLocalData();
   }, [loadLocalData]);
 
   useEffect(() => {
+    if (!hasCredentials) return;
     let timeout;
-    if (hasCredentials) {
-      timeout = setTimeout(() => {
-        Promise.allSettled([
-          checkFreshnessAndSync(true),
-          updateStreak()
-        ]).catch(() => {});
-      }, 100);
-    }
+    timeout = setTimeout(() => {
+      Promise.allSettled([
+        checkFreshnessRef.current(true),
+        updateStreak()
+      ]).catch(() => {});
+    }, 100);
     return () => clearTimeout(timeout);
-  }, [hasCredentials, checkFreshnessAndSync, updateStreak]);
+  }, [hasCredentials, updateStreak]);
 
   useEffect(() => {
-    let timeoutId;
-    const handleCheck = () => {
+    if (!hasCredentials) return;
+
+    let wakeTimeoutId;
+    const handleWakeCheck = () => {
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        setIsOnline(false);
+        setSyncStatus("offline");
+        return;
+      }
+      setIsOnline(true);
       if (document.visibilityState === "visible") {
-        clearTimeout(timeoutId);
-        timeoutId = setTimeout(() => {
-          void checkFreshnessAndSync(true);
-        }, 2000); // Wait 2s for network to stabilize after device wake
+        clearTimeout(wakeTimeoutId);
+        wakeTimeoutId = setTimeout(() => {
+          void checkFreshnessRef.current(false);
+        }, 2000);
       }
     };
 
-    window.addEventListener("focus", handleCheck);
-    window.addEventListener("online", handleCheck);
-    document.addEventListener("visibilitychange", handleCheck);
+    const handleOffline = () => {
+      setIsOnline(false);
+      setSyncStatus("offline");
+    };
+
+    const handleStorage = (e) => {
+      if (e.key === LAST_LIVE_SYNC_KEY || e.key === STORAGE_KEYS.lastUpdated) {
+        loadLocalData();
+      }
+    };
+
+    window.addEventListener("focus", handleWakeCheck);
+    window.addEventListener("online", handleWakeCheck);
+    window.addEventListener("offline", handleOffline);
+    window.addEventListener("storage", handleStorage);
+    document.addEventListener("visibilitychange", handleWakeCheck);
+
+    // Single 15-minute auto-sync interval (not recreated on renders)
+    const autoSyncInterval = setInterval(() => {
+      if (typeof navigator !== "undefined" && !navigator.onLine) return;
+      if (document.visibilityState === "visible") {
+        void checkFreshnessRef.current(false);
+      }
+    }, AUTO_SYNC_INTERVAL_MS);
+
+    // 1-second countdown + relative-time tick
+    const countdownInterval = setInterval(() => {
+      const liveIso = readLocal(LAST_LIVE_SYNC_KEY, null);
+      const up = liveIso || readLocal(STORAGE_KEYS.lastUpdated, null);
+      setRelativeTime(getRelativeTimeString(up));
+      setNextSyncIn(formatCountdown(getNextSyncCountdownMs(liveIso)));
+    }, 1000);
 
     return () => {
-      clearTimeout(timeoutId);
-      window.removeEventListener("focus", handleCheck);
-      window.removeEventListener("online", handleCheck);
-      document.removeEventListener("visibilitychange", handleCheck);
+      clearTimeout(wakeTimeoutId);
+      clearInterval(autoSyncInterval);
+      clearInterval(countdownInterval);
+      window.removeEventListener("focus", handleWakeCheck);
+      window.removeEventListener("online", handleWakeCheck);
+      window.removeEventListener("offline", handleOffline);
+      window.removeEventListener("storage", handleStorage);
+      document.removeEventListener("visibilitychange", handleWakeCheck);
     };
-  }, [checkFreshnessAndSync]);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      const up = readLocal(STORAGE_KEYS.lastUpdated, null);
-      setRelativeTime(getRelativeTimeString(up));
-
-      // Fallback periodic sync check if wake-up events were missed or failed
-      if (document.visibilityState === "visible") {
-        void checkFreshnessAndSync(false);
-      }
-    }, 30000);
-    return () => clearInterval(interval);
-  }, [checkFreshnessAndSync]);
+  }, [hasCredentials, loadLocalData]);
 
   const { present: presentClass, next: nextClass, remaining: classesRemaining, isHoliday: isTodayHoliday, holiday: todayHoliday } = useMemo(() => {
     return getCurrentAndNextClass(timetableGrid, rawSubjects, customSubjectNames);
@@ -897,34 +980,43 @@ export default function Home() {
         <div className="flex items-center gap-2">
           <span
             className={`inline-block h-2 w-2 rounded-full ${
-              syncStatus === "syncing"
+              !isOnline || syncStatus === "offline"
+                ? "bg-slate-400"
+                : syncStatus === "syncing"
                 ? "bg-amber-400 animate-pulse"
                 : syncStatus === "success"
                 ? "bg-emerald-400"
-                : syncStatus === "partial"
+                : syncStatus === "partial" || syncStatus === "cached"
                 ? "bg-amber-400"
-                : syncStatus === "failed"
+                : syncStatus === "failed" || syncStatus === "auth_required"
                 ? "bg-rose-400"
                 : "bg-[#e9dcc9]/80"
             }`}
           />
           <span>
-            {syncStatus === "syncing" && "Syncing ERP & streak data..."}
-            {syncStatus === "success" && "Updated just now"}
-            {syncStatus === "partial" && "Partially updated. Some modules failed."}
-            {syncStatus === "failed" && "Couldn't refresh. Showing saved data."}
-            {syncStatus === "idle" && `Last updated ${relativeTime}`}
+            {(!isOnline || syncStatus === "offline") && "Offline. Showing cached data"}
+            {isOnline && syncStatus === "syncing" && "Syncing live ERP data..."}
+            {isOnline && syncStatus === "success" && "All ERP data updated successfully"}
+            {isOnline && syncStatus === "partial" && "Partially synced. Some modules could not be updated"}
+            {isOnline && syncStatus === "cached" && "Showing cached data"}
+            {isOnline && syncStatus === "auth_required" && "Authentication required. Please log in again"}
+            {isOnline && syncStatus === "failed" && "ERP unavailable. Showing last synced data"}
+            {isOnline && syncStatus === "idle" && `Last live sync ${relativeTime}`}
           </span>
         </div>
-        <span className="text-[11px] text-slate-400">
-          {lastUpdated
-            ? `${new Date(lastUpdated).toLocaleTimeString("en-IN", {
-                timeZone: "Asia/Kolkata",
-                hour: "2-digit",
-                minute: "2-digit",
-              })} IST`
-            : "Auto-sync"}
-        </span>
+        <div className="flex items-center gap-3 text-[11px] text-slate-400">
+          <span className={dataSourceStatus === "live" ? "text-emerald-300 font-bold" : "text-sky-300 font-bold"}>
+            {dataSourceStatus === "live" ? "Live" : "Cached"}
+          </span>
+          <span>
+            Last: {lastLiveSync ? formatIstTime(lastLiveSync) : lastUpdated ? formatIstTime(lastUpdated) : "Never"}
+          </span>
+          {isOnline && lastLiveSync && (
+            <span className="text-[#e9dcc9]/90">
+              Next in {nextSyncIn}
+            </span>
+          )}
+        </div>
       </div>
 
       {message && (

@@ -24,14 +24,14 @@ export async function fetchCaptcha() {
   return payload;
 }
 
-export async function syncAttendanceOnly({ erpId, password, captcha = "", academicYear, semesterId, captchaSessionId = "", forceRefresh = false }) {
+export async function syncAttendanceOnly({ erpId, password, captcha = "", academicYear, semesterId, captchaSessionId = "", forceRefresh = false, syncTrigger = "manual" }) {
   try {
     const response = await fetch(`${API_BASE}/api/attendance/sync`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({ erpId, password, captcha, academicYear, semesterId, captchaSessionId, forceRefresh })
+      body: JSON.stringify({ erpId, password, captcha, academicYear, semesterId, captchaSessionId, forceRefresh, force_refresh: Boolean(forceRefresh), syncTrigger })
     });
 
     if (response.status === 404) {
@@ -58,11 +58,11 @@ export async function syncAttendanceOnly({ erpId, password, captcha = "", academ
   }
 }
 
-export async function syncCgpaOnly({ erpId, password, captcha = "", academicYear = "", semesterId = "", captchaSessionId = "", forceRefresh = false }) {
+export async function syncCgpaOnly({ erpId, password, captcha = "", academicYear = "", semesterId = "", captchaSessionId = "", forceRefresh = false, syncTrigger = "manual" }) {
   const response = await fetch(`${API_BASE}/api/cgpa/sync`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ erpId, password, captcha, academicYear, semesterId, captchaSessionId, forceRefresh })
+    body: JSON.stringify({ erpId, password, captcha, academicYear, semesterId, captchaSessionId, forceRefresh, force_refresh: Boolean(forceRefresh), syncTrigger })
   });
   let data = null;
   try {
@@ -101,13 +101,13 @@ export async function syncAttendance({ erpId, password, captcha, academicYear, s
   return payload;
 }
 
-export async function syncTimetableOnly({ erpId, password, captcha = "", academicYear, semesterId, captchaSessionId = "", forceRefresh = false }) {
+export async function syncTimetableOnly({ erpId, password, captcha = "", academicYear, semesterId, captchaSessionId = "", forceRefresh = false, syncTrigger = "manual" }) {
   const response = await fetch(`${API_BASE}/api/timetable/sync`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json"
     },
-    body: JSON.stringify({ erpId, password, captcha, academicYear, semesterId, captchaSessionId, forceRefresh })
+    body: JSON.stringify({ erpId, password, captcha, academicYear, semesterId, captchaSessionId, forceRefresh, force_refresh: Boolean(forceRefresh), syncTrigger })
   });
 
   let payload;
@@ -126,24 +126,26 @@ export async function syncTimetableOnly({ erpId, password, captcha = "", academi
 
 
 
-export async function syncSeatingPlanOnly({ erpId, password, captcha = "", academicYear, semesterId, captchaSessionId = "", forceRefresh = true }) {
+export async function syncSeatingPlanOnly({ erpId, password, captcha = "", academicYear, semesterId, captchaSessionId = "", forceRefresh = false, syncTrigger = "manual" }) {
   if (!erpId || !password || !academicYear || !semesterId) return null;
   const t0 = performance.now();
+  const response = await fetch(`${API_BASE}/api/seating-plan/sync`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ erpId, password, captcha, academicYear, semesterId, captchaSessionId, forceRefresh, force_refresh: Boolean(forceRefresh), syncTrigger })
+  });
+  let data = null;
   try {
-    const response = await fetch(`${API_BASE}/api/seating-plan/sync`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ erpId, password, captcha, academicYear, semesterId, captchaSessionId, forceRefresh })
-    });
-    if (!response.ok) return null;
-    const data = await response.json();
-    const dur = performance.now() - t0;
-    console.log(`[api:timing] syncSeatingPlanOnly took ${dur.toFixed(2)}ms (count: ${data?.count ?? 0})`);
-    return data;
-  } catch (err) {
-    console.error("[api:seating-sync] Error syncing seating plan:", err);
-    return null;
+    data = await response.json();
+  } catch {
+    data = null;
   }
+  if (!response.ok) {
+    throw new ApiError(data?.error || data?.detail || "Seating plan sync failed", response.status);
+  }
+  const dur = performance.now() - t0;
+  console.log(`[api:timing] syncSeatingPlanOnly took ${dur.toFixed(2)}ms (count: ${data?.count ?? 0})`);
+  return data;
 }
 
 export async function fetchSeatingPlan({ erpId, academicYear, semesterId }) {

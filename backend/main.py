@@ -1159,7 +1159,17 @@ class SyncRequest(BaseModel):
     semesterId: str
     captchaSessionId: str = ""
     forceRefresh: Optional[bool] = False
+    force_refresh: Optional[bool] = None
     refreshTimetable: Optional[bool] = False
+    syncTrigger: Optional[str] = "manual"
+
+
+def resolve_force_refresh(body: SyncRequest) -> bool:
+    return bool(body.forceRefresh or body.force_refresh)
+
+
+def _ts_now() -> str:
+    return datetime.utcnow().strftime("%H:%M:%S.%f")[:-3]
 
 
 @app.exception_handler(AppError)
@@ -1505,10 +1515,17 @@ async def sync_attendance_only_route(body: SyncRequest):
     if not all([body.erpId, body.password, body.academicYear, body.semesterId]):
         raise AppError("ERP ID, password, academic year, and semester are required.", 400)
 
+    t_start = time.perf_counter()
+    force_refresh = resolve_force_refresh(body)
+    trigger = body.syncTrigger or "manual"
+    masked_id = mask_erp_id(body.erpId)
     attempted_at = f"{datetime.utcnow().isoformat()}Z"
     cached_entry = get_cached_attendance(body.erpId, body.academicYear, body.semesterId)
-    if not body.forceRefresh and cached_entry and cached_entry.get("attendance"):
+
+    if not force_refresh and cached_entry and cached_entry.get("attendance"):
         records = cached_entry["attendance"]
+        dur = time.perf_counter() - t_start
+        print(f"[sync:attendance] [{_ts_now()}] trigger={trigger} force_refresh={force_refresh} user={masked_id} cache=HIT source=cache records={len(records)} dur={dur:.3f}s", flush=True)
         return {
             "attendance": records,
             "academicYear": body.academicYear,
@@ -1526,13 +1543,17 @@ async def sync_attendance_only_route(body: SyncRequest):
             ),
         }
 
+    print(f"[sync:attendance] [{_ts_now()}] trigger={trigger} force_refresh={force_refresh} user={masked_id} cache={'BYPASS' if force_refresh else 'MISS'} fetch_start", flush=True)
     payload = body.model_dump()
+    payload["forceRefresh"] = force_refresh
     try:
         session = await perform_login(payload)
         attendance = await sync_attendance(payload, session=session)
         resolved_sid = getattr(session, "captcha_session_id", None) or body.captchaSessionId or ""
+        dur = time.perf_counter() - t_start
         if attendance:
             set_cached_attendance(body.erpId, body.academicYear, body.semesterId, attendance)
+            print(f"[sync:attendance] [{_ts_now()}] trigger={trigger} user={masked_id} source=live records={len(attendance)} dur={dur:.3f}s", flush=True)
             return {
                 "attendance": attendance,
                 "academicYear": body.academicYear,
@@ -1550,6 +1571,7 @@ async def sync_attendance_only_route(body: SyncRequest):
                     record_count=len(attendance),
                 ),
             }
+        print(f"[sync:attendance] [{_ts_now()}] trigger={trigger} user={masked_id} source={'cache' if cached_entry else 'none'} status=empty records=0 dur={dur:.3f}s", flush=True)
         # Empty response from ERP: preserve cached records if available
         if cached_entry and cached_entry.get("attendance"):
             records = cached_entry["attendance"]
@@ -1616,11 +1638,18 @@ async def sync_cgpa_only_route(body: SyncRequest):
     if not all([body.erpId, body.password]):
         raise AppError("ERP ID and password are required.", 400)
 
+    t_start = time.perf_counter()
+    force_refresh = resolve_force_refresh(body)
+    trigger = body.syncTrigger or "manual"
+    masked_id = mask_erp_id(body.erpId)
     attempted_at = f"{datetime.utcnow().isoformat()}Z"
     cached = get_cached_cgpa(body.erpId)
     has_valid_cache = bool(cached and (cached.get("value") is not None or cached.get("subjects") or cached.get("semesters")))
 
-    if not body.forceRefresh and has_valid_cache:
+    if not force_refresh and has_valid_cache:
+        dur = time.perf_counter() - t_start
+        recs = len(cached.get("subjects") or [])
+        print(f"[sync:cgpa] [{_ts_now()}] trigger={trigger} force_refresh={force_refresh} user={masked_id} cache=HIT source=cache records={recs} dur={dur:.3f}s", flush=True)
         return {
             "cgpa": cached,
             "status": "ok",
@@ -1631,18 +1660,23 @@ async def sync_cgpa_only_route(body: SyncRequest):
                 last_successful_sync=cached.get("cachedAt"),
                 data_source="cache",
                 sync_status="ok",
-                record_count=len(cached.get("subjects") or []),
+                record_count=recs,
             ),
         }
 
+    print(f"[sync:cgpa] [{_ts_now()}] trigger={trigger} force_refresh={force_refresh} user={masked_id} cache={'BYPASS' if force_refresh else 'MISS'} fetch_start", flush=True)
     payload = body.model_dump()
+    payload["forceRefresh"] = force_refresh
     try:
         session = await perform_login(payload)
         cgpa = await sync_cgpa(payload, session=session)
         resolved_sid = getattr(session, "captcha_session_id", None) or body.captchaSessionId or ""
+        dur = time.perf_counter() - t_start
         has_live = bool(cgpa and (cgpa.get("value") is not None or cgpa.get("subjects") or cgpa.get("semesters")))
         if has_live:
             set_cached_cgpa(body.erpId, cgpa)
+            recs = len(cgpa.get("subjects") or [])
+            print(f"[sync:cgpa] [{_ts_now()}] trigger={trigger} user={masked_id} source=live records={recs} dur={dur:.3f}s", flush=True)
             return {
                 "cgpa": cgpa,
                 "status": "ok",
@@ -1654,7 +1688,7 @@ async def sync_cgpa_only_route(body: SyncRequest):
                     last_successful_sync=attempted_at,
                     data_source="live",
                     sync_status="ok",
-                    record_count=len(cgpa.get("subjects") or []),
+                    record_count=recs,
                 ),
             }
         if has_valid_cache:
@@ -1774,36 +1808,48 @@ async def sync_timetable_only_route(body: SyncRequest):
     if not all([body.erpId, body.password, body.academicYear, body.semesterId]):
         raise AppError("ERP ID, password, academic year, and semester are required.", 400)
 
+    t_start = time.perf_counter()
+    force_refresh = resolve_force_refresh(body) or bool(body.refreshTimetable)
+    trigger = body.syncTrigger or "manual"
+    masked_id = mask_erp_id(body.erpId)
     attempted_at = f"{datetime.utcnow().isoformat()}Z"
     cached = get_cached_timetable(body.erpId, body.academicYear, body.semesterId)
     has_valid_cache = bool(cached and cached.get("grid"))
 
     # Check cache first if not forced
-    if not (body.forceRefresh or body.refreshTimetable) and has_valid_cache:
+    if not force_refresh and has_valid_cache:
+        dur = time.perf_counter() - t_start
+        recs = len(cached.get("grid") or [])
+        print(f"[sync:timetable] [{_ts_now()}] trigger={trigger} force_refresh={force_refresh} user={masked_id} cache=HIT source=cache records={recs} dur={dur:.3f}s", flush=True)
         resp = dict(cached)
         resp["meta"] = build_module_meta(
             last_attempted_sync=attempted_at,
             last_successful_sync=cached.get("refreshedAt") or cached.get("cachedAt"),
             data_source="cache",
             sync_status="ok",
-            record_count=len(cached.get("grid") or []),
+            record_count=recs,
         )
         return resp
 
+    print(f"[sync:timetable] [{_ts_now()}] trigger={trigger} force_refresh={force_refresh} user={masked_id} cache={'BYPASS' if force_refresh else 'MISS'} fetch_start", flush=True)
     payload = body.model_dump()
+    payload["forceRefresh"] = force_refresh
     try:
         session = await perform_login(payload)
         timetable = await sync_timetable(payload, session=session)
         resolved_sid = getattr(session, "captcha_session_id", None) or body.captchaSessionId or ""
+        dur = time.perf_counter() - t_start
         if timetable and timetable.get("grid"):
             set_cached_timetable(body.erpId, body.academicYear, body.semesterId, timetable)
+            recs = len(timetable.get("grid") or [])
+            print(f"[sync:timetable] [{_ts_now()}] trigger={trigger} user={masked_id} source=live records={recs} dur={dur:.3f}s", flush=True)
             timetable["captchaSessionId"] = resolved_sid
             timetable["meta"] = build_module_meta(
                 last_attempted_sync=attempted_at,
                 last_successful_sync=timetable.get("refreshedAt") or attempted_at,
                 data_source="live",
                 sync_status="ok",
-                record_count=len(timetable.get("grid") or []),
+                record_count=recs,
             )
             return timetable
         if has_valid_cache:
@@ -1848,18 +1894,47 @@ async def sync_seating_plan_only_route(body: SyncRequest):
     if not all([body.erpId, body.password, body.academicYear, body.semesterId]):
         raise AppError("ERP ID, password, academic year, and semester are required.", 400)
 
+    t_start = time.perf_counter()
+    force_refresh = resolve_force_refresh(body)
+    trigger = body.syncTrigger or "manual"
+    masked_id = mask_erp_id(body.erpId)
     attempted_at = f"{datetime.utcnow().isoformat()}Z"
     existing_cached = get_cached_seating_plan(body.erpId, body.academicYear, body.semesterId) or []
+
+    if not force_refresh and existing_cached:
+        dur = time.perf_counter() - t_start
+        print(f"[sync:seating-plan] [{_ts_now()}] trigger={trigger} force_refresh={force_refresh} user={masked_id} cache=HIT source=cache records={len(existing_cached)} dur={dur:.3f}s", flush=True)
+        return {
+            "seatingPlan": existing_cached,
+            "academicYear": body.academicYear,
+            "semesterId": body.semesterId,
+            "count": len(existing_cached),
+            "status": "ok",
+            "cached": True,
+            "syncedAt": attempted_at,
+            "meta": build_module_meta(
+                last_attempted_sync=attempted_at,
+                last_successful_sync=None,
+                data_source="cache",
+                sync_status="ok",
+                record_count=len(existing_cached),
+            ),
+        }
+
+    print(f"[sync:seating-plan] [{_ts_now()}] trigger={trigger} force_refresh={force_refresh} user={masked_id} cache={'BYPASS' if force_refresh else 'MISS'} fetch_start", flush=True)
     payload = body.model_dump()
+    payload["forceRefresh"] = force_refresh
 
     try:
         session = await perform_login(payload)
         plans = await sync_seating_plan(payload, session=session)
         resolved_sid = getattr(session, "captcha_session_id", None) or body.captchaSessionId or ""
+        dur = time.perf_counter() - t_start
 
         if plans:
             merged_plans = merge_seating_records(existing_cached, plans)
             set_cached_seating_plan(body.erpId, body.academicYear, body.semesterId, merged_plans)
+            print(f"[sync:seating-plan] [{_ts_now()}] trigger={trigger} user={masked_id} source=live records={len(merged_plans)} dur={dur:.3f}s", flush=True)
             return {
                 "seatingPlan": merged_plans,
                 "academicYear": body.academicYear,
