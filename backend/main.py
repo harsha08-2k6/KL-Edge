@@ -761,6 +761,33 @@ async def update_leaderboard(payload: StreakUpdate):
         return {"status": "error", "message": str(e)}
 
 
+def is_streak_active(last_updated_str: Optional[str]) -> bool:
+    """Return True if the user hasn't missed any non-Sunday day before today (IST)."""
+    if not last_updated_str:
+        return False
+    import datetime as dt
+    ist_tz = dt.timezone(dt.timedelta(hours=5, minutes=30))
+    today_ist = dt.datetime.now(ist_tz).date()
+    try:
+        parsed = dt.datetime.fromisoformat(str(last_updated_str).replace("Z", "+00:00"))
+        if parsed.tzinfo is not None:
+            last_date = parsed.astimezone(ist_tz).date()
+        else:
+            last_date = parsed.date()
+    except Exception:
+        return False
+
+    if last_date >= today_ist:
+        return True
+
+    check_date = last_date + dt.timedelta(days=1)
+    while check_date < today_ist:
+        if check_date.weekday() != 6:  # 6 = Sunday
+            return False
+        check_date += dt.timedelta(days=1)
+    return True
+
+
 @app.get("/api/leaderboard")
 async def get_leaderboard(erpId: str, group: str = "overall"):
     t_start = time.perf_counter()
@@ -778,7 +805,8 @@ async def get_leaderboard(erpId: str, group: str = "overall"):
             return res.data or []
 
         try:
-            all_users = await asyncio.to_thread(_fetch_all_streaks)
+            raw_users = await asyncio.to_thread(_fetch_all_streaks)
+            all_users = [u for u in raw_users if is_streak_active(u.get("last_updated"))]
             _leaderboard_cache["all"] = (now, all_users)
         except Exception as e:
             print(f"Failed to fetch leaderboard from Supabase: {e}", flush=True)

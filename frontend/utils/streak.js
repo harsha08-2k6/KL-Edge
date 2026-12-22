@@ -10,6 +10,12 @@ function formatDateStr(date) {
     return `${year}-${month}-${day}`;
 }
 
+function parseLocalDate(dateStr) {
+    const [y, m, d] = String(dateStr || "").split("-").map(Number);
+    if (!y || !m || !d) return null;
+    return new Date(y, m - 1, d);
+}
+
 export function getTodayStr() {
     return formatDateStr(new Date());
 }
@@ -85,6 +91,7 @@ export async function logVisit(erpId) {
             });
             const data = await res.json();
             writeLocal(lastLoggedKey, todayStr);
+            cachedVisitsMemory.delete(erpId);
             const dur = performance.now() - t0;
             console.log(`[streak:timing] logVisit(${erpId}) took ${dur.toFixed(2)}ms (status: ${data.status})`);
             return data;
@@ -118,7 +125,9 @@ export function getStreakStats(visitsArray) {
     
     iterDate.setDate(iterDate.getDate() - 1);
     
-    while (true) {
+    let safety = 0;
+    while (safety < 3660) {
+        safety++;
         const iterStr = formatDateStr(iterDate);
         const isVisited = visits.has(iterStr);
         const isSunday = iterDate.getDay() === 0; // 0 is Sunday
@@ -147,17 +156,17 @@ export function getStreakStats(visitsArray) {
     // Calculate longest streak
     let currentLongest = 0;
     let tempStreak = 0;
-    const sortedVisits = Array.from(visits).sort((a, b) => new Date(a) - new Date(b));
+    const sortedVisits = Array.from(visits)
+        .filter((d) => parseLocalDate(d) !== null)
+        .sort((a, b) => parseLocalDate(a) - parseLocalDate(b));
     
     if (sortedVisits.length > 0) {
-        let prevDate = new Date(sortedVisits[0]);
-        prevDate.setHours(0,0,0,0);
+        let prevDate = parseLocalDate(sortedVisits[0]);
         tempStreak = 1;
         currentLongest = 1;
         
         for (let i = 1; i < sortedVisits.length; i++) {
-            const currDate = new Date(sortedVisits[i]);
-            currDate.setHours(0,0,0,0);
+            const currDate = parseLocalDate(sortedVisits[i]);
             
             const diffDays = Math.round((currDate - prevDate) / (1000 * 60 * 60 * 24));
             
