@@ -14,22 +14,113 @@ export const SLOT_TIMES = {
   "13": { start: "06:30 PM", end: "07:20 PM", startMinutes: 18 * 60 + 30, endMinutes: 19 * 60 + 20 }
 };
 
+function stripTimeRanges(text = "") {
+  return String(text || "").replace(
+    /\b\d{1,2}:\d{2}(?:\s*(?:AM|PM))?(?:\s*[-–to]+\s*\d{1,2}:\d{2}(?:\s*(?:AM|PM))?)?/gi,
+    " "
+  );
+}
+
+function parseTimeToMinutes(timeStr = "", fallbackPmThreshold = 6) {
+  const match = String(timeStr || "").trim().match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
+  if (!match) return null;
+  let hour = parseInt(match[1], 10);
+  const minute = parseInt(match[2], 10);
+  const ampm = match[3];
+  if (ampm) {
+    if (ampm.toUpperCase() === "PM" && hour < 12) hour += 12;
+    if (ampm.toUpperCase() === "AM" && hour === 12) hour = 0;
+  } else if (hour >= 1 && hour <= fallbackPmThreshold) {
+    hour += 12;
+  }
+  return hour * 60 + minute;
+}
+
+function formatMinutesTo12h(totalMinutes) {
+  const h24 = Math.floor(totalMinutes / 60) % 24;
+  const m = totalMinutes % 60;
+  const ampm = h24 >= 12 ? "PM" : "AM";
+  const h12 = h24 > 12 ? h24 - 12 : (h24 === 0 ? 12 : h24);
+  return `${String(h12).padStart(2, "0")}:${String(m).padStart(2, "0")} ${ampm}`;
+}
+
+export function getSlotNumbers(slot) {
+  const raw = String(slot || "");
+  const withoutTimes = stripTimeRanges(raw);
+  const matches = withoutTimes.match(/\b\d{1,2}\b/g) || [];
+  const valid = matches
+    .map((n) => String(parseInt(n, 10)))
+    .filter((n) => Boolean(SLOT_TIMES[n]));
+
+  if (valid.length > 0) {
+    return valid;
+  }
+
+  // Fallback: match explicit start time against SLOT_TIMES
+  const startMinutes = parseTimeToMinutes(raw);
+  if (startMinutes !== null) {
+    const matchedEntry = Object.entries(SLOT_TIMES).find(
+      ([, info]) => Math.abs(info.startMinutes - startMinutes) <= 5
+    );
+    if (matchedEntry) {
+      return [matchedEntry[0]];
+    }
+  }
+
+  return [];
+}
+
 export function getSlotNumber(slot) {
-  const match = String(slot || "").match(/\d+/);
-  return match ? match[0] : "";
+  const nums = getSlotNumbers(slot);
+  if (nums.length > 0) return nums[0];
+  const withoutTimes = stripTimeRanges(slot);
+  const match = withoutTimes.match(/\d+/);
+  return match ? String(parseInt(match[0], 10)) : "";
 }
 
 export function getSlotTime(slot) {
   return SLOT_TIMES[getSlotNumber(slot)] || null;
 }
 
+export function getSlotTimeRange(slot) {
+  const nums = getSlotNumbers(slot);
+  if (nums.length > 0) {
+    const startTime = SLOT_TIMES[nums[0]];
+    const endTime = SLOT_TIMES[nums[nums.length - 1]];
+    if (startTime && endTime) {
+      return {
+        start: startTime.start,
+        end: endTime.end,
+        startMinutes: startTime.startMinutes,
+        endMinutes: Math.max(startTime.endMinutes, endTime.endMinutes)
+      };
+    }
+  }
+
+  // Fallback: parse explicit "HH:MM - HH:MM" range from slot string
+  const raw = String(slot || "");
+  const rangeMatch = raw.match(/(\d{1,2}:\d{2}\s*(?:AM|PM)?)\s*[-–to]+\s*(\d{1,2}:\d{2}\s*(?:AM|PM)?)/i);
+  if (rangeMatch) {
+    const startMinutes = parseTimeToMinutes(rangeMatch[1]);
+    const endMinutes = parseTimeToMinutes(rangeMatch[2]);
+    if (startMinutes !== null && endMinutes !== null && endMinutes > startMinutes) {
+      return {
+        start: formatMinutesTo12h(startMinutes),
+        end: formatMinutesTo12h(endMinutes),
+        startMinutes,
+        endMinutes
+      };
+    }
+  }
+
+  return null;
+}
+
 export function formatSlotWithTime(slot) {
-  const match = String(slot || "").match(/\d+/g);
-  if (!match) return slot || "";
-  
-  if (match.length > 1) {
-    const startNum = match[0];
-    const endNum = match[match.length - 1];
+  const nums = getSlotNumbers(slot);
+  if (nums.length > 1) {
+    const startNum = nums[0];
+    const endNum = nums[nums.length - 1];
     const startTime = SLOT_TIMES[startNum];
     const endTime = SLOT_TIMES[endNum];
     if (startTime && endTime) {
@@ -37,10 +128,15 @@ export function formatSlotWithTime(slot) {
     }
   }
 
-  const slotNumber = match[0];
-  const time = SLOT_TIMES[slotNumber];
-  if (!time) return slot || "";
-  return `Slot ${slotNumber} - ${time.start} - ${time.end}`;
+  if (nums.length === 1) {
+    const slotNumber = nums[0];
+    const time = SLOT_TIMES[slotNumber];
+    if (time) {
+      return `Slot ${slotNumber} - ${time.start} - ${time.end}`;
+    }
+  }
+
+  return slot || "";
 }
 
 export function parseSlotStartTime(slot) {
@@ -588,14 +684,25 @@ export function buildWeekSchedule(grid) {
     .filter(Boolean);
 
   if (dayRows.length >= 3) {
+    const firstDayRowIdx = dayRows[0].index;
+    const candidateHeaders = grid
+      .slice(0, firstDayRowIdx)
+      .filter((r) => Array.isArray(r) && r.length > 1);
+    const effectiveHeaderRow = candidateHeaders.length
+      ? candidateHeaders[candidateHeaders.length - 1]
+      : headerRow;
+
     const dayCol = dayRows[0].dayCol;
-    const slots = headerRow.slice(dayCol + 1).map((cell, index) => cell || `Slot ${index + 1}`);
+    const slots = effectiveHeaderRow
+      .slice(dayCol + 1)
+      .map((cell, index) => cell || `Slot ${index + 1}`);
     dayRows.forEach(({ day, index }) => {
       const row = Array.isArray(grid[index]) ? grid[index] : [];
       for (let col = dayCol + 1; col < row.length; col += 1) {
         const value = row[col];
         if (isSlotValue(value)) {
-          schedule[day].push({ slot: slots[col - (dayCol + 1)] || `Slot ${col}`, value });
+          const slotIdx = col - (dayCol + 1);
+          schedule[day].push({ slot: slots[slotIdx] || `Slot ${slotIdx + 1}`, value });
         }
       }
     });
@@ -669,7 +776,8 @@ export function getCurrentAndNextClass(grid, attendance = [], customSubjectNames
   const today = dayNames[now.getDay()];
   
   const { schedule } = buildWeekSchedule(grid);
-  let todayRows = schedule[today] || [];
+  const daysWithData = dayOrder.filter((day) => schedule[day]?.length);
+  let todayRows = daysWithData.length ? (schedule[today] || []) : getTodayRows(grid, today);
   todayRows = mergeConsecutiveClasses(todayRows);
   
   const currentMinutes = now.getHours() * 60 + now.getMinutes();
@@ -679,19 +787,7 @@ export function getCurrentAndNextClass(grid, attendance = [], customSubjectNames
   
   // Sort today's classes by slot start time
   const todayClasses = todayRows.map((item) => {
-    const matches = String(item.slot || "").match(/\d+/g);
-    const startSlotNum = matches ? matches[0] : "";
-    const endSlotNum = matches ? matches[matches.length - 1] : "";
-    
-    const startTimes = SLOT_TIMES[startSlotNum];
-    const endTimes = SLOT_TIMES[endSlotNum];
-    
-    const times = startTimes && endTimes ? {
-      start: startTimes.start,
-      end: endTimes.end,
-      startMinutes: startTimes.startMinutes,
-      endMinutes: endTimes.endMinutes
-    } : null;
+    const times = getSlotTimeRange(item.slot);
 
     return {
       ...item,
@@ -731,10 +827,16 @@ export function getCurrentAndNextClass(grid, attendance = [], customSubjectNames
 }
 export function mergeConsecutiveClasses(rows) {
   if (!rows || rows.length === 0) return [];
+  const sorted = [...rows].sort((a, b) => {
+    const aNum = parseInt(getSlotNumber(a.slot), 10);
+    const bNum = parseInt(getSlotNumber(b.slot), 10);
+    if (Number.isFinite(aNum) && Number.isFinite(bNum)) return aNum - bNum;
+    return 0;
+  });
   const merged = [];
   let current = null;
-  for (let i = 0; i < rows.length; i++) {
-    const row = rows[i];
+  for (let i = 0; i < sorted.length; i++) {
+    const row = sorted[i];
     if (!current) {
       current = { ...row, originalSlots: [row.slot] };
       continue;
@@ -743,10 +845,17 @@ export function mergeConsecutiveClasses(rows) {
     const rowParsed = parseCellValue(row.value);
     const currSlotNum = parseInt(getSlotNumber(current.originalSlots[current.originalSlots.length - 1]), 10);
     const rowSlotNum = parseInt(getSlotNumber(row.slot), 10);
-    if (currParsed.courseCode === rowParsed.courseCode && currParsed.courseCode !== '' && rowSlotNum === currSlotNum + 1) {
+    const sameRoom = !currParsed.classroom || !rowParsed.classroom || currParsed.classroom === rowParsed.classroom;
+    if (
+      currParsed.courseCode === rowParsed.courseCode &&
+      currParsed.courseCode !== "" &&
+      sameRoom &&
+      Number.isFinite(currSlotNum) &&
+      Number.isFinite(rowSlotNum) &&
+      rowSlotNum === currSlotNum + 1
+    ) {
       current.originalSlots.push(row.slot);
-      current.slot = current.originalSlots.join(', ');
-      // Update times if they were previously computed (e.g. by map) or rely on formatSlotWithTime
+      current.slot = current.originalSlots.join(", ");
     } else {
       merged.push(current);
       current = { ...row, originalSlots: [row.slot] };

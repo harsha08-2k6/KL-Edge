@@ -3986,14 +3986,52 @@ def parse_timetable_html(html: str) -> Dict[str, object]:
     grid = []
     mappings_by_code: Dict[str, Dict[str, str]] = {}
     other_mappings: List[Dict[str, str]] = []
-    
-    for row in rows:
-        cells = [clean_text(c.get_text(" ")) for c in row.find_all(["td", "th"])]
-        if cells and any(cells):
-            grid.append(cells)
-        
-        # Extract course, room, faculty, type mappings from every cell
-        for cell in cells:
+    pending_rowspans: Dict[tuple, str] = {}
+
+    for row_idx, row in enumerate(rows):
+        raw_cells = row.find_all(["td", "th"])
+        if not raw_cells and not any(r == row_idx for r, _ in pending_rowspans):
+            continue
+
+        expanded_row: List[str] = []
+        col_idx = 0
+
+        def fill_pending():
+            nonlocal col_idx
+            while (row_idx, col_idx) in pending_rowspans:
+                expanded_row.append(pending_rowspans.pop((row_idx, col_idx)))
+                col_idx += 1
+
+        fill_pending()
+        raw_cell_texts: List[str] = []
+
+        for cell_tag in raw_cells:
+            fill_pending()
+            cell_text = clean_text(cell_tag.get_text(" "))
+            raw_cell_texts.append(cell_text)
+
+            try:
+                colspan = max(1, int(cell_tag.get("colspan") or 1))
+            except (TypeError, ValueError):
+                colspan = 1
+            try:
+                rowspan = max(1, int(cell_tag.get("rowspan") or 1))
+            except (TypeError, ValueError):
+                rowspan = 1
+
+            for dc in range(colspan):
+                expanded_row.append(cell_text)
+                if rowspan > 1:
+                    for dr in range(1, rowspan):
+                        pending_rowspans[(row_idx + dr, col_idx + dc)] = cell_text
+            col_idx += colspan
+
+        fill_pending()
+        if expanded_row and any(expanded_row):
+            grid.append(expanded_row)
+
+        # Extract course, room, faculty, type mappings from every unique cell
+        for cell in raw_cell_texts:
             if not cell or cell in {"-", "--", "NA", "N/A", "Nil", "nil", "Day", "Hour", "Time", "Slot"}:
                 continue
 

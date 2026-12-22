@@ -4,176 +4,21 @@ import { readLocal, STORAGE_KEYS } from "../utils/storage.js";
 
 import {
   buildSubjectNameMap,
+  buildWeekSchedule,
+  dayNames,
+  dayOrder,
   formatSlotStartTime,
   getShortSubjectName,
   getSlotNumber,
   getSlotTime,
+  getTodayRows,
   parseSlotStartTime,
   parseCellValue
 } from "../utils/timetable.js";
 import { getTodayHoliday } from "../utils/holidays.js";
 
-// Day order mapping
-const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const dayOrder = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-const dayAliases = {
-  Monday: ["monday", "mon"],
-  Tuesday: ["tuesday", "tue", "tues"],
-  Wednesday: ["wednesday", "wed"],
-  Thursday: ["thursday", "thu", "thur", "thurs"],
-  Friday: ["friday", "fri"],
-  Saturday: ["saturday", "sat"],
-  Sunday: ["sunday", "sun"]
-};
-
-function normalize(value = "") {
-  return String(value).trim().toLowerCase();
-}
-
-function normalizeDayText(value = "") {
-  return normalize(value).replace(/[^a-z]/g, " ").replace(/\s+/g, " ").trim();
-}
-
-function escapeRegExp(value) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function matchesAlias(text, alias) {
-  if (!text || !alias) return false;
-  return new RegExp(`\\b${escapeRegExp(alias)}\\b`, "i").test(text);
-}
-
-function cellHasDay(cell, day) {
-  const text = normalizeDayText(cell);
-  const aliases = dayAliases[day] || [day.toLowerCase()];
-  return aliases.some((alias) => matchesAlias(text, alias));
-}
-
-function findDay(cell) {
-  for (const day of dayOrder) {
-    if (cellHasDay(cell, day)) return day;
-  }
-  return "";
-}
-
-function isSlotValue(value) {
-  const text = normalize(value);
-  if (!text) return false;
-  return text !== "-" && text !== "--" && text !== "na" && text !== "n/a";
-}
-
 function getTodayName() {
   return dayNames[new Date().getDay()];
-}
-
-function buildWeekSchedule(grid) {
-  const schedule = Object.fromEntries(dayOrder.map((day) => [day, []]));
-  if (!Array.isArray(grid) || !grid.length) {
-    return { schedule, slots: [], mode: "empty" };
-  }
-
-  const firstItem = grid[0];
-  if (!Array.isArray(firstItem)) {
-    if (firstItem && typeof firstItem === "object") {
-      const slotsSet = new Set();
-      grid.forEach((item) => {
-        if (!item || typeof item !== "object") return;
-        const matchedDay = findDay(item.day || item.dayName || item.day_name || "");
-        if (matchedDay && schedule[matchedDay]) {
-          const slot = item.slot || item.time || item.slotName || "Slot";
-          slotsSet.add(slot);
-          const value = item.value || item.subject || item.courseCode || item.code || "";
-          if (isSlotValue(value)) {
-            schedule[matchedDay].push({ slot, value });
-          }
-        }
-      });
-      return { schedule, slots: Array.from(slotsSet), mode: "objects" };
-    }
-    return { schedule, slots: [], mode: "unknown" };
-  }
-
-  const headerRow = Array.isArray(firstItem) ? firstItem : [];
-  const headerDays = headerRow
-    .map((cell, index) => ({ day: findDay(cell), index }))
-    .filter((entry) => entry.day);
-
-  if (headerDays.length >= 3) {
-    const slots = [];
-    grid.slice(1).forEach((row, rowIndex) => {
-      if (!Array.isArray(row)) return;
-      const slot = row?.[0] || `Slot ${rowIndex + 1}`;
-      slots.push(slot);
-      headerDays.forEach(({ day, index }) => {
-        const value = row?.[index] ?? "";
-        if (isSlotValue(value)) {
-          schedule[day].push({ slot, value });
-        }
-      });
-    });
-    return { schedule, slots, mode: "column" };
-  }
-
-  const dayRows = grid
-    .map((row, index) => ({ day: findDay(Array.isArray(row) ? row[0] : null), index }))
-    .filter((entry) => entry.day);
-
-  if (dayRows.length >= 3) {
-    const slots = headerRow.slice(1).map((cell, index) => cell || `Slot ${index + 1}`);
-    dayRows.forEach(({ day, index }) => {
-      const row = Array.isArray(grid[index]) ? grid[index] : [];
-      for (let col = 1; col < row.length; col += 1) {
-        const value = row[col];
-        if (isSlotValue(value)) {
-          schedule[day].push({ slot: slots[col - 1] || `Slot ${col}`, value });
-        }
-      }
-    });
-    return { schedule, slots, mode: "row" };
-  }
-
-  return { schedule, slots: [], mode: "unknown" };
-}
-
-function getTodayRows(grid, today) {
-  if (!Array.isArray(grid) || !grid.length) return [];
-
-  if (!Array.isArray(grid[0]) && typeof grid[0] === "object" && grid[0] !== null) {
-    return grid
-      .filter((item) => item && typeof item === "object" && cellHasDay(item.day || item.dayName || "", today))
-      .map((item) => ({
-        slot: item.slot || item.time || "Slot",
-        value: item.value || item.subject || item.courseCode || ""
-      }))
-      .filter((item) => normalize(item.value) && normalize(item.value) !== "-");
-  }
-
-  const rowIndex = grid.findIndex((row) => Array.isArray(row) && row.some((cell) => cellHasDay(cell, today)));
-  if (rowIndex > 0) {
-    const headers = Array.isArray(grid[0]) ? grid[0] : [];
-    const row = Array.isArray(grid[rowIndex]) ? grid[rowIndex] : [];
-    return row
-      .map((cell, index) => ({
-        slot: headers[index] || (index === 0 ? "Day" : `Slot ${index}`),
-        value: cell
-      }))
-      .filter((item, index) => index > 0 && normalize(item.value) && normalize(item.value) !== "-");
-  }
-
-  const headerRow = Array.isArray(grid[0]) ? grid[0] : [];
-  const dayColumnIndex = headerRow.findIndex((cell) => cellHasDay(cell, today));
-  if (dayColumnIndex > 0) {
-    return grid
-      .slice(1)
-      .filter((row) => Array.isArray(row))
-      .map((row) => ({
-        slot: row[0] || "Slot",
-        value: row[dayColumnIndex]
-      }))
-      .filter((item) => normalize(item.value) && normalize(item.value) !== "-");
-  }
-
-  return [];
 }
 
 export function TimetableWidget({ grid, attendance }) {
