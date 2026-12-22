@@ -916,44 +916,15 @@ export default function Home() {
             {syncStatus === "idle" && `Last updated ${relativeTime}`}
           </span>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {syncStatus !== "idle" && (
-            <div className="hidden sm:flex items-center gap-1.5 text-[10px]">
-              {[
-                { key: "attendance", label: "Att" },
-                { key: "timetable", label: "TT" },
-                { key: "seatingPlan", label: "Seat" },
-                { key: "cgpa", label: "CGPA" },
-              ].map((m) => {
-                const st = moduleStates[m.key];
-                const tone =
-                  st === "syncing"
-                    ? "text-amber-300"
-                    : st === "live"
-                    ? "text-emerald-300"
-                    : st === "cache"
-                    ? "text-sky-300"
-                    : st === "error" || st === "auth_required"
-                    ? "text-rose-300"
-                    : "text-slate-400";
-                return (
-                  <span key={m.key} className={`rounded-md bg-white/[0.06] px-1.5 py-0.5 font-bold ${tone}`}>
-                    {m.label}: {st}
-                  </span>
-                );
-              })}
-            </div>
-          )}
-          <span className="text-[11px] text-slate-400">
-            {lastUpdated
-              ? `${new Date(lastUpdated).toLocaleTimeString("en-IN", {
-                  timeZone: "Asia/Kolkata",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })} IST`
-              : "Auto-sync"}
-          </span>
-        </div>
+        <span className="text-[11px] text-slate-400">
+          {lastUpdated
+            ? `${new Date(lastUpdated).toLocaleTimeString("en-IN", {
+                timeZone: "Asia/Kolkata",
+                hour: "2-digit",
+                minute: "2-digit",
+              })} IST`
+            : "Auto-sync"}
+        </span>
       </div>
 
       {message && (
