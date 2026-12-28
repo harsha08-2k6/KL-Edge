@@ -32,7 +32,7 @@
     "cabinSeq": "22"
   },
   {
-    "faculty": "Mr.S. SANDEEP KUMAR",
+    "faculty": "Mr. S. SANDEEP KUMAR",
     "cabin": "C305 (24)",
     "department": "CSE-1",
     "empId": "3915",
@@ -48,7 +48,7 @@
     "cabinSeq": "15"
   },
   {
-    "faculty": "Prof.V HARI KIRAN",
+    "faculty": "Prof. V HARI KIRAN",
     "cabin": "C101",
     "department": "CSE-1",
     "empId": "4414",
@@ -72,7 +72,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "Dr. S Anjali Devi",
+    "faculty": "Dr. S. Anjali Devi",
     "cabin": "C321A2 (2)",
     "department": "CSE-1",
     "empId": "4863",
@@ -96,7 +96,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "Dr. K Amarendra",
+    "faculty": "Dr. K. Amarendra",
     "cabin": "C316",
     "department": "CSE-1",
     "empId": "5291",
@@ -112,7 +112,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "Dr B Venkateswarlu",
+    "faculty": "Dr. B Venkateswarlu",
     "cabin": "C305B",
     "department": "CSE-1",
     "empId": "5420",
@@ -152,7 +152,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "Dr.G.Raja",
+    "faculty": "Dr. G.Raja",
     "cabin": "C321A (9)",
     "department": "CSE-1",
     "empId": "6665",
@@ -232,7 +232,7 @@
     "cabinSeq": "4"
   },
   {
-    "faculty": "Dr.Smitha Chowdary Ch",
+    "faculty": "Dr. Smitha Chowdary Ch",
     "cabin": "M309 (I)",
     "department": "CSE-1",
     "empId": "7958",
@@ -288,7 +288,7 @@
     "cabinSeq": "10"
   },
   {
-    "faculty": "Dr.Y.MadhaviLatha",
+    "faculty": "Dr. Y. MadhaviLatha",
     "cabin": "C321A (10)",
     "department": "CSE-1",
     "empId": "8078",
@@ -320,7 +320,7 @@
     "cabinSeq": "23"
   },
   {
-    "faculty": "Dr.B Lakshmi Ramani",
+    "faculty": "Dr. B Lakshmi Ramani",
     "cabin": "C321A (12)",
     "department": "CSE-1",
     "empId": "8194",
@@ -328,7 +328,7 @@
     "cabinSeq": "12"
   },
   {
-    "faculty": "Mrs.B .Mery Sowjanya",
+    "faculty": "Mrs. B. Mery Sowjanya",
     "cabin": "C306B (1)",
     "department": "CSE-1",
     "empId": "8195",
@@ -448,7 +448,7 @@
     "cabinSeq": "1"
   },
   {
-    "faculty": "Mr.M.VISHNUVARDHAN",
+    "faculty": "Mr. M.VISHNUVARDHAN",
     "cabin": "M116 (2)",
     "department": "CSE-2",
     "empId": "1834",
@@ -456,7 +456,7 @@
     "cabinSeq": "2"
   },
   {
-    "faculty": "Dr.PEDDADA VENKATESWARA RAO",
+    "faculty": "Dr. PEDDADA VENKATESWARA RAO",
     "cabin": "M116 (1)",
     "department": "CSE-2",
     "empId": "2496",
@@ -464,7 +464,7 @@
     "cabinSeq": "1"
   },
   {
-    "faculty": "Dr.B.VIJAYA BABU",
+    "faculty": "Dr. B.VIJAYA BABU",
     "cabin": "C221A3",
     "department": "CSE-2",
     "empId": "2843",
@@ -472,7 +472,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "Dr.G.PRADEEPINI",
+    "faculty": "Dr. G.PRADEEPINI",
     "cabin": "C214",
     "department": "CSE-2",
     "empId": "3658",
@@ -488,7 +488,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "Mr.M.CHANDAN",
+    "faculty": "Mr. M.CHANDAN",
     "cabin": "M109 (2)",
     "department": "CSE-2",
     "empId": "4056",
@@ -496,7 +496,7 @@
     "cabinSeq": "2"
   },
   {
-    "faculty": "Dr.DASARI RAMESH",
+    "faculty": "Dr. DASARI RAMESH",
     "cabin": "C205 (1)",
     "department": "CSE-2",
     "empId": "4821",
@@ -512,7 +512,7 @@
     "cabinSeq": "14"
   },
   {
-    "faculty": "Dr.MOTHUKURI RADHA",
+    "faculty": "Dr. MOTHUKURI RADHA",
     "cabin": "M115 (1)",
     "department": "CSE-2",
     "empId": "5422",
@@ -536,7 +536,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "Dr.KUNDA VENKATA PRASAD",
+    "faculty": "Dr. KUNDA VENKATA PRASAD",
     "cabin": "C205A",
     "department": "CSE-2",
     "empId": "5886",
@@ -544,7 +544,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "Dr.VIJAY KUMAR BURUGARI",
+    "faculty": "Dr. VIJAY KUMAR BURUGARI",
     "cabin": "C321A1",
     "department": "CSE-2",
     "empId": "5900",
@@ -552,7 +552,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "Dr.N RAGHAVENDRA SAI",
+    "faculty": "Dr. N RAGHAVENDRA SAI",
     "cabin": "M107 (3)",
     "department": "CSE-2",
     "empId": "5908",
@@ -568,7 +568,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "Mr.J.V.N.RAMESH",
+    "faculty": "Mr. J.V.N.RAMESH",
     "cabin": "C205 (18)",
     "department": "CSE-2",
     "empId": "6096",
@@ -632,7 +632,7 @@
     "cabinSeq": "2"
   },
   {
-    "faculty": "Dr.VEERA ANKALU",
+    "faculty": "Dr. VEERA ANKALU",
     "cabin": "C206 (11)",
     "department": "CSE-2",
     "empId": "6931",
@@ -640,7 +640,7 @@
     "cabinSeq": "11"
   },
   {
-    "faculty": "Dr.RENUKA KOLANDASAMY",
+    "faculty": "Dr. RENUKA KOLANDASAMY",
     "cabin": "C221A (8)",
     "department": "CSE-2",
     "empId": "6932",
@@ -752,7 +752,7 @@
     "cabinSeq": "10"
   },
   {
-    "faculty": "Dr.NAGAMANI CHIPPADA",
+    "faculty": "Dr. NAGAMANI CHIPPADA",
     "cabin": "C206 (16)",
     "department": "CSE-2",
     "empId": "7792",
@@ -832,7 +832,7 @@
     "cabinSeq": "20"
   },
   {
-    "faculty": "Ms.. NATHA PRIYA",
+    "faculty": "Ms. NATHA PRIYA",
     "cabin": "C205 (4)",
     "department": "CSE-2",
     "empId": "8020",
@@ -1120,7 +1120,7 @@
     "cabinSeq": "10"
   },
   {
-    "faculty": "Ms.. DRAKSHAYANI SRIRAMSETTI",
+    "faculty": "Ms. DRAKSHAYANI SIRIAMSETTI",
     "cabin": "L606 (2)",
     "department": "CSE-2",
     "empId": "8353",
@@ -1168,7 +1168,7 @@
     "cabinSeq": "17"
   },
   {
-    "faculty": "Mr. JITU GOPAIAH",
+    "faculty": "Mr. JITU GOPAIH",
     "cabin": "C105 (11)",
     "department": "CSE-2",
     "empId": "8490",
@@ -1208,7 +1208,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "Mr.MOHAMMAD ASHIQUE AZAD",
+    "faculty": "Mr. MOHAMMAD ASHIQUE AZAD",
     "cabin": "C105 (12)",
     "department": "CSE-2",
     "empId": "8701",
@@ -1216,7 +1216,7 @@
     "cabinSeq": "12"
   },
   {
-    "faculty": "Mr.ARAVIND NALAMOTHU",
+    "faculty": "Mr. ARAVIND NALAMOTHU",
     "cabin": "C205 (23)",
     "department": "CSE-2",
     "empId": "8707",
@@ -1248,7 +1248,7 @@
     "cabinSeq": "12"
   },
   {
-    "faculty": "Mr.FAIZAL NUJUMUDEEN",
+    "faculty": "Mr. FAIZAL NUJUMUDEEN",
     "cabin": "R305 (25)",
     "department": "CSE-2",
     "empId": "8818",
@@ -1512,7 +1512,7 @@
     "cabinSeq": "6"
   },
   {
-    "faculty": "Mr.NIMMAGADDA YASWANTH SAI",
+    "faculty": "Mr. NIMMAGADDA YASWANTH SAI",
     "cabin": "R305 (24)",
     "department": "CSE-2",
     "empId": "9377",
@@ -1520,7 +1520,7 @@
     "cabinSeq": "24"
   },
   {
-    "faculty": "Ms. T.SAILAJA",
+    "faculty": "Ms. T. SAILAJA",
     "cabin": "C105 (7)",
     "department": "CSE-2",
     "empId": "9391",
@@ -1536,7 +1536,7 @@
     "cabinSeq": "14"
   },
   {
-    "faculty": "Mr.CHANDU DELHI POLICE",
+    "faculty": "Mr. CHANDU DELHI POLICE",
     "cabin": "C206 (8)",
     "department": "CSE-2",
     "empId": "9427",
@@ -1576,7 +1576,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "Dr.TATA RAVI KUMAR",
+    "faculty": "Dr. TATA RAVI KUMAR",
     "cabin": "C221A3",
     "department": "CSE-3",
     "empId": "2499",
@@ -1592,7 +1592,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "Dr.K.V.V.SATYANARAYANA",
+    "faculty": "Dr. K.V.V.SATYANARAYANA",
     "cabin": "C221A4",
     "department": "CSE-3",
     "empId": "2940",
@@ -1600,7 +1600,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "Dr.N. SRINIVASU",
+    "faculty": "Dr. N. SRINIVASU",
     "cabin": "C215B",
     "department": "CSE-3",
     "empId": "3173",
@@ -1608,7 +1608,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "Dr.T.VAMSIDHAR",
+    "faculty": "Dr. T. VAMSIDHAR",
     "cabin": "C405 (21)",
     "department": "CSE-3",
     "empId": "3849",
@@ -1616,7 +1616,7 @@
     "cabinSeq": "21"
   },
   {
-    "faculty": "Dr.RAJARAJESWARI POTHURAJU",
+    "faculty": "Dr. RAJARAJESWARI POTHURAJU",
     "cabin": "C513",
     "department": "CSE-3",
     "empId": "4242",
@@ -1753,10 +1753,10 @@
   },
   {
     "faculty": "Mr. N. RAMARAO",
-    "cabin": "C221A (13)",
+    "cabin": "C505 (13)",
     "department": "CSE-3",
     "empId": "8560",
-    "roomNo": "C221A",
+    "roomNo": "C505",
     "cabinSeq": "13"
   },
   {
@@ -1816,7 +1816,7 @@
     "cabinSeq": "23"
   },
   {
-    "faculty": "Ms.T. ASWINI DEVI",
+    "faculty": "Ms. T. ASWINI DEVI",
     "cabin": "L508 (3)",
     "department": "CSE-3",
     "empId": "9174",
@@ -1960,7 +1960,7 @@
     "cabinSeq": "13"
   },
   {
-    "faculty": "Mrs. K.JYOTHSNA DEVI",
+    "faculty": "Mrs. K. JYOTHSNA DEVI",
     "cabin": "C405 (11)",
     "department": "CSE-3",
     "empId": "9395",
@@ -1968,7 +1968,7 @@
     "cabinSeq": "11"
   },
   {
-    "faculty": "Mr.R.VIJAY",
+    "faculty": "Mr. R. VIJAY",
     "cabin": "C321A (13)",
     "department": "CSE-3",
     "empId": "9523",
@@ -1976,7 +1976,7 @@
     "cabinSeq": "13"
   },
   {
-    "faculty": "Dr Raynukaazhakarsamy",
+    "faculty": "Dr. Raynukaazhakarsamy",
     "cabin": "L508 (15)",
     "department": "CSE-3",
     "empId": "9601",
@@ -2000,7 +2000,7 @@
     "cabinSeq": "13"
   },
   {
-    "faculty": "DR.V.CHANDRA PRAKASH",
+    "faculty": "DR. V. CHANDRA PRAKASH",
     "cabin": "C521A4",
     "department": "CSE-4",
     "empId": "10",
@@ -2008,7 +2008,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "DR.V.SRIKANTH",
+    "faculty": "DR. V. SRIKANTH",
     "cabin": "C403",
     "department": "CSE-4",
     "empId": "439",
@@ -2016,7 +2016,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "DR.Y.PRASANTH",
+    "faculty": "DR. Y. PRASANTH",
     "cabin": "C514B",
     "department": "CSE-4",
     "empId": "827",
@@ -2024,7 +2024,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "DR.G.DINESH KUMAR",
+    "faculty": "DR. G. DINESH KUMAR",
     "cabin": "C515B",
     "department": "CSE-4",
     "empId": "878",
@@ -2040,7 +2040,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "DR.S.SRINIVASA RAO",
+    "faculty": "DR. S. SRINIVASA RAO",
     "cabin": "C015B",
     "department": "CSE-4",
     "empId": "1479",
@@ -2056,7 +2056,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "Dr RUTH RAMYA",
+    "faculty": "Dr. RUTH RAMYA",
     "cabin": "C115A",
     "department": "CSE-4",
     "empId": "1901",
@@ -2064,7 +2064,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "DR.P.LAKSHMI PRASANNA",
+    "faculty": "DR. P. LAKSHMI PRASANNA",
     "cabin": "C213",
     "department": "CSE-4",
     "empId": "1920",
@@ -2072,7 +2072,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "Dr K RAVINDRANATH",
+    "faculty": "Dr. K. RAVINDRANATH",
     "cabin": "C116",
     "department": "CSE-4",
     "empId": "1974",
@@ -2096,7 +2096,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "DR. M S R PRASAD",
+    "faculty": "DR. M. S. R. PRASAD",
     "cabin": "M116 (4)",
     "department": "CSE-4",
     "empId": "2919",
@@ -2104,7 +2104,7 @@
     "cabinSeq": "4"
   },
   {
-    "faculty": "DR.K.V.RAJU",
+    "faculty": "DR. K. V. RAJU",
     "cabin": "L402",
     "department": "CSE-4",
     "empId": "2937",
@@ -2112,7 +2112,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "DR. P.V.R.D. PRASADA RAO",
+    "faculty": "DR. P. V. R. D. PRASADA RAO",
     "cabin": "C421A2 (1)",
     "department": "CSE-4",
     "empId": "3346",
@@ -2120,7 +2120,7 @@
     "cabinSeq": "1"
   },
   {
-    "faculty": "MR.V.VIJAY KUMAR",
+    "faculty": "MR. V. VIJAY KUMAR",
     "cabin": "C505 (1)",
     "department": "CSE-4",
     "empId": "3880",
@@ -2128,7 +2128,7 @@
     "cabinSeq": "1"
   },
   {
-    "faculty": "DR.G.SWAIN",
+    "faculty": "DR. G. SWAIN",
     "cabin": "M309 (F)",
     "department": "CSE-4",
     "empId": "3895",
@@ -2136,7 +2136,7 @@
     "cabinSeq": "F"
   },
   {
-    "faculty": "DR.P.S.V.S.SRIDHAR",
+    "faculty": "DR. P. S. V. S. SRIDHAR",
     "cabin": "C112",
     "department": "CSE-4",
     "empId": "4092",
@@ -2144,7 +2144,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "DR.M.LAKSHMANA PHANEENDRA",
+    "faculty": "DR. M. LAKSHMANA PHANEENDRA",
     "cabin": "C603D",
     "department": "CSE-4",
     "empId": "4277",
@@ -2152,7 +2152,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "DR.RAJU ANITHA",
+    "faculty": "DR. RAJU ANITHA",
     "cabin": "C513",
     "department": "CSE-4",
     "empId": "4788",
@@ -2176,7 +2176,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "Mrs. V MOUNICA",
+    "faculty": "Mrs. V. MOUNICA",
     "cabin": "C509A",
     "department": "CSE-4",
     "empId": "5254",
@@ -2184,7 +2184,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "DR.K.BHANU PRAKASH",
+    "faculty": "DR. K. BHANU PRAKASH",
     "cabin": "L605",
     "department": "CSE-4",
     "empId": "5257",
@@ -2192,7 +2192,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "DR. A K VELMURUGAN",
+    "faculty": "DR. A. K. VELMURUGAN",
     "cabin": "M108 (1)",
     "department": "CSE-4",
     "empId": "5849",
@@ -2200,7 +2200,7 @@
     "cabinSeq": "1"
   },
   {
-    "faculty": "DR.P.M.ASHOK KUMAR",
+    "faculty": "DR. P. M. ASHOK KUMAR",
     "cabin": "C505 (10)",
     "department": "CSE-4",
     "empId": "5956",
@@ -2208,7 +2208,7 @@
     "cabinSeq": "10"
   },
   {
-    "faculty": "DR.P.VIDYA SAGAR",
+    "faculty": "DR. P. VIDYA SAGAR",
     "cabin": "C114A",
     "department": "CSE-4",
     "empId": "6126",
@@ -2216,7 +2216,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "DR.VITHYA GANESAN",
+    "faculty": "DR. VITHYA GANESAN",
     "cabin": "C521A3",
     "department": "CSE-4",
     "empId": "6199",
@@ -2224,7 +2224,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "DR.A.ABDUL RAHMAN",
+    "faculty": "DR. A. ABDUL RAHMAN",
     "cabin": "M309 (D)",
     "department": "CSE-4",
     "empId": "6229",
@@ -2240,7 +2240,7 @@
     "cabinSeq": "5"
   },
   {
-    "faculty": "DR.S.HRUSHKESAVA RAJU",
+    "faculty": "DR. S. HRUSHKESAVA RAJU",
     "cabin": "C603 (A2)",
     "department": "CSE-4",
     "empId": "6307",
@@ -2248,7 +2248,7 @@
     "cabinSeq": "A2"
   },
   {
-    "faculty": "DR. NM JYOTHI",
+    "faculty": "DR. N. M. JYOTHI",
     "cabin": "M119 (6)",
     "department": "CSE-4",
     "empId": "6332",
@@ -2256,7 +2256,7 @@
     "cabinSeq": "6"
   },
   {
-    "faculty": "DR.P. ITHAYA RANI",
+    "faculty": "DR. P. ITHAYA RANI",
     "cabin": "M104 (3)",
     "department": "CSE-4",
     "empId": "6442",
@@ -2264,7 +2264,7 @@
     "cabinSeq": "3"
   },
   {
-    "faculty": "DR. B UMAMAHESWARA RAO",
+    "faculty": "DR. B. UMAMAHESWARA RAO",
     "cabin": "M309 (J)",
     "department": "CSE-4",
     "empId": "6482",
@@ -2272,7 +2272,7 @@
     "cabinSeq": "J"
   },
   {
-    "faculty": "DR.K.NAGARJUNA",
+    "faculty": "DR. K. NAGARJUNA",
     "cabin": "C405 (10)",
     "department": "CSE-4",
     "empId": "6641",
@@ -2296,7 +2296,7 @@
     "cabinSeq": "9"
   },
   {
-    "faculty": "MR.TUSHAR KANTI DE",
+    "faculty": "MR. TUSHAR KANTI DE",
     "cabin": "M119 (7)",
     "department": "CSE-4",
     "empId": "7060",
@@ -2304,7 +2304,7 @@
     "cabinSeq": "7"
   },
   {
-    "faculty": "DR.SAJJA TULASI KRISHNA",
+    "faculty": "DR. SAJJA TULASI KRISHNA",
     "cabin": "C405 (8)",
     "department": "CSE-4",
     "empId": "7122",
@@ -2312,7 +2312,7 @@
     "cabinSeq": "8"
   },
   {
-    "faculty": "DR.VISWANATHAN RAMASAMY REDDY",
+    "faculty": "DR. VISWANATHAN RAMASAMY REDDY",
     "cabin": "C521A3",
     "department": "CSE-4",
     "empId": "7175",
@@ -2320,7 +2320,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "Mr.R.Nagendra Babu",
+    "faculty": "Mr. R. Nagendra Babu",
     "cabin": "M309 (C)",
     "department": "CSE-4",
     "empId": "7264",
@@ -2328,7 +2328,7 @@
     "cabinSeq": "C"
   },
   {
-    "faculty": "DR.R.D. SATHIYA",
+    "faculty": "DR. R. D. SATHIYA",
     "cabin": "M309 (K)",
     "department": "CSE-4",
     "empId": "7300",
@@ -2352,7 +2352,7 @@
     "cabinSeq": "19"
   },
   {
-    "faculty": "DR.DARAVIKRAM",
+    "faculty": "DR. DARAVIKRAM",
     "cabin": "M309 (G)",
     "department": "CSE-4",
     "empId": "7511",
@@ -2360,7 +2360,7 @@
     "cabinSeq": "G"
   },
   {
-    "faculty": "MR.M.MARKANDEYULU",
+    "faculty": "MR. M. MARKANDEYULU",
     "cabin": "C601 (13)",
     "department": "CSE-4",
     "empId": "7602",
@@ -2368,7 +2368,7 @@
     "cabinSeq": "13"
   },
   {
-    "faculty": "MR.PALADUGU VENKATESWARA RAO",
+    "faculty": "MR. PALADUGU VENKATESWARA RAO",
     "cabin": "C421A2 (2)",
     "department": "CSE-4",
     "empId": "7864",
@@ -2376,7 +2376,7 @@
     "cabinSeq": "2"
   },
   {
-    "faculty": "DR.G.KRISHNA MOHAN",
+    "faculty": "DR. G. KRISHNA MOHAN",
     "cabin": "M309 (C)",
     "department": "CSE-4",
     "empId": "7949",
@@ -2384,7 +2384,7 @@
     "cabinSeq": "C"
   },
   {
-    "faculty": "MR.SUKHAM ROMEN SINGH",
+    "faculty": "MR. SUKHAM ROMEN SINGH",
     "cabin": "C405 (7)",
     "department": "CSE-4",
     "empId": "7989",
@@ -2392,7 +2392,7 @@
     "cabinSeq": "7"
   },
   {
-    "faculty": "MR.L.V.SAMBASIVARAO",
+    "faculty": "MR. L. V. SAMBASIVARAO",
     "cabin": "C603 (2)",
     "department": "CSE-4",
     "empId": "8016",
@@ -2416,7 +2416,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "DR. R.MAHENDRAN",
+    "faculty": "DR. R. MAHENDRAN",
     "cabin": "M119 (8)",
     "department": "CSE-4",
     "empId": "8085",
@@ -2448,7 +2448,7 @@
     "cabinSeq": "1"
   },
   {
-    "faculty": "DR. K.SELVAM",
+    "faculty": "DR. K. SELVAM",
     "cabin": "R102 (18)",
     "department": "CSE-4",
     "empId": "8118",
@@ -2456,7 +2456,7 @@
     "cabinSeq": "18"
   },
   {
-    "faculty": "DR.DHARMAIAH DEVARAPALLI",
+    "faculty": "DR. DHARMAIAH DEVARAPALLI",
     "cabin": "M309 (E)",
     "department": "CSE-4",
     "empId": "8121",
@@ -2464,7 +2464,7 @@
     "cabinSeq": "E"
   },
   {
-    "faculty": "MR.YENGALA AMARAIAH",
+    "faculty": "MR. YENGALA AMARAIAH",
     "cabin": "C601 (2)",
     "department": "CSE-4",
     "empId": "8138",
@@ -2472,7 +2472,7 @@
     "cabinSeq": "2"
   },
   {
-    "faculty": "MS.RAJAMAHENDRAVARAPU LAKSHMI DURGA",
+    "faculty": "MS. RAJAMAHENDRAVARAPU LAKSHMI DURGA",
     "cabin": "C405 (6)",
     "department": "CSE-4",
     "empId": "8145",
@@ -2496,7 +2496,7 @@
     "cabinSeq": "11"
   },
   {
-    "faculty": "MS.LAVANYA KONGALA",
+    "faculty": "MS. LAVANYA KONGALA",
     "cabin": "C601 (7)",
     "department": "CSE-4",
     "empId": "8244",
@@ -2504,7 +2504,7 @@
     "cabinSeq": "7"
   },
   {
-    "faculty": "MR.REGULAGADDA RAMAKRISHNA",
+    "faculty": "MR. REGULAGADDA RAMAKRISHNA",
     "cabin": "M307 (1)",
     "department": "CSE-4",
     "empId": "8245",
@@ -2512,7 +2512,7 @@
     "cabinSeq": "1"
   },
   {
-    "faculty": "MRS.N.SRAVANTHI",
+    "faculty": "MRS. N. SRAVANTHI",
     "cabin": "C505 (5)",
     "department": "CSE-4",
     "empId": "8247",
@@ -2520,7 +2520,7 @@
     "cabinSeq": "5"
   },
   {
-    "faculty": "MS.YAMPATI BHAGYALAKSHMI",
+    "faculty": "MS. YAMPATI BHAGYALAKSHMI",
     "cabin": "C601 (6)",
     "department": "CSE-4",
     "empId": "8248",
@@ -2528,7 +2528,7 @@
     "cabinSeq": "6"
   },
   {
-    "faculty": "MS.ARUNA KOLUKULAPALLI",
+    "faculty": "MS. ARUNA KOLUKULAPALLI",
     "cabin": "R102 (13)",
     "department": "CSE-4",
     "empId": "8270",
@@ -2536,7 +2536,7 @@
     "cabinSeq": "13"
   },
   {
-    "faculty": "MR.YALLAMATI PRAKASA RAO",
+    "faculty": "MR. YALLAMATI PRAKASA RAO",
     "cabin": "C603 (4)",
     "department": "CSE-4",
     "empId": "8299",
@@ -2544,7 +2544,7 @@
     "cabinSeq": "4"
   },
   {
-    "faculty": "MR.G.V. RAMANA REDDY",
+    "faculty": "MR. G. V. RAMANA REDDY",
     "cabin": "C601 (14)",
     "department": "CSE-4",
     "empId": "8310",
@@ -2552,7 +2552,7 @@
     "cabinSeq": "14"
   },
   {
-    "faculty": "MR.TALATOTI RATNA KUMAR",
+    "faculty": "MR. TALATOTI RATNA KUMAR",
     "cabin": "R102 (8)",
     "department": "CSE-4",
     "empId": "8317",
@@ -2560,7 +2560,7 @@
     "cabinSeq": "8"
   },
   {
-    "faculty": "MS.NALLURI BHARGAVI",
+    "faculty": "MS. NALLURI BHARGAVI",
     "cabin": "C405 (5)",
     "department": "CSE-4",
     "empId": "8329",
@@ -2568,7 +2568,7 @@
     "cabinSeq": "5"
   },
   {
-    "faculty": "MS.DONEPUDI ROHINI",
+    "faculty": "MS. DONEPUDI ROHINI",
     "cabin": "R102 (14)",
     "department": "CSE-4",
     "empId": "8334",
@@ -2576,7 +2576,7 @@
     "cabinSeq": "14"
   },
   {
-    "faculty": "DR.KALAKOTI GOWRISANKAR",
+    "faculty": "DR. KALAKOTI GOWRISANKAR",
     "cabin": "C601 (15)",
     "department": "CSE-4",
     "empId": "8337",
@@ -2584,7 +2584,7 @@
     "cabinSeq": "15"
   },
   {
-    "faculty": "DR.MD.SHAMSUL HAQUE ANSARI",
+    "faculty": "DR. MD. SHAMSUL HAQUE ANSARI",
     "cabin": "C405 (4)",
     "department": "CSE-4",
     "empId": "8377",
@@ -2592,7 +2592,7 @@
     "cabinSeq": "4"
   },
   {
-    "faculty": "MR.MALLAMPATI MAHESH",
+    "faculty": "MR. MALLAMPATI MAHESH",
     "cabin": "C505 (18)",
     "department": "CSE-4",
     "empId": "8400",
@@ -2600,7 +2600,7 @@
     "cabinSeq": "18"
   },
   {
-    "faculty": "DR.CH.NAGAMANI",
+    "faculty": "DR. CH. NAGAMANI",
     "cabin": "M119",
     "department": "CSE-4",
     "empId": "8409",
@@ -2608,15 +2608,15 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "MS.G.ANUSHA",
-    "cabin": "R305-16",
+    "faculty": "MS. G. ANUSHA",
+    "cabin": "M119",
     "department": "CSE-4",
     "empId": "8410",
-    "roomNo": "R305",
-    "cabinSeq": "16"
+    "roomNo": "M119",
+    "cabinSeq": "CABIN"
   },
   {
-    "faculty": "DR.MOHSIN FAYAZ",
+    "faculty": "DR. MOHSIN FAYAZ",
     "cabin": "M119 (10)",
     "department": "CSE-4",
     "empId": "8412",
@@ -2624,7 +2624,7 @@
     "cabinSeq": "10"
   },
   {
-    "faculty": "MR.LAKSHMANARAO BATTULA",
+    "faculty": "MR. LAKSHMANARAO BATTULA",
     "cabin": "C603 (3)",
     "department": "CSE-4",
     "empId": "8434",
@@ -2632,7 +2632,7 @@
     "cabinSeq": "3"
   },
   {
-    "faculty": "MS.BANDLA NIROSHA",
+    "faculty": "MS. BANDLA NIROSHA",
     "cabin": "C405 (3)",
     "department": "CSE-4",
     "empId": "8492",
@@ -2640,7 +2640,7 @@
     "cabinSeq": "3"
   },
   {
-    "faculty": "MRS.R.SATHVIKI",
+    "faculty": "MRS. R. SATHVIKI",
     "cabin": "R102 (10)",
     "department": "CSE-4",
     "empId": "8508",
@@ -2648,7 +2648,7 @@
     "cabinSeq": "10"
   },
   {
-    "faculty": "MR.VENKATA SUBRAMANYAM KALAVALA",
+    "faculty": "MR. VENKATA SUBRAMANYAM KALAVALA",
     "cabin": "R102 (12)",
     "department": "CSE-4",
     "empId": "8553",
@@ -2656,7 +2656,7 @@
     "cabinSeq": "12"
   },
   {
-    "faculty": "MRS.SHAIK THASEEN TAJ",
+    "faculty": "MRS. SHAIK THASEEN TAJ",
     "cabin": "R102 (17)",
     "department": "CSE-4",
     "empId": "8740",
@@ -2664,7 +2664,7 @@
     "cabinSeq": "17"
   },
   {
-    "faculty": "MR.K.GOPALA KRISHNA",
+    "faculty": "MR. K. GOPALA KRISHNA",
     "cabin": "M307 (2)",
     "department": "CSE-4",
     "empId": "8762",
@@ -2672,7 +2672,7 @@
     "cabinSeq": "2"
   },
   {
-    "faculty": "MR.K.HARI",
+    "faculty": "MR. K. HARI",
     "cabin": "M307 (3)",
     "department": "CSE-4",
     "empId": "8789",
@@ -2680,7 +2680,7 @@
     "cabinSeq": "3"
   },
   {
-    "faculty": "DR.B.SURESH",
+    "faculty": "DR. B. SURESH",
     "cabin": "C601 (8)",
     "department": "CSE-4",
     "empId": "8795",
@@ -2688,7 +2688,7 @@
     "cabinSeq": "8"
   },
   {
-    "faculty": "DR.R.SHALINI",
+    "faculty": "DR. R. SHALINI",
     "cabin": "C603 (A1)",
     "department": "CSE-4",
     "empId": "8822",
@@ -2696,7 +2696,7 @@
     "cabinSeq": "A1"
   },
   {
-    "faculty": "MS. T.SRIVALLI",
+    "faculty": "MS. T. SRIVALLI",
     "cabin": "R102 (9)",
     "department": "CSE-4",
     "empId": "8852",
@@ -2720,7 +2720,7 @@
     "cabinSeq": "14"
   },
   {
-    "faculty": "DR.NIRUPMA PATHAK",
+    "faculty": "DR. NIRUPMA PATHAK",
     "cabin": "C603 (5)",
     "department": "CSE-4",
     "empId": "9071",
@@ -2736,7 +2736,7 @@
     "cabinSeq": "2"
   },
   {
-    "faculty": "DR.S.SARAVANAN",
+    "faculty": "DR. S. SARAVANAN",
     "cabin": "C505 (17)",
     "department": "CSE-4",
     "empId": "9102",
@@ -2768,7 +2768,7 @@
     "cabinSeq": "1"
   },
   {
-    "faculty": "MS.C LALITHA MANASA",
+    "faculty": "MS. C. LALITHA MANASA",
     "cabin": "C603 (7)",
     "department": "CSE-4",
     "empId": "9517",
@@ -2776,7 +2776,7 @@
     "cabinSeq": "7"
   },
   {
-    "faculty": "DR SURESH BABU J",
+    "faculty": "DR. SURESH BABU J",
     "cabin": "C601 (12)",
     "department": "CSE-4",
     "empId": "9519",
@@ -2784,7 +2784,7 @@
     "cabinSeq": "12"
   },
   {
-    "faculty": "MRS.A.SWATHI",
+    "faculty": "MRS. A. SWATHI",
     "cabin": "C601 (1)",
     "department": "CSE-4",
     "empId": "9527",
@@ -2792,7 +2792,7 @@
     "cabinSeq": "1"
   },
   {
-    "faculty": "Mr.P.VIJAYA BHASKAR",
+    "faculty": "Mr. P. VIJAYA BHASKAR",
     "cabin": "C601 (9)",
     "department": "CSE-4",
     "empId": "9538",
@@ -2800,7 +2800,7 @@
     "cabinSeq": "9"
   },
   {
-    "faculty": "Mr KOYYA AVINASH",
+    "faculty": "Mr. KOYYA AVINASH",
     "cabin": "C601 (3)",
     "department": "CSE-4",
     "empId": "9561",
@@ -2808,7 +2808,7 @@
     "cabinSeq": "3"
   },
   {
-    "faculty": "Mr.BHUKYA JABBER",
+    "faculty": "Mr. BHUKYA JABBER",
     "cabin": "C601 (4)",
     "department": "CSE-4",
     "empId": "9570",
@@ -2816,7 +2816,7 @@
     "cabinSeq": "4"
   },
   {
-    "faculty": "Mr GUMPULA ARAVIND",
+    "faculty": "Mr. GUMPULA ARAVIND",
     "cabin": "C603 (8)",
     "department": "CSE-4",
     "empId": "9574",
@@ -2824,7 +2824,7 @@
     "cabinSeq": "8"
   },
   {
-    "faculty": "Mr G MOHANA RAO",
+    "faculty": "Mr. G. MOHANA RAO",
     "cabin": "C601 (10)",
     "department": "CSE-4",
     "empId": "9620",
@@ -2832,7 +2832,7 @@
     "cabinSeq": "10"
   },
   {
-    "faculty": "MR AJAY KUMAR",
+    "faculty": "MR. AJAY KUMAR",
     "cabin": "C601 (11)",
     "department": "CSE-4",
     "empId": "9624",
@@ -2848,7 +2848,7 @@
     "cabinSeq": "9"
   },
   {
-    "faculty": "MR.D.KALYAN",
+    "faculty": "MR. D. KALYAN",
     "cabin": "R305 (8)",
     "department": "ELGE",
     "empId": "2104",
@@ -2856,7 +2856,7 @@
     "cabinSeq": "8"
   },
   {
-    "faculty": "DR.KOGANTI SRIPATH ROY",
+    "faculty": "DR. KOGANTI SRIPATH ROY",
     "cabin": "C424",
     "department": "ELGE",
     "empId": "2657",
@@ -2864,7 +2864,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "DR.MANCHIRAJU KAMESWARA RAO",
+    "faculty": "DR. MANCHIRAJU KAMESWARA RAO",
     "cabin": "C114",
     "department": "ELGE",
     "empId": "3167",
@@ -2880,7 +2880,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "DR.SURYA NARAYANA PADHI",
+    "faculty": "DR. SURYA NARAYANA PADHI",
     "cabin": "R305",
     "department": "ELGE",
     "empId": "3786",
@@ -2888,7 +2888,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "DR.PORURI GOPI KRISHNA",
+    "faculty": "DR. PORURI GOPI KRISHNA",
     "cabin": "R305 (13)",
     "department": "ELGE",
     "empId": "3914",
@@ -2896,7 +2896,7 @@
     "cabinSeq": "13"
   },
   {
-    "faculty": "MR.SRUNGARAM RAVI TEJA",
+    "faculty": "MR. SRUNGARAM RAVI TEJA",
     "cabin": "R305 (9)",
     "department": "ELGE",
     "empId": "4051",
@@ -2904,7 +2904,7 @@
     "cabinSeq": "9"
   },
   {
-    "faculty": "DR.VENKATA NARESH MANDHALA",
+    "faculty": "DR. VENKATA NARESH MANDHALA",
     "cabin": "C302",
     "department": "ELGE",
     "empId": "4093",
@@ -2912,7 +2912,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "DR.GOGINENI KRISHNA CHAITANYA",
+    "faculty": "DR. GOGINENI KRISHNA CHAITANYA",
     "cabin": "R305 (2)",
     "department": "ELGE",
     "empId": "4108",
@@ -2920,7 +2920,7 @@
     "cabinSeq": "2"
   },
   {
-    "faculty": "MR.RAMAIAH CHALLA",
+    "faculty": "MR. RAMAIAH CHALLA",
     "cabin": "R305 (10)",
     "department": "ELGE",
     "empId": "4278",
@@ -2928,7 +2928,7 @@
     "cabinSeq": "10"
   },
   {
-    "faculty": "CH MOHAN KUMAR",
+    "faculty": "CH. MOHAN KUMAR",
     "cabin": "R305 (11)",
     "department": "ELGE",
     "empId": "4400",
@@ -2936,7 +2936,7 @@
     "cabinSeq": "11"
   },
   {
-    "faculty": "DR.YELLA VENKATA RAJESH",
+    "faculty": "DR. YELLA VENKATA RAJESH",
     "cabin": "R305 (12)",
     "department": "ELGE",
     "empId": "4402",
@@ -2944,15 +2944,15 @@
     "cabinSeq": "12"
   },
   {
-    "faculty": "MR.JONNALAGADDA SURYA KIRAN",
-    "cabin": "R305 (14)",
+    "faculty": "MR. JONNALAGADDA SURYA KIRAN",
+    "cabin": "c321A (14)",
     "department": "ELGE",
     "empId": "4654",
-    "roomNo": "R305",
+    "roomNo": "c321A",
     "cabinSeq": "14"
   },
   {
-    "faculty": "DR.YALAVARTHI USHA DEVI",
+    "faculty": "DR. YALAVARTHI USHA DEVI",
     "cabin": "R305",
     "department": "ELGE",
     "empId": "4719",
@@ -2960,7 +2960,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "DR.V DEEPAK",
+    "faculty": "DR. V. DEEPAK",
     "cabin": "R305",
     "department": "ELGE",
     "empId": "5269",
@@ -2968,15 +2968,15 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "DR.ASWIN KUMER S V",
-    "cabin": "R305",
+    "faculty": "DR. ASWIN KUMER S. V.",
+    "cabin": "R4floor corner",
     "department": "ELGE",
     "empId": "5395",
-    "roomNo": "R305",
+    "roomNo": "R4floor corner",
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "DR.S ROOBAN",
+    "faculty": "DR. S. ROOBAN",
     "cabin": "R402",
     "department": "ELGE",
     "empId": "5406",
@@ -2984,7 +2984,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "DR.DINESH KUMAR A",
+    "faculty": "DR. DINESH KUMAR A",
     "cabin": "M108 (1)",
     "department": "ELGE",
     "empId": "5448",
@@ -2992,7 +2992,7 @@
     "cabinSeq": "1"
   },
   {
-    "faculty": "DR.S ARUN METHA",
+    "faculty": "DR. S. ARUN METHA",
     "cabin": "R305",
     "department": "ELGE",
     "empId": "5616",
@@ -3000,7 +3000,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "MR.KANAKALA V RAVI TEJA",
+    "faculty": "MR. KANAKALA V. RAVI TEJA",
     "cabin": "R305 (15)",
     "department": "ELGE",
     "empId": "5730",
@@ -3008,7 +3008,7 @@
     "cabinSeq": "15"
   },
   {
-    "faculty": "DR.PADMANABAN K",
+    "faculty": "DR. PADMANABAN K",
     "cabin": "M108 (2)",
     "department": "ELGE",
     "empId": "5848",
@@ -3016,7 +3016,7 @@
     "cabinSeq": "2"
   },
   {
-    "faculty": "DR.GANGA RAMA KOTESWARA RAO",
+    "faculty": "DR. GANGA RAMA KOTESWARA RAO",
     "cabin": "R502",
     "department": "ELGE",
     "empId": "6274",
@@ -3024,7 +3024,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "MS.PUPPALA RAMYA",
+    "faculty": "MS. PUPPALA RAMYA",
     "cabin": "R305 (16)",
     "department": "ELGE",
     "empId": "6288",
@@ -3032,7 +3032,7 @@
     "cabinSeq": "16"
   },
   {
-    "faculty": "MR.BALAJEE R.M",
+    "faculty": "MR. BALAJEE R. M.",
     "cabin": "R305 (17)",
     "department": "ELGE",
     "empId": "6298",
@@ -3040,7 +3040,7 @@
     "cabinSeq": "17"
   },
   {
-    "faculty": "DR.SADAM KAVITHA",
+    "faculty": "DR. SADAM KAVITHA",
     "cabin": "R305 (3)",
     "department": "ELGE",
     "empId": "6306",
@@ -3048,7 +3048,7 @@
     "cabinSeq": "3"
   },
   {
-    "faculty": "DR.SUNEETHA BULLA",
+    "faculty": "DR. SUNEETHA BULLA",
     "cabin": "R305 (4)",
     "department": "ELGE",
     "empId": "6655",
@@ -3056,7 +3056,7 @@
     "cabinSeq": "4"
   },
   {
-    "faculty": "DR.S SRITHAR",
+    "faculty": "DR. S. SRITHAR",
     "cabin": "R305 (5)",
     "department": "ELGE",
     "empId": "6684",
@@ -3064,7 +3064,7 @@
     "cabinSeq": "5"
   },
   {
-    "faculty": "Ms.ANJANA DEVI AKURATHI",
+    "faculty": "Ms. ANJANA DEVI AKURATHI",
     "cabin": "R305 (18)",
     "department": "ELGE",
     "empId": "6921",
@@ -3072,7 +3072,7 @@
     "cabinSeq": "18"
   },
   {
-    "faculty": "Mr.BHAVANAM VENKATA SURESH REDDY",
+    "faculty": "Mr. BHAVANAM VENKATA SURESH REDDY",
     "cabin": "R305 (19)",
     "department": "ELGE",
     "empId": "6943",
@@ -3080,7 +3080,7 @@
     "cabinSeq": "19"
   },
   {
-    "faculty": "Dr.N B ARUNE KUMAR",
+    "faculty": "Dr. N. B. ARUNE KUMAR",
     "cabin": "R305 (20)",
     "department": "ELGE",
     "empId": "7155",
@@ -3088,7 +3088,7 @@
     "cabinSeq": "20"
   },
   {
-    "faculty": "Dr.V.L.MANGESH",
+    "faculty": "Dr. V. L. MANGESH",
     "cabin": "R305",
     "department": "ELGE",
     "empId": "7376",
@@ -3096,7 +3096,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "Mr.BAKKALA SANTHA KUMAR",
+    "faculty": "Mr. BAKKALA SANTHA KUMAR",
     "cabin": "R305",
     "department": "ELGE",
     "empId": "8004",
@@ -3104,7 +3104,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "Dr.SURYA KIRAN CHEBROLU",
+    "faculty": "Dr. SURYA KIRAN CHEBROLU",
     "cabin": "R305 (6)",
     "department": "ELGE",
     "empId": "8135",
@@ -3112,7 +3112,7 @@
     "cabinSeq": "6"
   },
   {
-    "faculty": "Dr.GANTA JACOB VICTOR",
+    "faculty": "Dr. GANTA JACOB VICTOR",
     "cabin": "R305 (7)",
     "department": "ELGE",
     "empId": "8510",
@@ -3120,7 +3120,7 @@
     "cabinSeq": "7"
   },
   {
-    "faculty": "DR.B.T.P.MADHAV",
+    "faculty": "DR. B. T. P. MADHAV",
     "cabin": "L711",
     "department": "IRD",
     "empId": "1737",
@@ -3128,7 +3128,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "Dr. DEVULAPALLI V.A.RAMA SASTRY",
+    "faculty": "Dr. DEVULAPALLI V. A. RAMA SASTRY",
     "cabin": "M005",
     "department": "IRD",
     "empId": "1742",
@@ -3136,7 +3136,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "DR.CHAKKA RAGHAVA PRASAD",
+    "faculty": "DR. CHAKKA RAGHAVA PRASAD",
     "cabin": "L409",
     "department": "IRD",
     "empId": "2994",
@@ -3144,7 +3144,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "DR.BOGGARAPU NAGESWARA RAO",
+    "faculty": "DR. BOGGARAPU NAGESWARA RAO",
     "cabin": "M112 (1)",
     "department": "IRD",
     "empId": "3068",
@@ -3152,7 +3152,7 @@
     "cabinSeq": "1"
   },
   {
-    "faculty": "DR.GURRAMPATI VENKATA RAMANA REDDY",
+    "faculty": "DR. GURRAMPATI VENKATA RAMANA REDDY",
     "cabin": "F106A",
     "department": "IRD",
     "empId": "3155",
@@ -3160,7 +3160,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "DR.POKKUNURI PARDHA SARADHI",
+    "faculty": "DR. POKKUNURI PARDHA SARADHI",
     "cabin": "R102",
     "department": "IRD",
     "empId": "3621",
@@ -3168,7 +3168,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "DR.KOLLURU VENKATA RATNAM",
+    "faculty": "DR. KOLLURU VENKATA RATNAM",
     "cabin": "R202 (1)",
     "department": "IRD",
     "empId": "4452",
@@ -3176,7 +3176,7 @@
     "cabinSeq": "1"
   },
   {
-    "faculty": "DR.SHAIK SAGAR IMAMBI",
+    "faculty": "DR. SHAIK SAGAR IMAMBI",
     "cabin": "C221A4",
     "department": "IRD",
     "empId": "4914",
@@ -3184,7 +3184,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "DR.G MURALI",
+    "faculty": "DR. G. MURALI",
     "cabin": "M105 (1)",
     "department": "IRD",
     "empId": "5171",
@@ -3192,7 +3192,7 @@
     "cabinSeq": "1"
   },
   {
-    "faculty": "DR.ENIREDDY VAMSIDHAR",
+    "faculty": "DR. ENIREDDY VAMSIDHAR",
     "cabin": "C104",
     "department": "IRD",
     "empId": "5261",
@@ -3216,7 +3216,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "DR. SURYAKANTH V GANGASHETTY",
+    "faculty": "DR. SURYAKANTH V. GANGASHETTY",
     "cabin": "C014A",
     "department": "IRD",
     "empId": "6361",
@@ -3232,7 +3232,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "Dr.GOVIND DIVAKARAN",
+    "faculty": "Dr. GOVIND DIVAKARAN",
     "cabin": "C212",
     "department": "IRD",
     "empId": "6567",
@@ -3240,7 +3240,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "DR.MANOHARMAYUM DOLPRIYA DEVI",
+    "faculty": "DR. MANOHARMAYUM DOLPRIYA DEVI",
     "cabin": "L606",
     "department": "IRD",
     "empId": "6606",
@@ -3248,7 +3248,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "DR.AKHILESH KUMAR DUBEY",
+    "faculty": "DR. AKHILESH KUMAR DUBEY",
     "cabin": "C212",
     "department": "IRD",
     "empId": "6727",
@@ -3256,7 +3256,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "Dr.SAMUDRAVIJAYA K",
+    "faculty": "Dr. SAMUDRAVIJAYA K",
     "cabin": "C221A1",
     "department": "IRD",
     "empId": "7006",
@@ -3264,7 +3264,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "Dr.VIVEKANANTHAN VENKATESWARAN",
+    "faculty": "Dr. VIVEKANANTHAN VENKATESWARAN",
     "cabin": "C612",
     "department": "IRD",
     "empId": "7501",
@@ -3272,7 +3272,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "Dr.MONOJ SUTRADHAR",
+    "faculty": "Dr. MONOJ SUTRADHAR",
     "cabin": "L606",
     "department": "IRD",
     "empId": "7637",
@@ -3280,7 +3280,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "Dr. V Viswanath Shenoi",
+    "faculty": "Dr. V. Viswanath Shenoi",
     "cabin": "L605",
     "department": "IRD",
     "empId": "8099",
@@ -3288,7 +3288,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "Mr. T T RAJESWAR RAO",
+    "faculty": "Mr. T. T. RAJESWAR RAO",
     "cabin": "L606 (13)",
     "department": "IRD",
     "empId": "9365",
@@ -3304,7 +3304,7 @@
     "cabinSeq": "14"
   },
   {
-    "faculty": "DR.GRANDE SURESH KUMAR",
+    "faculty": "DR. GRANDE SURESH KUMAR",
     "cabin": "L609 (5)",
     "department": "MDIE",
     "empId": "2038",
@@ -3320,7 +3320,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "Dr.K.Narasimha Raju",
+    "faculty": "Dr. K. Narasimha Raju",
     "cabin": "L610",
     "department": "MDIE",
     "empId": "2272",
@@ -3328,7 +3328,7 @@
     "cabinSeq": "CABIN"
   },
   {
-    "faculty": "DR.SIREESHA KONERU",
+    "faculty": "DR. SIREESHA KONERU",
     "cabin": "L609 (15)",
     "department": "MDIE",
     "empId": "4568",
@@ -3336,7 +3336,7 @@
     "cabinSeq": "15"
   },
   {
-    "faculty": "DR.SANJEET KUMAR",
+    "faculty": "DR. SANJEET KUMAR",
     "cabin": "L609 (10)",
     "department": "MDIE",
     "empId": "4903",
@@ -3344,7 +3344,7 @@
     "cabinSeq": "10"
   },
   {
-    "faculty": "DR.BURRA VENKATA LAXMI SIVA PRASAD",
+    "faculty": "DR. BURRA VENKATA LAXMI SIVA PRASAD",
     "cabin": "L609 (11)",
     "department": "MDIE",
     "empId": "5747",
@@ -3352,7 +3352,7 @@
     "cabinSeq": "11"
   },
   {
-    "faculty": "MR.NANDETI MAHAVEER SINGH",
+    "faculty": "MR. NANDETI MAHAVEER SINGH",
     "cabin": "L609 (9)",
     "department": "MDIE",
     "empId": "5757",
@@ -3360,7 +3360,7 @@
     "cabinSeq": "9"
   },
   {
-    "faculty": "DR.SHANKAR RAJENDRAN",
+    "faculty": "DR. SHANKAR RAJENDRAN",
     "cabin": "L609 (16)",
     "department": "MDIE",
     "empId": "6285",
@@ -3368,7 +3368,7 @@
     "cabinSeq": "16"
   },
   {
-    "faculty": "Dr.Ashwin Raut",
+    "faculty": "Dr. Ashwin Raut",
     "cabin": "L609 (3)",
     "department": "MDIE",
     "empId": "6296",
@@ -3376,7 +3376,7 @@
     "cabinSeq": "3"
   },
   {
-    "faculty": "DR.RATNA KANTH NELAPATI",
+    "faculty": "DR. RATNA KANTH NELAPATI",
     "cabin": "L609 (13)",
     "department": "MDIE",
     "empId": "6446",
@@ -3384,7 +3384,7 @@
     "cabinSeq": "13"
   },
   {
-    "faculty": "Mr.LAKSHMINARAYANA KODAVALI",
+    "faculty": "Mr. LAKSHMINARAYANA KODAVALI",
     "cabin": "L609 (7)",
     "department": "MDIE",
     "empId": "7894",
@@ -3392,7 +3392,7 @@
     "cabinSeq": "7"
   },
   {
-    "faculty": "Dr.K. VENKATA GURUNATHAM NAIDU",
+    "faculty": "Dr. K. VENKATA GURUNATHAM NAIDU",
     "cabin": "L609 (12)",
     "department": "MDIE",
     "empId": "8301",
@@ -3400,7 +3400,7 @@
     "cabinSeq": "12"
   },
   {
-    "faculty": "Mr.T.NAGARAJU YADAV",
+    "faculty": "Mr. T. NAGARAJU YADAV",
     "cabin": "L609 (6)",
     "department": "MDIE",
     "empId": "8427",
@@ -3408,11 +3408,683 @@
     "cabinSeq": "6"
   },
   {
-    "faculty": "Mr.T.SELVAMUTHUKUMAR",
+    "faculty": "Mr. T. SELVAMUTHUKUMAR",
     "cabin": "L609 (8)",
     "department": "MDIE",
     "empId": "8438",
     "roomNo": "L609",
     "cabinSeq": "8"
+  },
+  {
+    "faculty": "Dr.M.Venkata Narayana",
+    "cabin": "R102 (1B1)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R102",
+    "cabinSeq": "1B1"
+  },
+  {
+    "faculty": "Dr.M.Suman",
+    "cabin": "L-4",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "L-4",
+    "cabinSeq": "CABIN"
+  },
+  {
+    "faculty": "Dr.I.Govardhani",
+    "cabin": "R403",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R403",
+    "cabinSeq": "CABIN"
+  },
+  {
+    "faculty": "Dr.K.Ch.Sri Kavya",
+    "cabin": "R611",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R611",
+    "cabinSeq": "CABIN"
+  },
+  {
+    "faculty": "Dr.B.T.P.Madhav",
+    "cabin": "L709",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "L709",
+    "cabinSeq": "CABIN"
+  },
+  {
+    "faculty": "Dr.K.Sarat Kumar",
+    "cabin": "C222",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "C222",
+    "cabinSeq": "CABIN"
+  },
+  {
+    "faculty": "Dr.K.Hari Kishore",
+    "cabin": "C115",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "C115",
+    "cabinSeq": "CABIN"
+  },
+  {
+    "faculty": "Dr.M.Sridhar",
+    "cabin": "R102 (1A6)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R102",
+    "cabinSeq": "1A6"
+  },
+  {
+    "faculty": "Dr.D.Venkata Ratnam",
+    "cabin": "L701",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "L701",
+    "cabinSeq": "CABIN"
+  },
+  {
+    "faculty": "Dr.G.V.Subbarao",
+    "cabin": "L702",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "L702",
+    "cabinSeq": "CABIN"
+  },
+  {
+    "faculty": "Dr.M.Venu Gopala Rao",
+    "cabin": "C215B",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "C215B",
+    "cabinSeq": "CABIN"
+  },
+  {
+    "faculty": "Dr.V.Rajesh",
+    "cabin": "C302",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "C302",
+    "cabinSeq": "CABIN"
+  },
+  {
+    "faculty": "Dr.A.S.C.S.Sastry",
+    "cabin": "L409",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "L409",
+    "cabinSeq": "CABIN"
+  },
+  {
+    "faculty": "Dr. Md.Z Rahman",
+    "cabin": "R102 (1A10)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R102",
+    "cabinSeq": "1A10"
+  },
+  {
+    "faculty": "Dr.P.Venkat Vijay Kishore",
+    "cabin": "L703",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "L703",
+    "cabinSeq": "CABIN"
+  },
+  {
+    "faculty": "Dr.P.Pardhasaradhi",
+    "cabin": "R102 (1A11)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R102",
+    "cabinSeq": "1A11"
+  },
+  {
+    "faculty": "Dr.S.Koteswararao",
+    "cabin": "L702",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "L702",
+    "cabinSeq": "CABIN"
+  },
+  {
+    "faculty": "Dr.K.Srinivasarao",
+    "cabin": "L706",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "L706",
+    "cabinSeq": "CABIN"
+  },
+  {
+    "faculty": "Dr.M.Sujatha",
+    "cabin": "R102 (1A3)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R102",
+    "cabinSeq": "1A3"
+  },
+  {
+    "faculty": "Dr.P. Satya Srinivas Babu",
+    "cabin": "C611",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "C611",
+    "cabinSeq": "CABIN"
+  },
+  {
+    "faculty": "Dr.Habibulla Khan",
+    "cabin": "C106A",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "C106A",
+    "cabinSeq": "CABIN"
+  },
+  {
+    "faculty": "Dr.Santosh Kumar",
+    "cabin": "C610",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "C610",
+    "cabinSeq": "CABIN"
+  },
+  {
+    "faculty": "Dr.M.Ravi Kumar",
+    "cabin": "R401 (4A14)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R401",
+    "cabinSeq": "4A14"
+  },
+  {
+    "faculty": "Dr.K.Ravi Kumar",
+    "cabin": "L409",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "L409",
+    "cabinSeq": "CABIN"
+  },
+  {
+    "faculty": "Dr.G.Venkata Ganesh",
+    "cabin": "R102 (1A5)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R102",
+    "cabinSeq": "1A5"
+  },
+  {
+    "faculty": "Dr.M.Siva Kumar",
+    "cabin": "M001",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "M001",
+    "cabinSeq": "CABIN"
+  },
+  {
+    "faculty": "Dr.Syed Inthiyaz",
+    "cabin": "C316",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "C316",
+    "cabinSeq": "CABIN"
+  },
+  {
+    "faculty": "Dr.Fazal Noorbasha",
+    "cabin": "R102 (1A2)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R102",
+    "cabinSeq": "1A2"
+  },
+  {
+    "faculty": "Dr.Syed Shameem",
+    "cabin": "R102 (1A9)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R102",
+    "cabinSeq": "1A9"
+  },
+  {
+    "faculty": "Dr.G.R.K.Prasad",
+    "cabin": "C316",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "C316",
+    "cabinSeq": "CABIN"
+  },
+  {
+    "faculty": "Dr.D.Bhavana",
+    "cabin": "R401 (4A17)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R401",
+    "cabinSeq": "4A17"
+  },
+  {
+    "faculty": "Dr.V.Subba Reddy",
+    "cabin": "R401 (4A16)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R401",
+    "cabinSeq": "4A16"
+  },
+  {
+    "faculty": "Dr.C.Sreevardhan",
+    "cabin": "L409",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "L409",
+    "cabinSeq": "CABIN"
+  },
+  {
+    "faculty": "Dr.B.Suresh",
+    "cabin": "R501 (5A13)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R501",
+    "cabinSeq": "5A13"
+  },
+  {
+    "faculty": "Dr.Ch.Raghava Prasad",
+    "cabin": "L409",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "L409",
+    "cabinSeq": "CABIN"
+  },
+  {
+    "faculty": "Dr.D.Sreenivasa Rao",
+    "cabin": "R401 (4A1)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R401",
+    "cabinSeq": "4A1"
+  },
+  {
+    "faculty": "Dr.P.Saleem Akram",
+    "cabin": "R401 (4A22)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R401",
+    "cabinSeq": "4A22"
+  },
+  {
+    "faculty": "Dr.China Satyanarayana",
+    "cabin": "L701",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "L701",
+    "cabinSeq": "CABIN"
+  },
+  {
+    "faculty": "Dr.K.Rajesh Babu",
+    "cabin": "R305 (3A4)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R305",
+    "cabinSeq": "3A4"
+  },
+  {
+    "faculty": "Dr.G.Sai Krishna Santosh",
+    "cabin": "R305 (3A5)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R305",
+    "cabinSeq": "3A5"
+  },
+  {
+    "faculty": "Dr.A.V.Prabhu",
+    "cabin": "R401 (4A24)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R401",
+    "cabinSeq": "4A24"
+  },
+  {
+    "faculty": "Dr.Sampad Kumar Panda",
+    "cabin": "R501 (5A18)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R501",
+    "cabinSeq": "5A18"
+  },
+  {
+    "faculty": "Dr.R.S.Ernest Ravindran",
+    "cabin": "R305 (3A10)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R305",
+    "cabinSeq": "3A10"
+  },
+  {
+    "faculty": "Dr.Y.Usha Devi",
+    "cabin": "R305 (3A6)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R305",
+    "cabinSeq": "3A6"
+  },
+  {
+    "faculty": "Dr.K.Girija Sravani",
+    "cabin": "L706",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "L706",
+    "cabinSeq": "CABIN"
+  },
+  {
+    "faculty": "Dr.M.Kasi Prasad",
+    "cabin": "R501 (5A23)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R501",
+    "cabinSeq": "5A23"
+  },
+  {
+    "faculty": "Dr.N.Prabakaran",
+    "cabin": "R305 (3A8)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R305",
+    "cabinSeq": "3A8"
+  },
+  {
+    "faculty": "Dr.Vipul Agarwal",
+    "cabin": "R305 (3A12)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R305",
+    "cabinSeq": "3A12"
+  },
+  {
+    "faculty": "Dr.C.S. Preetham Reddy",
+    "cabin": "R102 (1A8)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R102",
+    "cabinSeq": "1A8"
+  },
+  {
+    "faculty": "Dr.Bukya Balaji",
+    "cabin": "R401 (4A18)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R401",
+    "cabinSeq": "4A18"
+  },
+  {
+    "faculty": "Dr.M.Muzammil Parvez",
+    "cabin": "R401 (4A10)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R401",
+    "cabinSeq": "4A10"
+  },
+  {
+    "faculty": "Dr.P.Syam Sundar",
+    "cabin": "R305 (3A1)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R305",
+    "cabinSeq": "3A1"
+  },
+  {
+    "faculty": "Dr.SV.Aswin Kumer",
+    "cabin": "R401 (4A20)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R401",
+    "cabinSeq": "4A20"
+  },
+  {
+    "faculty": "Dr.R.Revathi",
+    "cabin": "R401 (4A12)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R401",
+    "cabinSeq": "4A12"
+  },
+  {
+    "faculty": "Dr.S.Rooban",
+    "cabin": "R401 (4A13)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R401",
+    "cabinSeq": "4A13"
+  },
+  {
+    "faculty": "Dr.Chella Santhosh",
+    "cabin": "R401 (4A15)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R401",
+    "cabinSeq": "4A15"
+  },
+  {
+    "faculty": "Dr.S.Arunmetha",
+    "cabin": "R401 (4B2)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R401",
+    "cabinSeq": "4B2"
+  },
+  {
+    "faculty": "Dr.E.Kiran Kumar",
+    "cabin": "R305 (3A2)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R305",
+    "cabinSeq": "3A2"
+  },
+  {
+    "faculty": "Dr.Aravind Kilaru",
+    "cabin": "R305 (3A4)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R305",
+    "cabinSeq": "3A4"
+  },
+  {
+    "faculty": "Dr.Aravindhan Alagarsamy",
+    "cabin": "R401 (4A8)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R401",
+    "cabinSeq": "4A8"
+  },
+  {
+    "faculty": "Dr.Abhishek Pahuja",
+    "cabin": "R501 (5A21)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R501",
+    "cabinSeq": "5A21"
+  },
+  {
+    "faculty": "Dr.Sumit Bhushan",
+    "cabin": "R305 (3A9)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R305",
+    "cabinSeq": "3A9"
+  },
+  {
+    "faculty": "Dr.Vivekananthan Venkateswaran",
+    "cabin": "C611",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "C611",
+    "cabinSeq": "CABIN"
+  },
+  {
+    "faculty": "Dr.SR Srither",
+    "cabin": "R401 (4A11)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R401",
+    "cabinSeq": "4A11"
+  },
+  {
+    "faculty": "Dr.Sandip Swarnakar",
+    "cabin": "R501 (5A19)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R501",
+    "cabinSeq": "5A19"
+  },
+  {
+    "faculty": "Dr.K.Sripath Roy",
+    "cabin": "C206",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "C206",
+    "cabinSeq": "CABIN"
+  },
+  {
+    "faculty": "Dr.K.Sony",
+    "cabin": "R401 (4A9)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R401",
+    "cabinSeq": "4A9"
+  },
+  {
+    "faculty": "Mr.P.Srikanth Reddy",
+    "cabin": "R106",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R106",
+    "cabinSeq": "CABIN"
+  },
+  {
+    "faculty": "Dr.K.Uday Kiran",
+    "cabin": "C114B",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "C114B",
+    "cabinSeq": "CABIN"
+  },
+  {
+    "faculty": "Dr.K.Suresh Kumar",
+    "cabin": "R401 (4A21)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R401",
+    "cabinSeq": "4A21"
+  },
+  {
+    "faculty": "Dr.K.V.Sowmya",
+    "cabin": "C413",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "C413",
+    "cabinSeq": "CABIN"
+  },
+  {
+    "faculty": "Mr.M.Lakshmana Kumar",
+    "cabin": "C214B",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "C214B",
+    "cabinSeq": "CABIN"
+  },
+  {
+    "faculty": "Dr.S.Vamsee Krishna",
+    "cabin": "R102 (1A1)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R102",
+    "cabinSeq": "1A1"
+  },
+  {
+    "faculty": "Dr.Atul Kumar",
+    "cabin": "R102 (1A4)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R102",
+    "cabinSeq": "1A4"
+  },
+  {
+    "faculty": "Dr.SK.Hasane Ahammad",
+    "cabin": "L704A",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "L704A",
+    "cabinSeq": "CABIN"
+  },
+  {
+    "faculty": "Dr.Debajit Deb",
+    "cabin": "R305 (3A3)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R305",
+    "cabinSeq": "3A3"
+  },
+  {
+    "faculty": "Dr.Vasimalla Yesudasu",
+    "cabin": "R608",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R608",
+    "cabinSeq": "CABIN"
+  },
+  {
+    "faculty": "Mr.M.Ajay Babu",
+    "cabin": "R005",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R005",
+    "cabinSeq": "CABIN"
+  },
+  {
+    "faculty": "Dr.Nishant Kumar",
+    "cabin": "R401 (4A19)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R401",
+    "cabinSeq": "4A19"
+  },
+  {
+    "faculty": "Dr.Vyoma Singh",
+    "cabin": "R102 (1B4)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R102",
+    "cabinSeq": "1B4"
+  },
+  {
+    "faculty": "Dr.Balaji Ramachandran",
+    "cabin": "R401 (4A23)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R401",
+    "cabinSeq": "4A23"
+  },
+  {
+    "faculty": "Ms.P.Sivani",
+    "cabin": "R305 (3B4)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R305",
+    "cabinSeq": "3B4"
+  },
+  {
+    "faculty": "Mr.Sripathi Siva Prasad",
+    "cabin": "R608",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R608",
+    "cabinSeq": "CABIN"
+  },
+  {
+    "faculty": "Dr.Sourabh Jain",
+    "cabin": "R401 (4B3)",
+    "department": "ECE",
+    "empId": "",
+    "roomNo": "R401",
+    "cabinSeq": "4B3"
   }
 ]

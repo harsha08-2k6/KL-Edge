@@ -13,7 +13,9 @@ export const STORAGE_KEYS = {
   lmsCredentials: "kl-edge.lmsCredentials",
   lmsToken: "kl-edge.lmsToken",
   lmsAssignments: "kl-edge.lmsAssignments",
-  lmsLastSynced: "kl-edge.lmsLastSynced"
+  lmsLastSynced: "kl-edge.lmsLastSynced",
+  syncMeta: "kl-edge.syncMeta",
+  syncIntervals: "kl-edge.syncIntervals"
 };
 
 export function readLocal(key, fallback) {

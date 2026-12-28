@@ -1,3 +1,5 @@
+import bundledFaculty from "../../shared/faculty.json";
+
 const API_BASE = import.meta.env.VITE_API_BASE || "";
 
 class ApiError extends Error {
@@ -72,13 +74,38 @@ export async function syncCgpaOnly({ erpId, password, captcha = "", academicYear
   }
 }
 
-export async function syncAttendance({ erpId, password, captcha, academicYear, semesterId, captchaSessionId, forceRefresh = false, refreshTimetable = false }) {
+export async function syncAttendance({
+  erpId,
+  password,
+  captcha = "",
+  academicYear,
+  semesterId,
+  captchaSessionId = "",
+  forceRefresh = false,
+  refreshTimetable = false,
+  modules = null
+}) {
+  const t0 = performance.now();
+  const bodyPayload = {
+    erpId,
+    password,
+    captcha,
+    academicYear,
+    semesterId,
+    captchaSessionId,
+    forceRefresh,
+    refreshTimetable
+  };
+  if (modules) {
+    bodyPayload.modules = modules;
+  }
+
   const response = await fetch(`${API_BASE}/api/sync`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json"
     },
-    body: JSON.stringify({ erpId, password, captcha, academicYear, semesterId, captchaSessionId, forceRefresh, refreshTimetable })
+    body: JSON.stringify(bodyPayload)
   });
 
   let payload;
@@ -88,9 +115,17 @@ export async function syncAttendance({ erpId, password, captcha, academicYear, s
     throw new ApiError("Failed to parse sync response from server", response.status);
   }
 
+  const endToEndMs = performance.now() - t0;
   if (!response.ok) {
     throw new ApiError(payload?.error || "Sync failed", response.status);
   }
+
+  payload.clientDurationMs = Math.round(endToEndMs);
+  console.log(
+    `[SYNC PERFORMANCE] End-to-end: ${(endToEndMs / 1000).toFixed(3)}s | ` +
+    `Backend: ${payload?.totalDurationSeconds ?? "?"}s | ` +
+    `Source: ${payload?.dataSource ?? "?"} | Status: ${payload?.syncStatus ?? "?"}`
+  );
 
   return payload;
 }
@@ -194,36 +229,46 @@ export async function fetchDashboardResources({ erpId, academicYear, semesterId 
 }
 
 export async function fetchFaculty() {
+  const localList = Array.isArray(bundledFaculty) ? bundledFaculty : [];
+
   // Try to get from localStorage cache first for instant load
-  const cached = localStorage.getItem("faculty_cache");
-  const cachedTime = localStorage.getItem("faculty_cache_time");
+  const cached = localStorage.getItem("faculty_cache_v3");
+  const cachedTime = localStorage.getItem("faculty_cache_v3_time");
   const now = Date.now();
   
-  // Use cache if less than 24 hours old
+  // Use cache if less than 24 hours old and at least as complete as bundled data
   if (cached && cachedTime) {
     const age = now - parseInt(cachedTime);
     if (age < 24 * 60 * 60 * 1000) {
       try {
-        return JSON.parse(cached);
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length >= localList.length) {
+          return parsed;
+        }
       } catch {
         // Invalid cache, continue to fetch
       }
     }
   }
   
-  const response = await fetch(`${API_BASE}/api/faculty`);
-  if (!response.ok) return [];
-  const data = await response.json();
-  
-  // Cache the result
   try {
-    localStorage.setItem("faculty_cache", JSON.stringify(data));
-    localStorage.setItem("faculty_cache_time", now.toString());
+    const response = await fetch(`${API_BASE}/api/faculty`);
+    if (response.ok) {
+      const data = await response.json();
+      const finalData = (Array.isArray(data) && data.length >= localList.length) ? data : localList;
+      try {
+        localStorage.setItem("faculty_cache_v3", JSON.stringify(finalData));
+        localStorage.setItem("faculty_cache_v3_time", now.toString());
+      } catch {
+        // Storage full or unavailable
+      }
+      return finalData;
+    }
   } catch {
-    // Storage full or unavailable
+    // Fallback to bundled faculty list
   }
-  
-  return data;
+
+  return localList;
 }
 
 export async function fetchPortalStatus() {

@@ -34,7 +34,7 @@ export default function Faculty() {
     if (!needle) return filtered;
 
     return filtered.filter((entry) =>
-      `${entry.faculty} ${entry.cabin} ${entry.department || ""} ${entry.empId || ""}`.toLowerCase().includes(needle)
+      `${entry.faculty} ${entry.cabin} ${entry.roomNo || ""} ${entry.cabinSeq || ""} ${entry.department || ""} ${entry.empId || ""}`.toLowerCase().includes(needle)
     );
   }, [branch, faculty, query]);
 

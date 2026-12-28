@@ -2,7 +2,9 @@ fastapi
 uvicorn
 pydantic
 requests
+httpx
 beautifulsoup4
+lxml
 python-dotenv
 urllib3
 redis

@@ -213,27 +213,50 @@ export function getStreakStats(visitsArray) {
     };
 }
 
+let _inFlightLeaderboardPromise = null;
+let _lastLeaderboardSig = "";
+let _lastLeaderboardTs = 0;
+
 export async function syncLeaderboard(erpId, stats, isPublic = true) {
     if (!erpId) return;
-    const t0 = performance.now();
-    try {
-        const API_BASE = import.meta.env.VITE_API_BASE || "";
-        const res = await fetch(`${API_BASE}/api/leaderboard/update`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                erpId,
-                streak: stats.streak,
-                longestStreak: stats.longestStreak,
-                activeDays: stats.totalActiveDays,
-                isPublic
-            })
-        });
-        const data = await res.json();
-        const dur = performance.now() - t0;
-        console.log(`[streak:timing] syncLeaderboard(${erpId}) took ${dur.toFixed(2)}ms (skipped: ${!!data.skipped})`);
-        return data;
-    } catch (e) {
-        console.error("Failed to sync leaderboard", e);
+    const sig = `${erpId}|${stats.streak}|${stats.longestStreak}|${stats.totalActiveDays}|${isPublic}`;
+    const now = Date.now();
+    if (sig === _lastLeaderboardSig && (now - _lastLeaderboardTs) < 60000) {
+        return { status: "ok", skipped: true };
     }
+    if (_inFlightLeaderboardPromise) {
+        return _inFlightLeaderboardPromise;
+    }
+
+    const t0 = performance.now();
+    _inFlightLeaderboardPromise = (async () => {
+        try {
+            const API_BASE = import.meta.env.VITE_API_BASE || "";
+            const res = await fetch(`${API_BASE}/api/leaderboard/update`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    erpId,
+                    streak: stats.streak,
+                    longestStreak: stats.longestStreak,
+                    activeDays: stats.totalActiveDays,
+                    isPublic
+                })
+            });
+            const data = await res.json();
+            if (data?.status === "ok") {
+                _lastLeaderboardSig = sig;
+                _lastLeaderboardTs = Date.now();
+            }
+            const dur = performance.now() - t0;
+            console.log(`[streak:timing] syncLeaderboard took ${dur.toFixed(2)}ms (skipped: ${!!data.skipped})`);
+            return data;
+        } catch (e) {
+            console.error("Failed to sync leaderboard", e);
+        } finally {
+            _inFlightLeaderboardPromise = null;
+        }
+    })();
+
+    return _inFlightLeaderboardPromise;
 }

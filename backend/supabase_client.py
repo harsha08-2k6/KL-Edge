@@ -1,4 +1,6 @@
 import os
+import threading
+import time
 from supabase import create_client, Client
 from dotenv import load_dotenv
 
@@ -10,6 +12,7 @@ SUPABASE_KEY = os.getenv("SUPABASE_KEY", "").strip()
 # Initialize Supabase client
 supabase: Client = None
 init_error = None
+_supabase_lock = threading.Lock()
 
 if SUPABASE_URL and SUPABASE_KEY:
     try:
@@ -25,3 +28,27 @@ def get_supabase():
 
 def get_init_error():
     return init_error
+
+
+def execute_supabase_safe(fn, retries: int = 2):
+    """Serialize synchronous supabase-py calls across threads and retry transient socket errors."""
+    last_exc = None
+    for attempt in range(retries + 1):
+        try:
+            with _supabase_lock:
+                return fn()
+        except Exception as exc:
+            last_exc = exc
+            msg = str(exc)
+            is_transient = (
+                isinstance(exc, OSError)
+                or "10035" in msg
+                or "non-blocking socket" in msg.lower()
+                or "timeout" in msg.lower()
+                or "reset by peer" in msg.lower()
+            )
+            if is_transient and attempt < retries:
+                time.sleep(0.05 * (attempt + 1))
+                continue
+            raise
+    raise last_exc

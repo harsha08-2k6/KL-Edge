@@ -26,7 +26,11 @@ from erp_scraper import (
     sync_timetable,
     filter_seating_plan,
     clone_session,
-    get_menu_data
+    close_all_http_clients,
+    clear_user_erp_session,
+    get_menu_data,
+    start_sync_metrics,
+    record_metric,
 )
 import json
 from routes.map import router as map_router
@@ -34,11 +38,11 @@ from routes.calendar import router as calendar_router
 from services.calendar_service import init_calendar_db, run_scheduled_calendar_job
 from services.lms_scraper import authenticate_lms, get_lms_assignments
 from fastapi import Header
-from supabase_client import get_supabase
+from supabase_client import get_supabase, execute_supabase_safe
 
 
 # Redis key for faculty cache
-FACULTY_CACHE_KEY = "faculty_cache_v2"
+FACULTY_CACHE_KEY = "faculty_cache_v3"
 FACULTY_CACHE_TTL_SECONDS = 86400  # 24 hours
 
 
@@ -300,43 +304,51 @@ def set_cached_cgpa(erp_id: str, data: dict):
 
 
 async def run_full_sync(payload: dict) -> dict:
-    total_start = time.time()
+    total_start = time.perf_counter()
+    metrics = start_sync_metrics()
 
     # 1. Authenticate once and reuse the valid ERP session
-    login_start = time.time()
+    login_start = time.perf_counter()
     session = await perform_login(payload)
-    login_dur = time.time() - login_start
-    print(f"[erp:sync] ERP authentication completed in {login_dur:.3f}s", flush=True)
+    login_dur = time.perf_counter() - login_start
+    metrics["erp_auth"] = login_dur
+    if os.getenv("ERP_DEBUG", "").lower() in {"1", "true", "yes"}:
+        print(f"[erp:sync] ERP authentication completed in {login_dur:.3f}s", flush=True)
 
     async def safe_sync(label, handler, fallback):
-        t0 = time.time()
+        t0 = time.perf_counter()
         try:
             res = await handler()
-            dur = time.time() - t0
-            return res, None, dur
+            dur = time.perf_counter() - t0
+            completed_iso = f"{datetime.utcnow().isoformat()}Z"
+            return res, None, dur, completed_iso
         except AppError as exc:
-            dur = time.time() - t0
+            dur = time.perf_counter() - t0
             if os.getenv("ERP_DEBUG", "").lower() in {"1", "true", "yes"}:
                 print(f"[erp:{label}] {exc.message}", flush=True)
-            return fallback, exc.message, dur
+            return fallback, exc.message, dur, None
         except Exception as exc:
-            dur = time.time() - t0
+            dur = time.perf_counter() - t0
             if os.getenv("ERP_DEBUG", "").lower() in {"1", "true", "yes"}:
                 print(f"[erp:{label}] {exc}", flush=True)
-            return fallback, str(exc), dur
+            return fallback, str(exc), dur, None
 
     erp_id = payload.get("erpId", "")
     academic_year = payload.get("academicYear", "")
     semester_id = payload.get("semesterId", "")
     force_refresh = bool(payload.get("forceRefresh") or payload.get("refreshTimetable"))
+    raw_modules = payload.get("modules")
+    requested_modules = {str(m).strip().lower() for m in raw_modules} if isinstance(raw_modules, list) and len(raw_modules) > 0 else set()
 
     feature_statuses = {}
     now_iso = f"{datetime.utcnow().isoformat()}Z"
 
     # Smart cache checks for static / infrequently changing modules
-    cached_tt = get_cached_timetable(erp_id, academic_year, semester_id) if not force_refresh else None
-    cached_seating = get_cached_seating_plan(erp_id, academic_year, semester_id) if not force_refresh else None
-    cached_cgpa = get_cached_cgpa(erp_id) if not force_refresh else None
+    t_cache_start = time.perf_counter()
+    cached_tt = get_cached_timetable(erp_id, academic_year, semester_id)
+    cached_seating = get_cached_seating_plan(erp_id, academic_year, semester_id)
+    cached_cgpa = get_cached_cgpa(erp_id)
+    record_metric("cache_ops", time.perf_counter() - t_cache_start)
 
     # Pre-cache menu-student.json once on session so all live modules share the cached menu
     try:
@@ -345,103 +357,207 @@ async def run_full_sync(payload: dict) -> dict:
         pass
 
     # Build active sync tasks dynamically:
-    # 1. Attendance is ALWAYS scraped live (changes dynamically as classes happen)
-    tasks = [
-        safe_sync("attendance", lambda: sync_attendance(payload, session=session), [])
-    ]
-    task_keys = ["attendance"]
+    tasks = []
+    task_keys = []
 
-    # 2. Timetable: only scrape live if cache is empty or student requested force refresh
-    need_tt_scrape = force_refresh or not (cached_tt and cached_tt.get("grid"))
+    need_att_scrape = (not requested_modules) or ("attendance" in requested_modules)
+    if need_att_scrape:
+        tasks.append(safe_sync("attendance", lambda: sync_attendance(payload, session=session), []))
+        task_keys.append("attendance")
+
+    # Timetable: scrape live if requested, forced, or cache empty
+    need_tt_scrape = (
+        ("timetable" in requested_modules)
+        or (not requested_modules and force_refresh)
+        or not (cached_tt and cached_tt.get("grid"))
+    )
     if need_tt_scrape:
         tasks.append(safe_sync("timetable", lambda: sync_timetable(payload, session=session), None))
         task_keys.append("timetable")
-    else:
-        print(f"[erp:sync] Timetable served from fast cache for {erp_id} (skipping 15s scrape)", flush=True)
 
-    # 3. Seating Plan: only scrape live if cache is empty or student requested force refresh
-    need_seat_scrape = force_refresh or not (cached_seating is not None and len(cached_seating) > 0)
+    # Seating Plan: scrape live if requested, forced, or cache empty
+    need_seat_scrape = (
+        ("seating" in requested_modules or "seatingplan" in requested_modules)
+        or (not requested_modules and force_refresh)
+        or (cached_seating is None or len(cached_seating) == 0)
+    )
     if need_seat_scrape:
         tasks.append(safe_sync("seating-plan", lambda: sync_seating_plan(payload, session=session), None))
         task_keys.append("seating-plan")
-    else:
-        print(f"[erp:sync] Seating plan served from fast cache for {erp_id} (skipping 14s scrape)", flush=True)
 
-    # 4. CGPA: only scrape live if cache is empty or student requested force refresh
-    need_cgpa_scrape = force_refresh or not (cached_cgpa and (cached_cgpa.get("value") is not None or cached_cgpa.get("subjects") or cached_cgpa.get("semesters")))
+    # CGPA: scrape live if requested, forced, or cache empty
+    has_cached_cgpa = bool(cached_cgpa and (cached_cgpa.get("value") is not None or cached_cgpa.get("subjects") or cached_cgpa.get("semesters")))
+    need_cgpa_scrape = (
+        ("cgpa" in requested_modules)
+        or (not requested_modules and force_refresh)
+        or not has_cached_cgpa
+    )
     if need_cgpa_scrape:
         tasks.append(safe_sync("cgpa", lambda: sync_cgpa(payload, session=session), None))
         task_keys.append("cgpa")
-    else:
-        print(f"[erp:sync] CGPA served from fast cache for {erp_id} (skipping 13s scrape)", flush=True)
 
     # Execute active sync operations concurrently using asyncio.gather
-    raw_sync_results = await asyncio.gather(*tasks, return_exceptions=True)
+    t_scrape_start = time.perf_counter()
+    session._active_requests = getattr(session, "_active_requests", 0) + 1
+    try:
+        raw_sync_results = await asyncio.gather(*tasks, return_exceptions=True)
+    finally:
+        session._active_requests = max(0, getattr(session, "_active_requests", 1) - 1)
+    scrape_wall_dur = time.perf_counter() - t_scrape_start
     results_map = dict(zip(task_keys, raw_sync_results))
 
+    # If a reused cached session expired on ERP server-side (410), trigger ONE coordinated re-login & retry
+    if getattr(session, "_reused_from_cache", False) and not payload.get("_retried_after_410"):
+        expired_detected = any(
+            (isinstance(res, tuple) and len(res) >= 2 and isinstance(res[1], str) and "session expired" in res[1].lower())
+            for res in raw_sync_results
+        )
+        if expired_detected:
+            clear_user_erp_session(erp_id)
+            retry_payload = {**payload, "forceLogin": True, "captchaSessionId": "", "_retried_after_410": True}
+            return await run_full_sync(retry_payload)
+
     # Unpack attendance result safely
-    att_res = results_map.get("attendance")
-    attendance, att_err, att_dur = ([], str(att_res), 0.0) if isinstance(att_res, Exception) else (att_res or ([], None, 0.0))
+    if need_att_scrape:
+        att_res = results_map.get("attendance")
+        attendance, att_err, att_dur, att_completed_at = ([], str(att_res), 0.0, None) if isinstance(att_res, Exception) else (att_res or ([], None, 0.0, None))
+    else:
+        attendance, att_err, att_dur, att_completed_at = ([], None, 0.0, None)
 
     # Unpack timetable result safely
     if need_tt_scrape:
         tt_res = results_map.get("timetable")
-        timetable, tt_err, tt_dur = (None, str(tt_res), 0.0) if isinstance(tt_res, Exception) else (tt_res or (None, None, 0.0))
+        timetable, tt_err, tt_dur, tt_completed_at = (None, str(tt_res), 0.0, None) if isinstance(tt_res, Exception) else (tt_res or (None, None, 0.0, None))
     else:
-        timetable, tt_err, tt_dur = (cached_tt, None, 0.0)
+        timetable, tt_err, tt_dur, tt_completed_at = (cached_tt, None, 0.0, None)
 
     # Unpack seating plan result safely
     if need_seat_scrape:
         seat_res = results_map.get("seating-plan")
-        seating_plan, seat_err, seat_dur = (None, str(seat_res), 0.0) if isinstance(seat_res, Exception) else (seat_res or (None, None, 0.0))
+        seating_plan, seat_err, seat_dur, seat_completed_at = (None, str(seat_res), 0.0, None) if isinstance(seat_res, Exception) else (seat_res or (None, None, 0.0, None))
         if seating_plan is not None:
             # Merge with existing cache cleanly without duplicates
             seating_plan = merge_seating_records(cached_seating or [], seating_plan)
             set_cached_seating_plan(erp_id, academic_year, semester_id, seating_plan)
     else:
-        seating_plan, seat_err, seat_dur = (cached_seating, None, 0.0)
+        seating_plan, seat_err, seat_dur, seat_completed_at = (cached_seating, None, 0.0, None)
 
     # Unpack cgpa result safely
     if need_cgpa_scrape:
         cgpa_res = results_map.get("cgpa")
-        cgpa, cgpa_err, cgpa_dur = (None, str(cgpa_res), 0.0) if isinstance(cgpa_res, Exception) else (cgpa_res or (None, None, 0.0))
+        cgpa, cgpa_err, cgpa_dur, cgpa_completed_at = (None, str(cgpa_res), 0.0, None) if isinstance(cgpa_res, Exception) else (cgpa_res or (None, None, 0.0, None))
         if cgpa and (cgpa.get("value") is not None or cgpa.get("subjects") or cgpa.get("semesters")):
             set_cached_cgpa(erp_id, cgpa)
     else:
-        cgpa, cgpa_err, cgpa_dur = (cached_cgpa, None, 0.0)
+        cgpa, cgpa_err, cgpa_dur, cgpa_completed_at = (cached_cgpa, None, 0.0, None)
 
-    if att_err:
+    if not need_att_scrape:
         feature_statuses["attendance"] = {
+            "status": "skipped",
+            "source": "cache",
+            "duration_seconds": 0.0
+        }
+    # Attendance processing
+    if not need_att_scrape:
+        feature_statuses["attendance"] = {
+            "requested": False,
+            "erpRequestOccurred": False,
+            "status": "skipped",
+            "source": "SKIPPED",
+            "count": 0,
+            "refreshedAt": None,
+            "duration_seconds": 0.0
+        }
+    elif att_err:
+        feature_statuses["attendance"] = {
+            "requested": True,
+            "erpRequestOccurred": True,
             "status": "failed",
-            "source": "live",
+            "source": "FAILED",
             "error": att_err,
+            "count": 0,
+            "refreshedAt": None,
             "duration_seconds": round(att_dur, 3)
         }
     elif attendance and len(attendance) > 0:
         feature_statuses["attendance"] = {
+            "requested": True,
+            "erpRequestOccurred": True,
             "status": "success",
             "source": "live",
-            "refreshedAt": now_iso,
+            "refreshedAt": att_completed_at or f"{datetime.utcnow().isoformat()}Z",
             "count": len(attendance),
             "duration_seconds": round(att_dur, 3)
         }
     else:
         feature_statuses["attendance"] = {
+            "requested": True,
+            "erpRequestOccurred": True,
             "status": "empty",
             "source": "live",
-            "refreshedAt": now_iso,
+            "refreshedAt": att_completed_at or f"{datetime.utcnow().isoformat()}Z",
             "count": 0,
             "duration_seconds": round(att_dur, 3)
         }
 
     # Timetable processing
-    if timetable and timetable.get("grid"):
+    if not need_tt_scrape:
+        if cached_tt and cached_tt.get("grid"):
+            timetable = dict(cached_tt)
+            cached_at = timetable.get("cachedAt") or timetable.get("_cached_at") or "unknown"
+            refreshed_at = timetable.get("refreshedAt") or cached_at
+            timetable["source"] = "cache"
+            timetable["cached"] = True
+            feature_statuses["timetable"] = {
+                "requested": False,
+                "erpRequestOccurred": False,
+                "status": "skipped",
+                "source": "CACHE",
+                "cached": True,
+                "cachedAt": cached_at,
+                "refreshedAt": refreshed_at,
+                "count": len(timetable.get("grid", [])),
+                "mappingsCount": len(timetable.get("mappings", [])),
+                "duration_seconds": 0.0
+            }
+        else:
+            feature_statuses["timetable"] = {
+                "requested": False,
+                "erpRequestOccurred": False,
+                "status": "skipped",
+                "source": "SKIPPED",
+                "count": 0,
+                "refreshedAt": None,
+                "duration_seconds": 0.0
+            }
+    elif tt_err:
+        if cached_tt and cached_tt.get("grid"):
+            timetable = dict(cached_tt)
+            cached_at = timetable.get("cachedAt") or timetable.get("_cached_at") or "unknown"
+            timetable["source"] = "cache"
+            timetable["cached"] = True
+            timetable["cachedAt"] = cached_at
+        feature_statuses["timetable"] = {
+            "requested": True,
+            "erpRequestOccurred": True,
+            "status": "failed",
+            "source": "FAILED",
+            "cached": False,
+            "fallbackCached": bool(cached_tt and cached_tt.get("grid")),
+            "error": tt_err,
+            "count": len(timetable.get("grid", [])) if timetable else 0,
+            "refreshedAt": None,
+            "duration_seconds": round(tt_dur, 3)
+        }
+    elif timetable and timetable.get("grid"):
         refreshed_at = timetable.get("refreshedAt") or f"{datetime.utcnow().isoformat()}Z"
         timetable["source"] = "live"
         timetable["cached"] = False
         timetable["refreshedAt"] = refreshed_at
         set_cached_timetable(erp_id, academic_year, semester_id, timetable)
         feature_statuses["timetable"] = {
+            "requested": True,
+            "erpRequestOccurred": True,
             "status": "success",
             "source": "live",
             "cached": False,
@@ -450,37 +566,10 @@ async def run_full_sync(payload: dict) -> dict:
             "mappingsCount": len(timetable.get("mappings", [])),
             "duration_seconds": round(tt_dur, 3)
         }
-        print(f"[erp:sync] Timetable source: LIVE | Refreshed at: {refreshed_at} | Rows: {feature_statuses['timetable']['count']} | Mappings: {feature_statuses['timetable']['mappingsCount']} | Duration: {tt_dur:.3f}s", flush=True)
-    elif cached_tt and cached_tt.get("grid"):
-        timetable = dict(cached_tt)
-        cached_at = timetable.get("cachedAt") or timetable.get("_cached_at") or "unknown"
-        refreshed_at = timetable.get("refreshedAt") or cached_at
-        timetable["source"] = "cache"
-        timetable["cached"] = True
-        timetable["cachedAt"] = cached_at
-        timetable["refreshedAt"] = refreshed_at
-        feature_statuses["timetable"] = {
-            "status": "cached",
-            "source": "cache",
-            "cached": True,
-            "cachedAt": cached_at,
-            "refreshedAt": refreshed_at,
-            "fallback": True,
-            "count": len(timetable.get("grid", [])),
-            "mappingsCount": len(timetable.get("mappings", [])),
-            "duration_seconds": round(tt_dur, 3)
-        }
-        print(f"[erp:sync] Timetable source: CACHE (FALLBACK) | Cached at: {cached_at} | Rows: {feature_statuses['timetable']['count']} | Mappings: {feature_statuses['timetable']['mappingsCount']}", flush=True)
-    elif tt_err:
-        feature_statuses["timetable"] = {
-            "status": "failed",
-            "source": "live",
-            "cached": False,
-            "error": tt_err,
-            "duration_seconds": round(tt_dur, 3)
-        }
     else:
         feature_statuses["timetable"] = {
+            "requested": True,
+            "erpRequestOccurred": True,
             "status": "empty",
             "source": "live",
             "cached": False,
@@ -491,91 +580,149 @@ async def run_full_sync(payload: dict) -> dict:
         }
 
     # Seating Plan processing
-    if not need_seat_scrape and cached_seating:
-        feature_statuses["seatingPlan"] = {
-            "status": "cached",
-            "source": "cache",
-            "cached": True,
-            "refreshedAt": now_iso,
-            "count": len(cached_seating),
-            "duration_seconds": 0.0
-        }
+    if not need_seat_scrape:
+        if cached_seating is not None:
+            seating_plan = cached_seating
+            feature_statuses["seatingPlan"] = {
+                "requested": False,
+                "erpRequestOccurred": False,
+                "status": "skipped",
+                "source": "CACHE",
+                "cached": True,
+                "refreshedAt": None,
+                "count": len(cached_seating),
+                "duration_seconds": 0.0
+            }
+        else:
+            feature_statuses["seatingPlan"] = {
+                "requested": False,
+                "erpRequestOccurred": False,
+                "status": "skipped",
+                "source": "SKIPPED",
+                "count": 0,
+                "refreshedAt": None,
+                "duration_seconds": 0.0
+            }
     elif seat_err:
+        if cached_seating:
+            seating_plan = cached_seating
         feature_statuses["seatingPlan"] = {
+            "requested": True,
+            "erpRequestOccurred": True,
             "status": "failed",
-            "source": "live",
+            "source": "FAILED",
+            "fallbackCached": bool(cached_seating),
             "error": seat_err,
+            "count": len(seating_plan) if seating_plan else 0,
+            "refreshedAt": None,
             "duration_seconds": round(seat_dur, 3)
         }
     elif seating_plan and len(seating_plan) > 0:
         set_cached_seating_plan(erp_id, academic_year, semester_id, seating_plan)
         feature_statuses["seatingPlan"] = {
+            "requested": True,
+            "erpRequestOccurred": True,
             "status": "success",
             "source": "live",
-            "refreshedAt": now_iso,
+            "refreshedAt": seat_completed_at or f"{datetime.utcnow().isoformat()}Z",
             "count": len(seating_plan),
             "duration_seconds": round(seat_dur, 3)
         }
     elif seating_plan is not None and len(seating_plan) == 0:
         set_cached_seating_plan(erp_id, academic_year, semester_id, [])
         feature_statuses["seatingPlan"] = {
+            "requested": True,
+            "erpRequestOccurred": True,
             "status": "empty",
             "source": "live",
-            "refreshedAt": now_iso,
+            "refreshedAt": seat_completed_at or f"{datetime.utcnow().isoformat()}Z",
             "count": 0,
             "duration_seconds": round(seat_dur, 3)
         }
     else:
         feature_statuses["seatingPlan"] = {
-            "status": "unknown",
-            "source": "live",
+            "requested": True,
+            "erpRequestOccurred": True,
+            "status": "failed",
+            "source": "FAILED",
+            "count": 0,
+            "refreshedAt": None,
             "duration_seconds": round(seat_dur, 3)
         }
 
     # CGPA processing
-    if not need_cgpa_scrape and cached_cgpa:
-        feature_statuses["cgpa"] = {
-            "status": "cached",
-            "source": "cache",
-            "cached": True,
-            "refreshedAt": now_iso,
-            "count": len(cached_cgpa.get("subjects", [])),
-            "duration_seconds": 0.0,
-            "value": cached_cgpa.get("value")
-        }
+    if not need_cgpa_scrape:
+        if cached_cgpa:
+            cgpa = cached_cgpa
+            feature_statuses["cgpa"] = {
+                "requested": False,
+                "erpRequestOccurred": False,
+                "status": "skipped",
+                "source": "CACHE",
+                "cached": True,
+                "refreshedAt": None,
+                "count": len(cached_cgpa.get("subjects", [])),
+                "duration_seconds": 0.0,
+                "value": cached_cgpa.get("value")
+            }
+        else:
+            feature_statuses["cgpa"] = {
+                "requested": False,
+                "erpRequestOccurred": False,
+                "status": "skipped",
+                "source": "SKIPPED",
+                "count": 0,
+                "refreshedAt": None,
+                "duration_seconds": 0.0
+            }
     elif cgpa_err:
+        if cached_cgpa:
+            cgpa = cached_cgpa
         feature_statuses["cgpa"] = {
+            "requested": True,
+            "erpRequestOccurred": True,
             "status": "failed",
-            "source": "live",
+            "source": "FAILED",
+            "fallbackCached": bool(cached_cgpa),
             "error": cgpa_err,
+            "count": len(cgpa.get("subjects", [])) if cgpa else 0,
+            "refreshedAt": None,
             "duration_seconds": round(cgpa_dur, 3)
         }
     elif cgpa and (cgpa.get("value") is not None or cgpa.get("subjects") or cgpa.get("semesters")):
         cgpa_count = len(cgpa.get("subjects", []))
         feature_statuses["cgpa"] = {
+            "requested": True,
+            "erpRequestOccurred": True,
             "status": "success",
             "source": "live",
-            "refreshedAt": now_iso,
+            "refreshedAt": cgpa_completed_at or f"{datetime.utcnow().isoformat()}Z",
             "count": cgpa_count,
             "duration_seconds": round(cgpa_dur, 3),
             "value": cgpa.get("value")
         }
     elif cgpa is not None:
         feature_statuses["cgpa"] = {
+            "requested": True,
+            "erpRequestOccurred": True,
             "status": "empty",
             "source": "live",
-            "refreshedAt": now_iso,
+            "refreshedAt": cgpa_completed_at or f"{datetime.utcnow().isoformat()}Z",
             "count": 0,
             "duration_seconds": round(cgpa_dur, 3)
         }
     else:
         feature_statuses["cgpa"] = {
-            "status": "unknown",
-            "source": "live",
+            "requested": True,
+            "erpRequestOccurred": True,
+            "status": "failed",
+            "source": "FAILED",
+            "count": 0,
+            "refreshedAt": None,
             "duration_seconds": round(cgpa_dur, 3)
         }
 
-    total_dur = time.time() - total_start
+    total_dur = time.perf_counter() - total_start
     features_sum_dur = round(att_dur + tt_dur + seat_dur + cgpa_dur, 3)
 
     feature_statuses["auth"] = {
@@ -585,26 +732,93 @@ async def run_full_sync(payload: dict) -> dict:
     feature_statuses["total"] = {
         "duration_seconds": round(total_dur, 3),
         "features_duration_seconds": features_sum_dur,
-        "overhead_seconds": round(max(0.0, total_dur - login_dur - features_sum_dur), 3)
+        "parallel_wall_seconds": round(scrape_wall_dur, 3),
+        "overhead_seconds": round(max(0.0, total_dur - login_dur - scrape_wall_dur), 3)
     }
 
-    tt_src = feature_statuses["timetable"].get("source", "unknown").upper()
+    # Evaluate syncStatus and dataSource ONLY across requested modules
+    req_mods = [k for k in ("attendance", "timetable", "seatingPlan", "cgpa") if feature_statuses[k].get("requested")]
+    req_live = [k for k in req_mods if feature_statuses[k].get("source") == "live" and feature_statuses[k].get("status") in ("success", "empty")]
+    req_failed = [k for k in req_mods if feature_statuses[k].get("status") == "failed"]
+    req_fallback = [k for k in req_failed if feature_statuses[k].get("fallbackCached")]
+    unreq_cached = [k for k in ("attendance", "timetable", "seatingPlan", "cgpa") if not feature_statuses[k].get("requested") and feature_statuses[k].get("source") == "CACHE"]
+
+    if req_mods and len(req_live) == len(req_mods):
+        data_source_label = "ERP"
+        sync_status_label = "LIVE_SYNCED"
+    elif req_live and req_failed:
+        data_source_label = "MIXED" if req_fallback else "ERP"
+        sync_status_label = "PARTIAL"
+    elif not req_live and (req_fallback or unreq_cached):
+        data_source_label = "CACHE"
+        sync_status_label = "CACHED_ONLY"
+    else:
+        data_source_label = "ERP"
+        sync_status_label = "FAILED"
+
+    timings_payload = {
+        "sessionValidation": round(metrics.get("session_validation", 0.0), 3),
+        "sessionCacheLookup": round(metrics.get("session_cache_lookup", 0.0), 3),
+        "httpClientRetrieval": round(metrics.get("http_client_retrieval", 0.0), 3),
+        "clientCacheHit": int(metrics.get("client_cache_hit", 0.0)),
+        "clientInit": round(metrics.get("client_init", 0.0), 3),
+        "cookieRestore": round(metrics.get("cookie_restore", 0.0), 3),
+        "clientEviction": round(metrics.get("client_eviction", 0.0), 3),
+        "lockWait": round(metrics.get("lock_wait", 0.0), 3),
+        "erpAuthNetwork": round(metrics.get("erp_auth_network", 0.0), 3),
+        "sessionPrep": round(metrics.get("session_prep", 0.0), 3),
+        "erpAuth": round(login_dur, 3),
+        "attendanceFetch": round(att_dur, 3),
+        "timetableFetch": round(tt_dur, 3),
+        "cgpaFetch": round(cgpa_dur, 3),
+        "seatingPlanFetch": round(seat_dur, 3),
+        "parallelScrapingWall": round(scrape_wall_dur, 3),
+        "htmlParsing": round(metrics.get("html_parsing", 0.0), 3),
+        "cacheOps": round(metrics.get("cache_ops", 0.0), 3),
+        "databaseOps": round(metrics.get("db_ops", 0.0), 3),
+        "totalBackend": round(total_dur, 3),
+    }
+
+    module_lines = "\n".join(
+        f"  - {m}: requested={feature_statuses[m]['requested']} | erp_req={feature_statuses[m]['erpRequestOccurred']} | "
+        f"source={feature_statuses[m]['source'].upper()} | dur={feature_statuses[m]['duration_seconds']:.3f}s | "
+        f"count={feature_statuses[m].get('count', 0)} | refreshedAt={feature_statuses[m].get('refreshedAt') or 'none'}"
+        for m in ("attendance", "timetable", "seatingPlan", "cgpa")
+    )
+
     print(
-        f"[erp:sync] Total end-to-end sync duration: {total_dur:.3f}s "
-        f"[Auth: {login_dur:.3f}s | Attendance: {att_dur:.3f}s | Timetable ({tt_src}): {tt_dur:.3f}s | "
-        f"Seating: {seat_dur:.3f}s | CGPA: {cgpa_dur:.3f}s | Sum: {features_sum_dur:.3f}s]",
+        f"[SYNC PERFORMANCE]\n"
+        f"Session cache lookup: {timings_payload['sessionCacheLookup']:.3f}s | "
+        f"HTTP client retrieval: {timings_payload['httpClientRetrieval']:.3f}s "
+        f"(hit={timings_payload['clientCacheHit']}, init={timings_payload['clientInit']:.3f}s, "
+        f"cookies={timings_payload['cookieRestore']:.3f}s, evict={timings_payload['clientEviction']:.3f}s) | "
+        f"Lock wait: {timings_payload['lockWait']:.3f}s | "
+        f"ERP auth network: {timings_payload['erpAuthNetwork']:.3f}s | "
+        f"Session prep: {timings_payload['sessionPrep']:.3f}s\n"
+        f"ERP authentication total: {timings_payload['erpAuth']:.3f}s\n"
+        f"Modules:\n{module_lines}\n"
+        f"Parallel scraping wall time: {timings_payload['parallelScrapingWall']:.3f}s\n"
+        f"HTML parsing: {timings_payload['htmlParsing']:.3f}s\n"
+        f"Database operations: {timings_payload['databaseOps']:.3f}s\n"
+        f"Total backend time: {timings_payload['totalBackend']:.3f}s\n"
+        f"Data source: {data_source_label}\n"
+        f"Sync status: {sync_status_label}",
         flush=True
     )
 
     return {
         "status": feature_statuses,
         "featureStatus": feature_statuses,
+        "syncStatus": sync_status_label,
+        "dataSource": data_source_label,
+        "timings": timings_payload,
         "attendance": attendance,
         "timetable": timetable,
         "marks": [],
         "seatingPlan": seating_plan,
         "cgpa": cgpa,
-        "syncedAt": now_iso,
+        "syncedAt": f"{datetime.utcnow().isoformat()}Z",
+        "captchaSessionId": getattr(session, "captcha_session_id", payload.get("captchaSessionId", "")),
         "totalDurationSeconds": round(total_dur, 3),
         "authDurationSeconds": round(login_dur, 3)
     }
@@ -679,6 +893,11 @@ async def startup_event():
     except Exception as e:
         print(f"[calendar:init] error: {e}", flush=True)
 
+
+@app.on_event("shutdown")
+async def shutdown_event():
+    await close_all_http_clients()
+
 raw_origins = os.getenv("FRONTEND_ORIGIN", "*")
 origin_allow_list = [origin.strip() for origin in raw_origins.split(",") if origin.strip()]
 
@@ -746,7 +965,9 @@ async def update_leaderboard(payload: StreakUpdate):
     }
     
     def _execute_upsert():
-        supabase.table("user_streaks").upsert(data, on_conflict="user_id").execute()
+        execute_supabase_safe(
+            lambda: supabase.table("user_streaks").upsert(data, on_conflict="user_id").execute()
+        )
         _leaderboard_cache.clear()  # Invalidate cached leaderboard
         _known_user_streaks.add(payload.erpId)
         _last_leaderboard_update[payload.erpId] = (payload_tuple, time.time())
@@ -801,7 +1022,9 @@ async def get_leaderboard(erpId: str, group: str = "overall"):
         all_users = cache_entry[1]
     else:
         def _fetch_all_streaks():
-            res = supabase.table("user_streaks").select("*").gt("current_streak", 0).order("current_streak", desc=True).order("active_days", desc=True).execute()
+            res = execute_supabase_safe(
+                lambda: supabase.table("user_streaks").select("*").gt("current_streak", 0).order("current_streak", desc=True).order("active_days", desc=True).execute()
+            )
             return res.data or []
 
         try:
@@ -882,14 +1105,18 @@ async def log_streak_visit(payload: VisitLog):
         t_db_start = time.perf_counter()
         # Ensure user_streaks record exists first to satisfy foreign key
         if payload.erpId not in _known_user_streaks:
-            supabase.table("user_streaks").upsert({"user_id": payload.erpId}, on_conflict="user_id").execute()
+            execute_supabase_safe(
+                lambda: supabase.table("user_streaks").upsert({"user_id": payload.erpId}, on_conflict="user_id").execute()
+            )
             _known_user_streaks.add(payload.erpId)
             
         # Upsert visit in a single database round trip
-        supabase.table("user_visits").upsert(
-            {"user_id": payload.erpId, "visit_date": today},
-            on_conflict="user_id,visit_date"
-        ).execute()
+        execute_supabase_safe(
+            lambda: supabase.table("user_visits").upsert(
+                {"user_id": payload.erpId, "visit_date": today},
+                on_conflict="user_id,visit_date"
+            ).execute()
+        )
         
         # Populate in-memory caches
         _logged_visits_cache.add(cache_key)
@@ -932,7 +1159,9 @@ async def get_streak_visits(erpId: str):
             return {"visits": cached_visits, "cached": True, "elapsedMs": round(elapsed_ms, 2)}
     
     def _fetch_visits():
-        res = supabase.table("user_visits").select("visit_date").eq("user_id", erpId).execute()
+        res = execute_supabase_safe(
+            lambda: supabase.table("user_visits").select("visit_date").eq("user_id", erpId).execute()
+        )
         return [row["visit_date"] for row in res.data]
 
     try:
@@ -1024,6 +1253,7 @@ class SyncRequest(BaseModel):
     captchaSessionId: str = ""
     forceRefresh: Optional[bool] = False
     refreshTimetable: Optional[bool] = False
+    modules: Optional[list[str]] = None
 
 
 @app.exception_handler(AppError)
@@ -1305,21 +1535,16 @@ def health_check():
 
 
 @app.get("/api/portal-status")
-def get_portal_status():
-    import requests
+async def get_portal_status():
+    import httpx
     try:
-        # Check if ERP login page is reachable (HEAD request is light)
-        r = requests.head(LOGIN_URL, timeout=4)
-        if r.status_code < 500:
-            return {"status": "online"}
-    except Exception:
-        pass
-
-    try:
-        # Fallback to GET check
-        r = requests.get(LOGIN_URL, timeout=4)
-        if r.status_code < 500:
-            return {"status": "online"}
+        async with httpx.AsyncClient(timeout=4.0, follow_redirects=True) as client:
+            r = await client.head(LOGIN_URL)
+            if r.status_code < 500:
+                return {"status": "online"}
+            r = await client.get(LOGIN_URL)
+            if r.status_code < 500:
+                return {"status": "online"}
     except Exception:
         pass
 
@@ -1340,27 +1565,17 @@ async def sync_attendance_route(body: SyncRequest):
             400
         )
 
-    session_id = body.captchaSessionId
-    if not session_id:
-        try:
-            captcha_res = await create_captcha_session()
-            session_id = captcha_res["sessionId"]
-        except Exception as exc:
-            raise AppError(f"Failed to initialize CAPTCHA session: {str(exc)}", 502)
-
-    captcha_session = get_captcha_session(session_id)
-    if not captcha_session:
-        try:
-            captcha_res = await create_captcha_session()
-            session_id = captcha_res["sessionId"]
-        except Exception as exc:
-            raise AppError(f"Failed to re-initialize CAPTCHA session: {str(exc)}", 502)
-
     payload = body.model_dump()
-    payload["captchaSessionId"] = session_id
-    
-    result = await run_full_sync(payload)
-    result["captchaSessionId"] = session_id
+    try:
+        result = await run_full_sync(payload)
+    except AppError as exc:
+        # Single retry if a reused cached ERP session had expired server-side
+        if exc.status_code == 410 and not payload.get("forceLogin"):
+            clear_user_erp_session(body.erpId)
+            retry_payload = {**payload, "forceLogin": True, "captchaSessionId": ""}
+            result = await run_full_sync(retry_payload)
+        else:
+            raise
     return result
 
 
@@ -1369,19 +1584,17 @@ async def sync_attendance_only_route(body: SyncRequest):
     if not all([body.erpId, body.password, body.academicYear, body.semesterId]):
         raise AppError("ERP ID, password, academic year, and semester are required.", 400)
 
-    session_id = body.captchaSessionId
-    if not session_id:
-        try:
-            captcha_res = await create_captcha_session()
-            session_id = captcha_res["sessionId"]
-        except Exception as exc:
-            raise AppError(f"Failed to initialize CAPTCHA session: {str(exc)}", 502)
-
     payload = body.model_dump()
-    payload["captchaSessionId"] = session_id
-
     session = await perform_login(payload)
-    attendance = await sync_attendance(payload, session=session)
+    try:
+        attendance = await sync_attendance(payload, session=session)
+    except AppError as exc:
+        if exc.status_code == 410 and getattr(session, "_reused_from_cache", False):
+            clear_user_erp_session(body.erpId)
+            session = await perform_login({**payload, "forceLogin": True, "captchaSessionId": ""})
+            attendance = await sync_attendance(payload, session=session)
+        else:
+            raise
 
     now_iso = f"{datetime.utcnow().isoformat()}Z"
     return {
@@ -1390,8 +1603,9 @@ async def sync_attendance_only_route(body: SyncRequest):
         "semesterId": body.semesterId,
         "count": len(attendance or []),
         "status": "ok",
-        "syncedAt": now_iso,
-        "captchaSessionId": session_id
+        "source": "live",
+        "syncedAt": f"{datetime.utcnow().isoformat()}Z",
+        "captchaSessionId": getattr(session, "captcha_session_id", body.captchaSessionId)
     }
 
 
@@ -1400,30 +1614,30 @@ async def sync_cgpa_only_route(body: SyncRequest):
     if not all([body.erpId, body.password]):
         raise AppError("ERP ID and password are required.", 400)
 
-    session_id = body.captchaSessionId
-    if not session_id:
-        try:
-            captcha_res = await create_captcha_session()
-            session_id = captcha_res["sessionId"]
-        except Exception as exc:
-            raise AppError(f"Failed to initialize CAPTCHA session: {str(exc)}", 502)
-
     payload = body.model_dump()
-    payload["captchaSessionId"] = session_id
 
     if not body.forceRefresh:
         cached = get_cached_cgpa(body.erpId)
         if cached and (cached.get("value") is not None or cached.get("subjects") or cached.get("semesters")):
-            return {"cgpa": cached, "status": "ok", "cached": True}
+            return {"cgpa": cached, "status": "ok", "cached": True, "source": "cache"}
 
     session = await perform_login(payload)
-    cgpa = await sync_cgpa(payload, session=session)
+    try:
+        cgpa = await sync_cgpa(payload, session=session)
+    except AppError as exc:
+        if exc.status_code == 410 and getattr(session, "_reused_from_cache", False):
+            clear_user_erp_session(body.erpId)
+            session = await perform_login({**payload, "forceLogin": True, "captchaSessionId": ""})
+            cgpa = await sync_cgpa(payload, session=session)
+        else:
+            raise
     if cgpa and (cgpa.get("value") is not None or cgpa.get("subjects") or cgpa.get("semesters")):
         set_cached_cgpa(body.erpId, cgpa)
 
     return {
         "cgpa": cgpa or {},
         "status": "ok",
+        "source": "live",
         "syncedAt": f"{datetime.utcnow().isoformat()}Z"
     }
 
@@ -1502,19 +1716,17 @@ async def sync_timetable_only_route(body: SyncRequest):
         if cached and cached.get("grid"):
             return cached
 
-    session_id = body.captchaSessionId
-    if not session_id:
-        try:
-            captcha_res = await create_captcha_session()
-            session_id = captcha_res["sessionId"]
-        except Exception as exc:
-            raise AppError(f"Failed to initialize CAPTCHA session: {str(exc)}", 502)
-
     payload = body.model_dump()
-    payload["captchaSessionId"] = session_id
-
     session = await perform_login(payload)
-    timetable = await sync_timetable(payload, session=session)
+    try:
+        timetable = await sync_timetable(payload, session=session)
+    except AppError as exc:
+        if exc.status_code == 410 and getattr(session, "_reused_from_cache", False):
+            clear_user_erp_session(body.erpId)
+            session = await perform_login({**payload, "forceLogin": True, "captchaSessionId": ""})
+            timetable = await sync_timetable(payload, session=session)
+        else:
+            raise
     if timetable and timetable.get("grid"):
         set_cached_timetable(body.erpId, body.academicYear, body.semesterId, timetable)
     return timetable
@@ -1525,19 +1737,17 @@ async def sync_seating_plan_only_route(body: SyncRequest):
     if not all([body.erpId, body.password, body.academicYear, body.semesterId]):
         raise AppError("ERP ID, password, academic year, and semester are required.", 400)
 
-    session_id = body.captchaSessionId
-    if not session_id:
-        try:
-            captcha_res = await create_captcha_session()
-            session_id = captcha_res["sessionId"]
-        except Exception as exc:
-            raise AppError(f"Failed to initialize CAPTCHA session: {str(exc)}", 502)
-
     payload = body.model_dump()
-    payload["captchaSessionId"] = session_id
-
     session = await perform_login(payload)
-    plans = await sync_seating_plan(payload, session=session)
+    try:
+        plans = await sync_seating_plan(payload, session=session)
+    except AppError as exc:
+        if exc.status_code == 410 and getattr(session, "_reused_from_cache", False):
+            clear_user_erp_session(body.erpId)
+            session = await perform_login({**payload, "forceLogin": True, "captchaSessionId": ""})
+            plans = await sync_seating_plan(payload, session=session)
+        else:
+            raise
 
     # Merge incoming plans with existing cached plans to ensure all semesters/exams are preserved
     existing_cached = get_cached_seating_plan(body.erpId, body.academicYear, body.semesterId) or []
@@ -1551,6 +1761,7 @@ async def sync_seating_plan_only_route(body: SyncRequest):
         "semesterId": body.semesterId,
         "count": len(merged_plans),
         "status": "ok",
+        "source": "live",
         "syncedAt": f"{datetime.utcnow().isoformat()}Z"
     }
 
