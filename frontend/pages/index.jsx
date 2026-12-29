@@ -172,6 +172,7 @@ export default function Home() {
   const [targetAttendance, setTargetAttendance] = useState(() => readLocal("kl-edge.target", 75));
   const syncInProgressRef = useRef(false);
   const autoSyncAttemptedRef = useRef(false);
+  const tabIdRef = useRef(`tab_${Math.random().toString(36).slice(2, 10)}`);
 
   // LMS State
   const [lmsToken, setLmsToken] = useState(() => readLocal(STORAGE_KEYS.lmsToken, null));
@@ -217,6 +218,21 @@ export default function Home() {
     }
 
     const captchaSessionId = readLocal(STORAGE_KEYS.captchaSessionId, "");
+    const SYNC_LOCK_KEY = "kl-edge.syncLock";
+    const LOCK_TTL_MS = 45000;
+    const existingLock = readLocal(SYNC_LOCK_KEY, null);
+    if (
+      existingLock &&
+      existingLock.tabId !== tabIdRef.current &&
+      (Date.now() - (existingLock.ts || 0)) < LOCK_TTL_MS
+    ) {
+      if (isManual) {
+        setMessage("Synchronization is already running in another tab.");
+      }
+      return;
+    }
+
+    writeLocal(SYNC_LOCK_KEY, { tabId: tabIdRef.current, ts: Date.now() });
     syncInProgressRef.current = true;
     setSyncBusy(true);
     setSyncStatus("SYNCING");
@@ -389,6 +405,10 @@ export default function Home() {
         );
       }
     } finally {
+      const curLock = readLocal("kl-edge.syncLock", null);
+      if (curLock?.tabId === tabIdRef.current) {
+        removeLocal("kl-edge.syncLock");
+      }
       syncInProgressRef.current = false;
       setSyncBusy(false);
       setTimeout(() => {

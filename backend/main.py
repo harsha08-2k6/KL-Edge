@@ -1,6 +1,8 @@
 import os
+import re
 import time
 import asyncio
+import logging
 from datetime import datetime, timedelta
 import sqlite3
 import base64
@@ -38,12 +40,41 @@ from routes.calendar import router as calendar_router
 from services.calendar_service import init_calendar_db, run_scheduled_calendar_job
 from services.lms_scraper import authenticate_lms, get_lms_assignments
 from fastapi import Header
-from supabase_client import get_supabase, execute_supabase_safe
+from supabase_client import get_supabase, get_thread_supabase, execute_supabase_safe
 
 
 # Redis key for faculty cache
 FACULTY_CACHE_KEY = "faculty_cache_v3"
 FACULTY_CACHE_TTL_SECONDS = 86400  # 24 hours
+BACKEND_BUILD_ID = (os.getenv("RENDER_GIT_COMMIT") or os.getenv("GIT_COMMIT") or "local")[:7]
+
+
+def mask_erp_id(erp_id: Optional[str]) -> str:
+    s = (erp_id or "").strip()
+    if len(s) >= 4:
+        return f"{s[:2]}***{s[-2:]}"
+    return "***" if s else "anon"
+
+
+class SensitiveQueryRedactionFilter(logging.Filter):
+    _PAT = re.compile(r"(?i)\b(erpId|password|captcha|token)=([^&\s\"']+)")
+
+    def _redact(self, value):
+        if isinstance(value, str):
+            return self._PAT.sub(lambda m: f"{m.group(1)}=***", value)
+        return value
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        try:
+            if isinstance(record.msg, str):
+                record.msg = self._redact(record.msg)
+            if isinstance(record.args, tuple):
+                record.args = tuple(self._redact(a) for a in record.args)
+            elif isinstance(record.args, dict):
+                record.args = {k: self._redact(v) for k, v in record.args.items()}
+        except Exception:
+            pass
+        return True
 
 
 
@@ -304,7 +335,8 @@ def set_cached_cgpa(erp_id: str, data: dict):
 
 
 async def run_full_sync(payload: dict) -> dict:
-    total_start = time.perf_counter()
+    total_start = payload.get("_original_total_start") or time.perf_counter()
+    initial_attempt_dur = payload.get("_initial_attempt_dur", 0.0)
     metrics = start_sync_metrics()
 
     # 1. Authenticate once and reuse the valid ERP session
@@ -396,13 +428,35 @@ async def run_full_sync(payload: dict) -> dict:
         tasks.append(safe_sync("cgpa", lambda: sync_cgpa(payload, session=session), None))
         task_keys.append("cgpa")
 
-    # Execute active sync operations concurrently using asyncio.gather
+    # Execute active sync operations concurrently using asyncio.gather with event-loop lag monitoring
+    loop_lag_total = 0.0
+    loop_lag_max = 0.0
+    lag_stop = asyncio.Event()
+
+    async def _monitor_loop_lag():
+        nonlocal loop_lag_total, loop_lag_max
+        interval = 0.05
+        while not lag_stop.is_set():
+            t_exp = time.perf_counter() + interval
+            await asyncio.sleep(interval)
+            lag = max(0.0, time.perf_counter() - t_exp)
+            if lag > 0.005:
+                loop_lag_total += lag
+                if lag > loop_lag_max:
+                    loop_lag_max = lag
+
+    lag_task = asyncio.create_task(_monitor_loop_lag())
     t_scrape_start = time.perf_counter()
     session._active_requests = getattr(session, "_active_requests", 0) + 1
     try:
         raw_sync_results = await asyncio.gather(*tasks, return_exceptions=True)
     finally:
         session._active_requests = max(0, getattr(session, "_active_requests", 1) - 1)
+        lag_stop.set()
+        try:
+            await lag_task
+        except Exception:
+            pass
     scrape_wall_dur = time.perf_counter() - t_scrape_start
     results_map = dict(zip(task_keys, raw_sync_results))
 
@@ -413,8 +467,22 @@ async def run_full_sync(payload: dict) -> dict:
             for res in raw_sync_results
         )
         if expired_detected:
+            failed_mod_keys = []
+            mod_name_map = {"attendance": "attendance", "timetable": "timetable", "seating-plan": "seatingPlan", "cgpa": "cgpa"}
+            for k, res in results_map.items():
+                if isinstance(res, tuple) and len(res) >= 2 and res[1]:
+                    failed_mod_keys.append(mod_name_map.get(k, k))
             clear_user_erp_session(erp_id)
-            retry_payload = {**payload, "forceLogin": True, "captchaSessionId": "", "_retried_after_410": True}
+            retry_payload = {
+                **payload,
+                "forceLogin": True,
+                "captchaSessionId": "",
+                "_retried_after_410": True,
+                "_original_total_start": total_start,
+                "_initial_attempt_dur": time.perf_counter() - total_start,
+            }
+            if failed_mod_keys:
+                retry_payload["modules"] = failed_mod_keys
             return await run_full_sync(retry_payload)
 
     # Unpack attendance result safely
@@ -438,7 +506,7 @@ async def run_full_sync(payload: dict) -> dict:
         if seating_plan is not None:
             # Merge with existing cache cleanly without duplicates
             seating_plan = merge_seating_records(cached_seating or [], seating_plan)
-            set_cached_seating_plan(erp_id, academic_year, semester_id, seating_plan)
+            await asyncio.to_thread(set_cached_seating_plan, erp_id, academic_year, semester_id, seating_plan)
     else:
         seating_plan, seat_err, seat_dur, seat_completed_at = (cached_seating, None, 0.0, None)
 
@@ -447,7 +515,7 @@ async def run_full_sync(payload: dict) -> dict:
         cgpa_res = results_map.get("cgpa")
         cgpa, cgpa_err, cgpa_dur, cgpa_completed_at = (None, str(cgpa_res), 0.0, None) if isinstance(cgpa_res, Exception) else (cgpa_res or (None, None, 0.0, None))
         if cgpa and (cgpa.get("value") is not None or cgpa.get("subjects") or cgpa.get("semesters")):
-            set_cached_cgpa(erp_id, cgpa)
+            await asyncio.to_thread(set_cached_cgpa, erp_id, cgpa)
     else:
         cgpa, cgpa_err, cgpa_dur, cgpa_completed_at = (cached_cgpa, None, 0.0, None)
 
@@ -554,7 +622,7 @@ async def run_full_sync(payload: dict) -> dict:
         timetable["source"] = "live"
         timetable["cached"] = False
         timetable["refreshedAt"] = refreshed_at
-        set_cached_timetable(erp_id, academic_year, semester_id, timetable)
+        await asyncio.to_thread(set_cached_timetable, erp_id, academic_year, semester_id, timetable)
         feature_statuses["timetable"] = {
             "requested": True,
             "erpRequestOccurred": True,
@@ -629,7 +697,7 @@ async def run_full_sync(payload: dict) -> dict:
             "duration_seconds": round(seat_dur, 3)
         }
     elif seating_plan is not None and len(seating_plan) == 0:
-        set_cached_seating_plan(erp_id, academic_year, semester_id, [])
+        await asyncio.to_thread(set_cached_seating_plan, erp_id, academic_year, semester_id, [])
         feature_statuses["seatingPlan"] = {
             "requested": True,
             "erpRequestOccurred": True,
@@ -773,9 +841,17 @@ async def run_full_sync(payload: dict) -> dict:
         "cgpaFetch": round(cgpa_dur, 3),
         "seatingPlanFetch": round(seat_dur, 3),
         "parallelScrapingWall": round(scrape_wall_dur, 3),
+        "semaphoreWait": round(metrics.get("semaphore_wait", 0.0), 3),
+        "cumulativeHttpTime": round(metrics.get("http_ttfb_body", 0.0), 3),
+        "httpTtfbBody": round(metrics.get("http_ttfb_body", 0.0), 3),
+        "redirectDur": round(metrics.get("redirect_dur", 0.0), 3),
+        "loopLagTotal": round(loop_lag_total, 3),
+        "loopLagMax": round(loop_lag_max, 3),
         "htmlParsing": round(metrics.get("html_parsing", 0.0), 3),
         "cacheOps": round(metrics.get("cache_ops", 0.0), 3),
         "databaseOps": round(metrics.get("db_ops", 0.0), 3),
+        "initialAttempt": round(initial_attempt_dur, 3),
+        "retriedAfter410": bool(payload.get("_retried_after_410", False)),
         "totalBackend": round(total_dur, 3),
     }
 
@@ -788,6 +864,7 @@ async def run_full_sync(payload: dict) -> dict:
 
     print(
         f"[SYNC PERFORMANCE]\n"
+        f"Build: backend={BACKEND_BUILD_ID} | client={payload.get('_clientBuild') or 'unknown'}\n"
         f"Session cache lookup: {timings_payload['sessionCacheLookup']:.3f}s | "
         f"HTTP client retrieval: {timings_payload['httpClientRetrieval']:.3f}s "
         f"(hit={timings_payload['clientCacheHit']}, init={timings_payload['clientInit']:.3f}s, "
@@ -797,8 +874,13 @@ async def run_full_sync(payload: dict) -> dict:
         f"Session prep: {timings_payload['sessionPrep']:.3f}s\n"
         f"ERP authentication total: {timings_payload['erpAuth']:.3f}s\n"
         f"Modules:\n{module_lines}\n"
-        f"Parallel scraping wall time: {timings_payload['parallelScrapingWall']:.3f}s\n"
-        f"HTML parsing: {timings_payload['htmlParsing']:.3f}s\n"
+        f"Parallel scraping wall time: {timings_payload['parallelScrapingWall']:.3f}s | "
+        f"Semaphore wait: {timings_payload['semaphoreWait']:.3f}s | "
+        f"Cumulative HTTP time: {timings_payload['cumulativeHttpTime']:.3f}s | "
+        f"Redirects: {timings_payload['redirectDur']:.3f}s\n"
+        f"Event-loop lag: total={timings_payload['loopLagTotal']:.3f}s, max={timings_payload['loopLagMax']:.3f}s | "
+        f"HTML parsing: {timings_payload['htmlParsing']:.3f}s | "
+        f"Initial failed attempt: {timings_payload['initialAttempt']:.3f}s (retried={timings_payload['retriedAfter410']})\n"
         f"Database operations: {timings_payload['databaseOps']:.3f}s\n"
         f"Total backend time: {timings_payload['totalBackend']:.3f}s\n"
         f"Data source: {data_source_label}\n"
@@ -811,6 +893,7 @@ async def run_full_sync(payload: dict) -> dict:
         "featureStatus": feature_statuses,
         "syncStatus": sync_status_label,
         "dataSource": data_source_label,
+        "backendBuild": BACKEND_BUILD_ID,
         "timings": timings_payload,
         "attendance": attendance,
         "timetable": timetable,
@@ -884,6 +967,7 @@ async def calendar_background_scheduler():
 
 @app.on_event("startup")
 async def startup_event():
+    logging.getLogger("uvicorn.access").addFilter(SensitiveQueryRedactionFilter())
     from services.map_db import init_db
     init_db()
     init_leaderboard_db()
@@ -965,8 +1049,9 @@ async def update_leaderboard(payload: StreakUpdate):
     }
     
     def _execute_upsert():
+        client = get_thread_supabase()
         execute_supabase_safe(
-            lambda: supabase.table("user_streaks").upsert(data, on_conflict="user_id").execute()
+            lambda: client.table("user_streaks").upsert(data, on_conflict="user_id").execute()
         )
         _leaderboard_cache.clear()  # Invalidate cached leaderboard
         _known_user_streaks.add(payload.erpId)
@@ -975,7 +1060,7 @@ async def update_leaderboard(payload: StreakUpdate):
     try:
         await asyncio.to_thread(_execute_upsert)
         elapsed_ms = (time.perf_counter() - t_start) * 1000
-        print(f"[api:leaderboard:update] user={payload.erpId} updated in {elapsed_ms:.2f}ms", flush=True)
+        print(f"[api:leaderboard:update] user={mask_erp_id(payload.erpId)} updated in {elapsed_ms:.2f}ms", flush=True)
         return {"status": "ok", "elapsedMs": round(elapsed_ms, 2)}
     except Exception as e:
         print(f"Failed to update leaderboard in Supabase: {e}", flush=True)
@@ -1022,8 +1107,9 @@ async def get_leaderboard(erpId: str, group: str = "overall"):
         all_users = cache_entry[1]
     else:
         def _fetch_all_streaks():
+            client = get_thread_supabase()
             res = execute_supabase_safe(
-                lambda: supabase.table("user_streaks").select("*").gt("current_streak", 0).order("current_streak", desc=True).order("active_days", desc=True).execute()
+                lambda: client.table("user_streaks").select("*").gt("current_streak", 0).order("current_streak", desc=True).order("active_days", desc=True).execute()
             )
             return res.data or []
 
@@ -1097,22 +1183,23 @@ async def log_streak_visit(payload: VisitLog):
     # 1. Fast in-memory check (<0.01ms) - completely avoids Supabase and network
     if cache_key in _logged_visits_cache:
         elapsed_ms = (time.perf_counter() - t_start) * 1000
-        print(f"[api:streak:log] user={payload.erpId} date={today} cached=True elapsed={elapsed_ms:.2f}ms", flush=True)
+        print(f"[api:streak:log] user={mask_erp_id(payload.erpId)} date={today} cached=True elapsed={elapsed_ms:.2f}ms", flush=True)
         return {"status": "ok", "cached": True, "elapsedMs": round(elapsed_ms, 2)}
     
     # 2. Execute database operations in a background worker thread to NEVER block the event loop
     def _execute_streak_log():
         t_db_start = time.perf_counter()
         # Ensure user_streaks record exists first to satisfy foreign key
+        client = get_thread_supabase()
         if payload.erpId not in _known_user_streaks:
             execute_supabase_safe(
-                lambda: supabase.table("user_streaks").upsert({"user_id": payload.erpId}, on_conflict="user_id").execute()
+                lambda: client.table("user_streaks").upsert({"user_id": payload.erpId}, on_conflict="user_id").execute()
             )
             _known_user_streaks.add(payload.erpId)
             
         # Upsert visit in a single database round trip
         execute_supabase_safe(
-            lambda: supabase.table("user_visits").upsert(
+            lambda: client.table("user_visits").upsert(
                 {"user_id": payload.erpId, "visit_date": today},
                 on_conflict="user_id,visit_date"
             ).execute()
@@ -1130,7 +1217,7 @@ async def log_streak_visit(payload: VisitLog):
     try:
         db_duration = await asyncio.to_thread(_execute_streak_log)
         elapsed_ms = (time.perf_counter() - t_start) * 1000
-        print(f"[api:streak:log] user={payload.erpId} date={today} db_time={db_duration:.3f}s total_elapsed={elapsed_ms:.2f}ms", flush=True)
+        print(f"[api:streak:log] user={mask_erp_id(payload.erpId)} date={today} db_time={db_duration:.3f}s total_elapsed={elapsed_ms:.2f}ms", flush=True)
         return {
             "status": "ok",
             "cached": False,
@@ -1155,12 +1242,13 @@ async def get_streak_visits(erpId: str):
         cached_ts, cached_visits = _user_visits_cache[erpId]
         if now - cached_ts < VISITS_CACHE_TTL:
             elapsed_ms = (time.perf_counter() - t_start) * 1000
-            print(f"[api:streak:visits] user={erpId} cached=True count={len(cached_visits)} elapsed={elapsed_ms:.2f}ms", flush=True)
+            print(f"[api:streak:visits] user={mask_erp_id(erpId)} cached=True count={len(cached_visits)} elapsed={elapsed_ms:.2f}ms", flush=True)
             return {"visits": cached_visits, "cached": True, "elapsedMs": round(elapsed_ms, 2)}
     
     def _fetch_visits():
+        client = get_thread_supabase()
         res = execute_supabase_safe(
-            lambda: supabase.table("user_visits").select("visit_date").eq("user_id", erpId).execute()
+            lambda: client.table("user_visits").select("visit_date").eq("user_id", erpId).execute()
         )
         return [row["visit_date"] for row in res.data]
 
@@ -1168,7 +1256,7 @@ async def get_streak_visits(erpId: str):
         visits = await asyncio.to_thread(_fetch_visits)
         _user_visits_cache[erpId] = (time.time(), visits)
         elapsed_ms = (time.perf_counter() - t_start) * 1000
-        print(f"[api:streak:visits] user={erpId} db_fetch count={len(visits)} elapsed={elapsed_ms:.2f}ms", flush=True)
+        print(f"[api:streak:visits] user={mask_erp_id(erpId)} db_fetch count={len(visits)} elapsed={elapsed_ms:.2f}ms", flush=True)
         return {"visits": visits, "cached": False, "elapsedMs": round(elapsed_ms, 2)}
     except Exception as e:
         print(f"Failed to fetch visits from Supabase: {e}", flush=True)
@@ -1531,7 +1619,7 @@ def read_root():
 
 @app.get("/health")
 def health_check():
-    return {"ok": True}
+    return {"ok": True, "backendBuild": BACKEND_BUILD_ID}
 
 
 @app.get("/api/portal-status")
@@ -1558,7 +1646,7 @@ async def get_captcha():
 
 
 @app.post("/api/sync")
-async def sync_attendance_route(body: SyncRequest):
+async def sync_attendance_route(body: SyncRequest, x_client_build: Optional[str] = Header(None)):
     if not all([body.erpId, body.password, body.academicYear, body.semesterId]):
         raise AppError(
             "ERP ID, password, academic year, and semester are required.",
@@ -1566,6 +1654,8 @@ async def sync_attendance_route(body: SyncRequest):
         )
 
     payload = body.model_dump()
+    if x_client_build:
+        payload["_clientBuild"] = x_client_build
     try:
         result = await run_full_sync(payload)
     except AppError as exc:
@@ -1658,11 +1748,11 @@ async def get_timetable_route(erpId: str, academicYear: str, semesterId: str):
     cached = get_cached_timetable(erpId, academicYear, semesterId)
     elapsed_ms = (time.perf_counter() - t_start) * 1000
     if cached:
-        print(f"[api:timetable] user={erpId} cached=True elapsed={elapsed_ms:.2f}ms", flush=True)
+        print(f"[api:timetable] user={mask_erp_id(erpId)} cached=True elapsed={elapsed_ms:.2f}ms", flush=True)
         cached_resp = dict(cached)
         cached_resp["elapsedMs"] = round(elapsed_ms, 2)
         return cached_resp
-    print(f"[api:timetable] user={erpId} cached=False elapsed={elapsed_ms:.2f}ms", flush=True)
+    print(f"[api:timetable] user={mask_erp_id(erpId)} cached=False elapsed={elapsed_ms:.2f}ms", flush=True)
     return {
         "grid": [],
         "mappings": [],
@@ -1684,7 +1774,7 @@ async def get_seating_plan_route(erpId: str, academicYear: str, semesterId: str)
         filtered = filter_seating_plan(cached, academicYear, semesterId, erpId)
         if filtered:
             elapsed_ms = (time.perf_counter() - t_start) * 1000
-            print(f"[api:seating-plan] user={erpId} count={len(filtered)} elapsed={elapsed_ms:.2f}ms", flush=True)
+            print(f"[api:seating-plan] user={mask_erp_id(erpId)} count={len(filtered)} elapsed={elapsed_ms:.2f}ms", flush=True)
             return {
                 "seatingPlan": filtered,
                 "academicYear": academicYear,
@@ -1694,7 +1784,7 @@ async def get_seating_plan_route(erpId: str, academicYear: str, semesterId: str)
                 "elapsedMs": round(elapsed_ms, 2)
             }
     elapsed_ms = (time.perf_counter() - t_start) * 1000
-    print(f"[api:seating-plan] user={erpId} count=0 elapsed={elapsed_ms:.2f}ms", flush=True)
+    print(f"[api:seating-plan] user={mask_erp_id(erpId)} count=0 elapsed={elapsed_ms:.2f}ms", flush=True)
     return {
         "seatingPlan": [],
         "academicYear": academicYear,

@@ -100,10 +100,13 @@ export async function syncAttendance({
     bodyPayload.modules = modules;
   }
 
+const CLIENT_BUILD_ID = typeof __APP_BUILD_ID__ !== "undefined" ? __APP_BUILD_ID__ : "dev";
+
   const response = await fetch(`${API_BASE}/api/sync`, {
     method: "POST",
     headers: {
-      "Content-Type": "application/json"
+      "Content-Type": "application/json",
+      "X-Client-Build": CLIENT_BUILD_ID
     },
     body: JSON.stringify(bodyPayload)
   });

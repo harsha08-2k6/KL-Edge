@@ -51,6 +51,9 @@ def start_sync_metrics() -> Dict[str, float]:
         "erp_auth_network": 0.0,
         "session_prep": 0.0,
         "erp_auth": 0.0,
+        "semaphore_wait": 0.0,
+        "http_ttfb_body": 0.0,
+        "redirect_dur": 0.0,
         "http_requests": 0.0,
         "html_parsing": 0.0,
         "cache_ops": 0.0,
@@ -404,6 +407,7 @@ def get_db_connection():
     return conn
 
 def save_captcha_session(session_id: str, data: Dict):
+    captcha_sessions_memory[session_id] = data
     if redis_client:
         try:
             redis_client.setex(f"captcha_session:{session_id}", CAPTCHA_SESSION_TTL_MS // 1000, json.dumps(data))
@@ -420,14 +424,21 @@ def save_captcha_session(session_id: str, data: Dict):
         conn.close()
     except Exception as e:
         print(f"[captcha:save] SQLite error: {e}", flush=True)
-    captcha_sessions_memory[session_id] = data
+
 
 def get_captcha_session(session_id: str) -> Optional[Dict]:
+    if not session_id:
+        return None
+    mem = captcha_sessions_memory.get(session_id)
+    if mem is not None:
+        return mem
     if redis_client:
         try:
             raw = redis_client.get(f"captcha_session:{session_id}")
             if raw:
-                return json.loads(raw)
+                val = json.loads(raw)
+                captcha_sessions_memory[session_id] = val
+                return val
         except Exception:
             pass
             
@@ -439,11 +450,13 @@ def get_captcha_session(session_id: str) -> Optional[Dict]:
         row = cursor.fetchone()
         conn.close()
         if row:
-            return json.loads(row["value"])
-    except Exception as e:
+            val = json.loads(row["value"])
+            captcha_sessions_memory[session_id] = val
+            return val
+    except Exception:
         pass
         
-    return captcha_sessions_memory.get(session_id)
+    return None
 
 
 USER_ERP_SESSION_TTL_SECONDS = 1500  # 25 minutes (ERP sessions remain valid for 20-30 min)
@@ -516,6 +529,7 @@ def clear_user_erp_session(erp_id: str) -> None:
     if not erp_id:
         return
     c_id = erp_id.strip()
+    bump_session_generation(c_id)
     key = f"user_erp_session:{c_id}"
     captcha_sessions_memory.pop(key, None)
     if redis_client:
@@ -533,6 +547,9 @@ def clear_user_erp_session(erp_id: str) -> None:
         pass
 
 
+_last_captcha_touch_persist: Dict[str, float] = {}
+
+
 def touch_captcha_session(session: httpx.AsyncClient) -> None:
     session_id = getattr(session, "captcha_session_id", None)
     if not session_id:
@@ -541,13 +558,105 @@ def touch_captcha_session(session: httpx.AsyncClient) -> None:
     if captcha_session:
         dedupe_cookies(session.cookies)
         captcha_session["cookies"] = serialize_cookies(session.cookies)
-        captcha_session["created_at"] = time.time()
-        save_captcha_session(session_id, captcha_session)
+        now = time.time()
+        captcha_session["created_at"] = now
+        captcha_sessions_memory[session_id] = captcha_session
+        # Throttle SQLite/Redis persistence to at most once every 60s to avoid blocking event loop per HTTP call
+        if now - _last_captcha_touch_persist.get(session_id, 0.0) >= 60.0:
+            _last_captcha_touch_persist[session_id] = now
+            save_captcha_session(session_id, captcha_session)
 
 MAX_HTTP_CLIENTS = int(os.getenv("ERP_MAX_HTTP_CLIENTS", "30"))
 MAX_LOGIN_LOCKS = int(os.getenv("ERP_MAX_LOGIN_LOCKS", "200"))
+ERP_MAX_CONCURRENT_REQUESTS = int(os.getenv("ERP_MAX_CONCURRENT_REQUESTS", "12"))
 _user_http_clients: "OrderedDict[str, tuple[httpx.AsyncClient, float]]" = OrderedDict()
 _user_login_locks: "OrderedDict[str, asyncio.Lock]" = OrderedDict()
+_inflight_module_tasks: Dict[tuple, asyncio.Task] = {}
+_user_session_generation: Dict[str, int] = {}
+_erp_http_semaphore: Optional[asyncio.Semaphore] = None
+
+
+def get_session_generation(erp_id: str) -> int:
+    return _user_session_generation.get((erp_id or "").strip().lower(), 0)
+
+
+def bump_session_generation(erp_id: str) -> int:
+    c_id = (erp_id or "").strip().lower()
+    if not c_id:
+        return 0
+    nxt = _user_session_generation.get(c_id, 0) + 1
+    _user_session_generation[c_id] = nxt
+    return nxt
+
+
+def _get_allowed_erp_hosts() -> set:
+    hosts = set()
+    login_host = (urlparse(LOGIN_URL).hostname or "").strip().lower()
+    if login_host:
+        hosts.add(login_host)
+    for h in os.getenv("ERP_ALLOWED_HOSTS", "").split(","):
+        h_clean = h.strip().lower()
+        if h_clean:
+            hosts.add(h_clean)
+    return hosts
+
+
+ALLOWED_ERP_HOSTS = _get_allowed_erp_hosts()
+
+
+def is_approved_erp_url(url: str) -> bool:
+    if not url:
+        return False
+    try:
+        parsed = urlparse(str(url).strip())
+        if parsed.scheme not in ("http", "https"):
+            return False
+        host = (parsed.hostname or "").strip().lower()
+        if not host:
+            return False
+        return host in ALLOWED_ERP_HOSTS
+    except Exception:
+        return False
+
+
+def _get_erp_semaphore() -> asyncio.Semaphore:
+    global _erp_http_semaphore
+    if _erp_http_semaphore is None:
+        _erp_http_semaphore = asyncio.Semaphore(ERP_MAX_CONCURRENT_REQUESTS)
+    return _erp_http_semaphore
+
+
+async def run_singleflight_module(
+    module_name: str,
+    erp_id: str,
+    academic_year: str,
+    semester_id: str,
+    coro_factory,
+    session_generation: Optional[int] = None,
+):
+    """Coalesce identical concurrent live module scrapes for the same student and session generation."""
+    c_id = (erp_id or "").strip().lower()
+    if not c_id:
+        return await coro_factory()
+    gen = session_generation if session_generation is not None else get_session_generation(c_id)
+    key = (
+        module_name,
+        c_id,
+        (academic_year or "").strip().lower(),
+        (semester_id or "").strip().lower(),
+        gen,
+    )
+    existing = _inflight_module_tasks.get(key)
+    if existing is not None and not existing.done():
+        return await asyncio.shield(existing)
+
+    task = asyncio.create_task(coro_factory())
+    _inflight_module_tasks[key] = task
+    try:
+        return await asyncio.shield(task)
+    finally:
+        if _inflight_module_tasks.get(key) is task:
+            _inflight_module_tasks.pop(key, None)
 
 
 def get_user_login_lock(erp_id: str) -> asyncio.Lock:
@@ -771,6 +880,30 @@ async def verify_session(session: httpx.AsyncClient) -> bool:
         record_metric("session_validation", time.perf_counter() - t0)
 
 
+def _solve_captcha_sync(image_bytes: bytes) -> str:
+    try:
+        import io
+        img = Image.open(io.BytesIO(image_bytes))
+        if img.mode != 'RGBA':
+            img = img.convert('RGBA')
+        bg = Image.new('RGBA', img.size, (255, 255, 255))
+        out = Image.alpha_composite(bg, img).convert('RGB')
+
+        # Increase contrast to help OCR
+        enhancer = ImageEnhance.Contrast(out)
+        out = enhancer.enhance(1.5)
+
+        buf = io.BytesIO()
+        out.save(buf, format='PNG')
+        image_bytes = buf.getvalue()
+    except Exception:
+        pass
+
+    ocr = get_ocr_client()
+    solved_text = ocr.classification(image_bytes)
+    return re.sub(r'[^a-zA-Z0-9]', '', solved_text)
+
+
 async def refresh_login_captcha(session: httpx.AsyncClient) -> tuple[str, str]:
     login_response = await session.get(LOGIN_URL, headers=build_headers(LOGIN_URL), follow_redirects=True, timeout=get_timeout())
     dedupe_cookies(session.cookies)
@@ -788,29 +921,8 @@ async def refresh_login_captcha(session: httpx.AsyncClient) -> tuple[str, str]:
     image_bytes = captcha_response.content or b""
     if not image_bytes:
         raise AppError("Captcha image was empty.", 502)
-        
-    try:
-        import io
-        img = Image.open(io.BytesIO(image_bytes))
-        if img.mode != 'RGBA':
-            img = img.convert('RGBA')
-        bg = Image.new('RGBA', img.size, (255, 255, 255))
-        out = Image.alpha_composite(bg, img).convert('RGB')
-        
-        # Increase contrast to help OCR
-        enhancer = ImageEnhance.Contrast(out)
-        out = enhancer.enhance(1.5)
-        
-        buf = io.BytesIO()
-        out.save(buf, format='PNG')
-        image_bytes = buf.getvalue()
-    except Exception as e:
-        pass
-        
-    ocr = get_ocr_client()
-    solved_text = ocr.classification(image_bytes)
-    
-    solved_text = re.sub(r'[^a-zA-Z0-9]', '', solved_text)
+
+    solved_text = await asyncio.to_thread(_solve_captcha_sync, image_bytes)
     return solved_text, login_html
 
 
@@ -940,8 +1052,6 @@ async def _perform_login_inner(payload: Dict[str, str]) -> httpx.AsyncClient:
                     print(f"[erp:login] Auto-solving captcha, attempt {attempt}/{max_attempts}...", flush=True)
                 try:
                     captcha_code, login_html = await refresh_login_captcha(session)
-                    if DEBUG_ENABLED:
-                        print(f"[erp:login] Solved captcha: '{captcha_code}'", flush=True)
                 except Exception as e:
                     if DEBUG_ENABLED:
                         print(f"[erp:login] Failed to refresh/solve captcha: {e}", flush=True)
@@ -961,7 +1071,7 @@ async def _perform_login_inner(payload: Dict[str, str]) -> httpx.AsyncClient:
                     "method": login_form.get("method"),
                     "fields": list(login_data.keys()),
                     "erpId": masked_id,
-                    "captcha": captcha_code
+                    "captcha": "***"
                 }, flush=True)
             
             csrf_token = (login_form.get("hiddenFields") or {}).get("_csrf", "")
@@ -1059,6 +1169,7 @@ async def _perform_login_inner(payload: Dict[str, str]) -> httpx.AsyncClient:
             captcha_session["session_id"] = session_id
             save_captcha_session(session_id, captcha_session)
             if erp_id:
+                bump_session_generation(erp_id)
                 save_user_erp_session(erp_id, captcha_session)
             record_metric("erp_auth_network", time.perf_counter() - t_auth_net)
             return session
@@ -1110,26 +1221,40 @@ async def request_page(
     headers: Optional[Dict[str, str]] = None,
     stream: bool = False
 ) -> httpx.Response:
+    if not is_approved_erp_url(url):
+        raise AppError(f"Blocked unapproved ERP request origin: {urlparse(url).hostname}", 400)
     t0 = time.perf_counter()
     session._active_requests = getattr(session, "_active_requests", 0) + 1
     try:
-        response = await session.get(
-            url,
-            headers=headers or build_headers(url),
-            follow_redirects=True,
-            timeout=get_timeout()
-        )
-        dedupe_cookies(session.cookies)
-        if response.is_redirect:
-            loc = response.headers.get("Location")
-            if loc:
-                response = await session.get(
-                    urljoin(str(response.url), loc),
-                    headers=headers or build_headers(str(response.url)),
-                    follow_redirects=True,
-                    timeout=get_timeout()
-                )
-                dedupe_cookies(session.cookies)
+        t_sem = time.perf_counter()
+        async with _get_erp_semaphore():
+            record_metric("semaphore_wait", time.perf_counter() - t_sem)
+            t_http = time.perf_counter()
+            response = await session.get(
+                url,
+                headers=headers or build_headers(url),
+                follow_redirects=True,
+                timeout=get_timeout()
+            )
+            record_metric("http_ttfb_body", time.perf_counter() - t_http)
+            if not is_approved_erp_url(str(response.url)):
+                raise AppError("Blocked redirect to unapproved origin.", 400)
+            dedupe_cookies(session.cookies)
+            if response.is_redirect:
+                loc = response.headers.get("Location")
+                if loc:
+                    redir_url = urljoin(str(response.url), loc)
+                    if not is_approved_erp_url(redir_url):
+                        raise AppError("Blocked redirect to unapproved origin.", 400)
+                    t_red = time.perf_counter()
+                    response = await session.get(
+                        redir_url,
+                        headers=headers or build_headers(str(response.url)),
+                        follow_redirects=True,
+                        timeout=get_timeout()
+                    )
+                    record_metric("redirect_dur", time.perf_counter() - t_red)
+                    dedupe_cookies(session.cookies)
         if response.status_code >= 400:
             response.raise_for_status()
         check_session_expiry(session, url, response)
@@ -1184,6 +1309,8 @@ async def prepare_login_stakeholder(session: httpx.AsyncClient, erp_id: str, csr
 async def submit_form(session: httpx.AsyncClient, form: Dict[str, object], data: Dict[str, str], referer: str) -> httpx.Response:
     action_url = form.get("actionUrl") or ""
     url = urljoin(referer or LOGIN_URL, action_url)
+    if not is_approved_erp_url(url):
+        raise AppError(f"Blocked unapproved ERP form origin: {urlparse(url).hostname}", 400)
     method = str(form.get("method") or "post").lower()
     
     headers_extra = {"Content-Type": "application/x-www-form-urlencoded"}
@@ -1202,41 +1329,52 @@ async def submit_form(session: httpx.AsyncClient, form: Dict[str, object], data:
     session._active_requests = getattr(session, "_active_requests", 0) + 1
 
     try:
-        if method == "get":
-            parsed_url = urlparse(url)
-            url_params = dict(parse_qsl(parsed_url.query))
-            # Merge query parameters from url into data to avoid duplicate query string keys (like 'r')
-            merged_data = {**data, **url_params}
-            base_url_no_query = parsed_url._replace(query="").geturl()
-            from urllib.parse import urlencode
-            query_string = urlencode(merged_data, safe="/")
-            full_url = f"{base_url_no_query}?{query_string}" if query_string else base_url_no_query
-            response = await session.get(
-                full_url,
-                headers=headers,
-                follow_redirects=True,
-                timeout=get_timeout()
-            )
-        else:
-            response = await session.post(
-                url,
-                data=data,
-                headers=headers,
-                follow_redirects=True,
-                timeout=get_timeout()
-            )
-
-        dedupe_cookies(session.cookies)
-        if response.is_redirect:
-            loc = response.headers.get("Location")
-            if loc:
+        t_sem = time.perf_counter()
+        async with _get_erp_semaphore():
+            record_metric("semaphore_wait", time.perf_counter() - t_sem)
+            t_http = time.perf_counter()
+            if method == "get":
+                parsed_url = urlparse(url)
+                url_params = dict(parse_qsl(parsed_url.query))
+                # Merge query parameters from url into data to avoid duplicate query string keys (like 'r')
+                merged_data = {**data, **url_params}
+                base_url_no_query = parsed_url._replace(query="").geturl()
+                from urllib.parse import urlencode
+                query_string = urlencode(merged_data, safe="/")
+                full_url = f"{base_url_no_query}?{query_string}" if query_string else base_url_no_query
                 response = await session.get(
-                    urljoin(str(response.url), loc),
-                    headers=build_headers(str(response.url)),
+                    full_url,
+                    headers=headers,
                     follow_redirects=True,
                     timeout=get_timeout()
                 )
-                dedupe_cookies(session.cookies)
+            else:
+                response = await session.post(
+                    url,
+                    data=data,
+                    headers=headers,
+                    follow_redirects=True,
+                    timeout=get_timeout()
+                )
+            record_metric("http_ttfb_body", time.perf_counter() - t_http)
+            if not is_approved_erp_url(str(response.url)):
+                raise AppError("Blocked form redirect to unapproved origin.", 400)
+            dedupe_cookies(session.cookies)
+            if response.is_redirect:
+                loc = response.headers.get("Location")
+                if loc:
+                    redir_url = urljoin(str(response.url), loc)
+                    if not is_approved_erp_url(redir_url):
+                        raise AppError("Blocked form redirect to unapproved origin.", 400)
+                    t_red = time.perf_counter()
+                    response = await session.get(
+                        redir_url,
+                        headers=build_headers(str(response.url)),
+                        follow_redirects=True,
+                        timeout=get_timeout()
+                    )
+                    record_metric("redirect_dur", time.perf_counter() - t_red)
+                    dedupe_cookies(session.cookies)
         if response.status_code >= 400:
             response.raise_for_status()
         check_session_expiry(session, url, response)
@@ -1359,7 +1497,16 @@ def build_login_form_data(form: Dict[str, object], payload: Dict[str, str]) -> D
 def looks_like_login_page(html: str) -> bool:
     if not html:
         return True
-    soup = BeautifulSoup(html, "html.parser")
+    # Fast O(N) C-level substring check avoids full BeautifulSoup DOM parsing on 99.9% of authorized ERP pages
+    if (
+        "login-form" not in html
+        and "site-login" not in html
+        and "LoginForm" not in html
+        and 'type="password"' not in html
+        and "type='password'" not in html
+    ):
+        return False
+    soup = make_soup(html)
     if soup.select_one(".site-login") or soup.select_one("#login-form"):
         return True
     for form in soup.find_all("form"):
@@ -1952,6 +2099,16 @@ def _parse_attendance_table_tag(soup) -> List[Dict[str, object]]:
 
 
 async def sync_attendance(payload: Dict[str, str], session: Optional[httpx.AsyncClient] = None) -> List[Dict[str, object]]:
+    return await run_singleflight_module(
+        "attendance",
+        payload.get("erpId", ""),
+        payload.get("academicYear", ""),
+        payload.get("semesterId", ""),
+        lambda: _sync_attendance_impl(payload, session=session),
+    )
+
+
+async def _sync_attendance_impl(payload: Dict[str, str], session: Optional[httpx.AsyncClient] = None) -> List[Dict[str, object]]:
     start_time = time.perf_counter()
     session = session or await perform_login(payload)
     ensure_device_cookie(session)
@@ -1989,7 +2146,7 @@ async def sync_attendance(payload: Dict[str, str], session: Optional[httpx.Async
             })
             resp = await session.post(ATTENDANCE_COURSELIST_URL, data=post_data, headers=headers, timeout=get_timeout())
             if resp.status_code == 200 and not looks_like_login_page(resp.text or ""):
-                parsed = parse_attendance_tables(resp.text or "")
+                parsed = await asyncio.to_thread(parse_attendance_tables, resp.text or "")
                 if parsed:
                     merged = merge_attendance_rows(parsed)
                     duration = time.perf_counter() - start_time
@@ -2006,7 +2163,7 @@ async def sync_attendance(payload: Dict[str, str], session: Optional[httpx.Async
     attendance_response = await request_page(session, attendance_url, headers=build_headers(attendance_url))
     attendance_html = attendance_response.text or ""
 
-    parsed = parse_attendance_tables(attendance_html)
+    parsed = await asyncio.to_thread(parse_attendance_tables, attendance_html)
     if parsed:
         return merge_attendance_rows(parsed)
 
@@ -2083,7 +2240,7 @@ async def sync_attendance(payload: Dict[str, str], session: Optional[httpx.Async
         except Exception:
             pass
 
-    rows = parse_attendance_tables(result_html)
+    rows = await asyncio.to_thread(parse_attendance_tables, result_html)
     if not rows:
         lowered = result_html.lower()
         if any(phrase in lowered for phrase in ["no records found", "no data", "no results", "empty", "no attendance"]):
@@ -2136,30 +2293,35 @@ def _working_url_cache_key(module: str, academic_year: str = "", semester_id: st
 
 def get_working_module_url(module: str, academic_year: str = "", semester_id: str = "") -> Optional[Dict[str, object]]:
     key = _working_url_cache_key(module, academic_year, semester_id)
+    val = None
     if key in _working_url_cache:
-        return _working_url_cache[key]
-    if redis_client:
+        val = _working_url_cache[key]
+    elif redis_client:
         try:
             raw = redis_client.get(key)
             if raw:
                 val = json.loads(raw)
-                _working_url_cache[key] = val
-                return val
         except Exception:
             pass
-    try:
-        conn = get_db_connection()
-        cursor = conn.cursor()
-        cursor.execute("SELECT value FROM kv_cache WHERE key = ?", (key,))
-        row = cursor.fetchone()
-        conn.close()
-        if row:
-            val = json.loads(row["value"])
-            if time.time() - val.get("ts", 0) < 604800:
-                _working_url_cache[key] = val
-                return val
-    except Exception:
-        pass
+    if val is None:
+        try:
+            conn = get_db_connection()
+            cursor = conn.cursor()
+            cursor.execute("SELECT value FROM kv_cache WHERE key = ?", (key,))
+            row = cursor.fetchone()
+            conn.close()
+            if row:
+                parsed = json.loads(row["value"])
+                if time.time() - parsed.get("ts", 0) < 604800:
+                    val = parsed
+        except Exception:
+            pass
+    if isinstance(val, dict) and val.get("url"):
+        if not is_approved_erp_url(val["url"]):
+            invalidate_working_module_url(module, academic_year, semester_id)
+            return None
+        _working_url_cache[key] = val
+        return val
     return None
 
 
@@ -2203,6 +2365,16 @@ def invalidate_working_module_url(module: str, academic_year: str = "", semester
 
 
 async def sync_timetable(payload: Dict[str, str], session: Optional[httpx.AsyncClient] = None) -> Dict[str, object]:
+    return await run_singleflight_module(
+        "timetable",
+        payload.get("erpId", ""),
+        payload.get("academicYear", ""),
+        payload.get("semesterId", ""),
+        lambda: _sync_timetable_impl(payload, session=session),
+    )
+
+
+async def _sync_timetable_impl(payload: Dict[str, str], session: Optional[httpx.AsyncClient] = None) -> Dict[str, object]:
     start_time = time.perf_counter()
     session = session or await perform_login(payload)
     ensure_device_cookie(session)
@@ -2252,15 +2424,17 @@ async def sync_timetable(payload: Dict[str, str], session: Optional[httpx.AsyncC
     seen_urls = set()
     last_html = ""
     last_url = ""
+    valid_pages_seen = 0
 
     async def _try_urls(urls_to_try: List[str]):
-        nonlocal last_html, last_url
+        nonlocal last_html, last_url, valid_pages_seen
         for url in urls_to_try:
             if url in seen_urls:
                 continue
             seen_urls.add(url)
             try:
                 timetable, html = await fetch_timetable_from_url(session, url, payload, csrf_token)
+                valid_pages_seen += 1
                 last_html = html
                 last_url = url
                 if timetable["grid"]:
@@ -2283,6 +2457,14 @@ async def sync_timetable(payload: Dict[str, str], session: Optional[httpx.AsyncC
                         "mappingsCount": mapping_count,
                         "duration_seconds": round(duration, 3)
                     }
+            except AppError as app_exc:
+                if app_exc.status_code in (401, 410):
+                    raise
+                if url == cached_working_url:
+                    invalidate_working_module_url("timetable", acad_year, sem_id)
+                if DEBUG_ENABLED:
+                    print(f"[erp:timetable] failed for {url}: {app_exc.message}")
+                continue
             except Exception as exc:
                 if url == cached_working_url:
                     invalidate_working_module_url("timetable", acad_year, sem_id)
@@ -2300,6 +2482,9 @@ async def sync_timetable(payload: Dict[str, str], session: Optional[httpx.AsyncC
         res_tt = await _try_urls(await _build_discovery_urls())
         if res_tt is not None:
             return res_tt
+
+    if valid_pages_seen == 0:
+        raise AppError("Failed to fetch timetable from ERP (no valid response received).", 502)
 
     if DEBUG_ENABLED and last_html:
         try:
@@ -2393,6 +2578,42 @@ NEGATIVE_URL_TTL_SECONDS = int(os.getenv("ERP_NEGATIVE_URL_TTL_SECONDS", "86400"
 MAX_NEGATIVE_URLS = 200
 
 
+def _parse_seating_and_pagination(page_html: str, payload: Dict[str, str], page_url: str) -> tuple[List[Dict[str, object]], List[str], float, float]:
+    """Single-pass lxml parse for both seating tables and pagination links (avoids double DOM parse)."""
+    t_sp = time.perf_counter()
+    soup = make_soup(page_html)
+    tables = soup.find_all("table")
+    all_results: List[Dict[str, object]] = []
+    for table in tables:
+        headers, rows = parse_table(table)
+        if not headers or not rows:
+            continue
+        if not looks_like_seating_headers(headers):
+            continue
+        context_text = ""
+        caption_tag = table.find("caption")
+        if caption_tag:
+            context_text = clean_text(caption_tag.get_text(" "))
+        else:
+            prev_h = table.find_previous(["h1", "h2", "h3", "h4", "h5", "div"])
+            if prev_h and len(clean_text(prev_h.get_text(" "))) < 150:
+                context_text = clean_text(prev_h.get_text(" "))
+        all_results.extend(parse_seating_rows(headers, rows, payload, context_text))
+    parse_sp_dur = time.perf_counter() - t_sp
+    record_metric("html_parsing", parse_sp_dur)
+
+    t_pg = time.perf_counter()
+    next_urls: List[str] = []
+    for a in soup.select("ul.pagination a[href]"):
+        href = a.get("href")
+        if href and ("page=" in href or "r=examsection" in href):
+            if re.search(r"[?&]page=1(?:&|$)", href):
+                continue
+            next_urls.append(urljoin(page_url, href))
+    pg_extract_dur = time.perf_counter() - t_pg
+    return all_results, next_urls, parse_sp_dur, pg_extract_dur
+
+
 def _strip_pagination_params(url: str) -> str:
     parsed = urlparse(url)
     qs = [(k, v) for k, v in parse_qsl(parsed.query) if k.lower() not in ("page", "per-page")]
@@ -2458,6 +2679,16 @@ def mark_negative_url(url: str) -> None:
 
 
 async def sync_seating_plan(payload: Dict[str, str], session: Optional[httpx.AsyncClient] = None) -> List[Dict[str, object]]:
+    return await run_singleflight_module(
+        "seatingPlan",
+        payload.get("erpId", ""),
+        payload.get("academicYear", ""),
+        payload.get("semesterId", ""),
+        lambda: _sync_seating_plan_impl(payload, session=session),
+    )
+
+
+async def _sync_seating_plan_impl(payload: Dict[str, str], session: Optional[httpx.AsyncClient] = None) -> List[Dict[str, object]]:
     start_time = time.perf_counter()
     session = session or await perform_login(payload)
     ensure_device_cookie(session)
@@ -2469,11 +2700,17 @@ async def sync_seating_plan(payload: Dict[str, str], session: Optional[httpx.Asy
         or get_working_module_url("seatingPlan", "", "")
     )
     cached_working_url = cached_working.get("url") if isinstance(cached_working, dict) else None
+    primary_url = urljoin(LOGIN_URL, SEATING_CANDIDATE_PATHS[0])
     skipped_negative = []
+    used_primary_seed = False
 
     if cached_working_url and not is_negative_cached_url(cached_working_url):
         print(f"[erp:seating] Working URL cache: HIT ({_strip_pagination_params(cached_working_url)})", flush=True)
         candidate_urls = [cached_working_url]
+    elif not is_negative_cached_url(primary_url):
+        print(f"[erp:seating] Working URL cache: MISS — trying primary source first ({primary_url})", flush=True)
+        candidate_urls = [primary_url]
+        used_primary_seed = True
     else:
         print("[erp:seating] Working URL cache: MISS — running discovery", flush=True)
         seating_keywords = ["seating plan", "exam seating", "seating", "room allotment", "hall ticket", "hallticket", "end exam", "end exam seating", "end semester"]
@@ -2491,7 +2728,7 @@ async def sync_seating_plan(payload: Dict[str, str], session: Optional[httpx.Asy
             elif u not in candidate_urls:
                 candidate_urls.append(u)
         if not candidate_urls:
-            candidate_urls = [urljoin(LOGIN_URL, SEATING_CANDIDATE_PATHS[0])]
+            candidate_urls = [primary_url]
 
     if skipped_negative:
         print(f"[erp:seating] Negative URL cache: HIT — skipped {len(skipped_negative)} known 404 URL(s)", flush=True)
@@ -2607,30 +2844,27 @@ async def sync_seating_plan(payload: Dict[str, str], session: Optional[httpx.Asy
                 if working_base_url is None:
                     working_base_url = _strip_pagination_params(page_url)
 
-                plans = parse_seating_tables(page_html, payload)
+                plans, next_urls, parse_sp_dur, pg_extract_dur = await asyncio.to_thread(
+                    _parse_seating_and_pagination, page_html, payload, page_url
+                )
                 for plan in plans:
                     record_seating_entry(plan)
-
-                # Extract pagination links using lxml make_soup, skipping page=1 duplicates
-                soup = make_soup(page_html)
-                for a in soup.select("ul.pagination a[href]"):
-                    href = a.get("href")
-                    if href and ("page=" in href or "r=examsection" in href):
-                        if re.search(r"[?&]page=1(?:&|$)", href):
-                            continue
-                        next_full_url = urljoin(page_url, href)
-                        if next_full_url not in visited_urls and next_full_url not in to_visit and next_full_url not in batch:
-                            to_visit.append(next_full_url)
+                for next_full_url in next_urls:
+                    if next_full_url not in visited_urls and next_full_url not in to_visit and next_full_url not in batch:
+                        to_visit.append(next_full_url)
+                if DEBUG_ENABLED:
+                    print(f"[erp:seating] Page parsed: parse={parse_sp_dur:.3f}s | pagination_extract={pg_extract_dur:.3f}s | rows={len(plans)}", flush=True)
 
             if working_base_url:
                 to_visit = [u for u in to_visit if "page=" in u]
 
     await _probe_and_paginate(candidate_urls)
 
-    # If cached working URL failed (0 pages fetched), invalidate and fall back to full discovery once
-    if pages_fetched == 0 and cached_working_url:
-        invalidate_working_module_url("seatingPlan", acad_year, sem_id)
-        invalidate_working_module_url("seatingPlan", "", "")
+    # If cached working URL or primary seed failed (0 pages fetched), invalidate and fall back to full discovery once
+    if pages_fetched == 0 and (cached_working_url or used_primary_seed):
+        if cached_working_url:
+            invalidate_working_module_url("seatingPlan", acad_year, sem_id)
+            invalidate_working_module_url("seatingPlan", "", "")
         seating_keywords = ["seating plan", "exam seating", "seating", "room allotment", "hall ticket", "hallticket", "end exam", "end exam seating", "end semester"]
         discovered_menu_links = await find_all_menu_links_by_keywords(session, seating_keywords)
         fallback_urls = []
@@ -2673,6 +2907,16 @@ async def sync_seating_plan(payload: Dict[str, str], session: Optional[httpx.Asy
 
 
 async def sync_cgpa(payload: Dict[str, str], session: Optional[httpx.AsyncClient] = None) -> Dict[str, object]:
+    return await run_singleflight_module(
+        "cgpa",
+        payload.get("erpId", ""),
+        payload.get("academicYear", ""),
+        payload.get("semesterId", ""),
+        lambda: _sync_cgpa_impl(payload, session=session),
+    )
+
+
+async def _sync_cgpa_impl(payload: Dict[str, str], session: Optional[httpx.AsyncClient] = None) -> Dict[str, object]:
     start_time = time.perf_counter()
     session = session or await perform_login(payload)
     ensure_device_cookie(session)
@@ -2703,7 +2947,7 @@ async def sync_cgpa(payload: Dict[str, str], session: Optional[httpx.AsyncClient
         response = await request_page(session, cgpa_url, headers=build_headers(cgpa_url))
         init_get_dur = time.perf_counter() - t_get
         initial_html = response.text or ""
-        parsed = parse_cgpa_html(initial_html, payload, is_overall_page=True)
+        parsed = await asyncio.to_thread(parse_cgpa_html, initial_html, payload, True)
         if parsed.get("value") is not None:
             overall_cgpa = parsed["value"]
         if parsed.get("semesters"):
@@ -2714,7 +2958,7 @@ async def sync_cgpa(payload: Dict[str, str], session: Optional[httpx.AsyncClient
         # Only submit term form if initial page did not already provide full CGPA + semester/subject breakdown
         need_term_form = (overall_cgpa is None) or (not semesters and not subjects)
         if need_term_form:
-            form = extract_term_form(initial_html, cgpa_url)
+            form = await asyncio.to_thread(extract_term_form, initial_html, cgpa_url)
             if form.get("html") and (form.get("academicSelect") or form.get("semesterSelect")):
                 try:
                     t_post = time.perf_counter()
@@ -2722,16 +2966,26 @@ async def sync_cgpa(payload: Dict[str, str], session: Optional[httpx.AsyncClient
                     form_resp = await submit_form(session, form, form_data, referer=cgpa_url)
                     form_post_dur = time.perf_counter() - t_post
                     form_html = form_resp.text or ""
-                    form_parsed = parse_cgpa_html(form_html, payload, is_overall_page=False)
+                    form_parsed = await asyncio.to_thread(parse_cgpa_html, form_html, payload, False)
                     if overall_cgpa is None and form_parsed.get("value") is not None:
                         overall_cgpa = form_parsed["value"]
                     if form_parsed.get("semesters"):
                         semesters.extend(form_parsed["semesters"])
                     if form_parsed.get("subjects"):
                         subjects.extend(form_parsed["subjects"])
+                except AppError as app_exc:
+                    if app_exc.status_code in (401, 410):
+                        raise
+                    if DEBUG_ENABLED:
+                        print(f"[erp:cgpa] Term form submission failed: {app_exc.message}", flush=True)
                 except Exception as form_exc:
                     if DEBUG_ENABLED:
                         print(f"[erp:cgpa] Term form submission failed: {form_exc}", flush=True)
+    except AppError as app_exc:
+        if app_exc.status_code in (401, 410):
+            raise
+        if DEBUG_ENABLED:
+            print(f"[erp:cgpa] Primary route searchgetmycgpa failed: {app_exc.message}", flush=True)
     except Exception as exc:
         if DEBUG_ENABLED:
             print(f"[erp:cgpa] Primary route searchgetmycgpa failed: {exc}", flush=True)
@@ -3518,23 +3772,26 @@ def extract_html_from_json(html: str) -> str:
 def extract_csrf_token(html: str) -> str:
     if not html:
         return ""
-    soup = BeautifulSoup(html, "html.parser")
+    # Fast regex check first avoids full BeautifulSoup DOM parsing on every HTTP response
+    m = re.search(r'<meta[^>]*name=["\']csrf-token["\'][^>]*content=["\']([^"\']+)["\']', html, re.IGNORECASE)
+    if m:
+        return m.group(1)
+    m = re.search(r'<meta[^>]*content=["\']([^"\']+)["\'][^>]*name=["\']csrf-token["\']', html, re.IGNORECASE)
+    if m:
+        return m.group(1)
+    m = re.search(r'<input[^>]*name=["\']_csrf["\'][^>]*value=["\']([^"\']+)["\']', html, re.IGNORECASE)
+    if m:
+        return m.group(1)
+    m = re.search(r'yii\.getCsrfToken\s*=\s*function\(\)\s*\{\s*return\s*["\']([^"\']+)["\']', html)
+    if m:
+        return m.group(1)
+    soup = make_soup(html)
     meta = soup.find("meta", {"name": "csrf-token"})
     if meta and meta.get("content"):
         return meta.get("content")
     input_tag = soup.find("input", {"name": "_csrf"})
     if input_tag and input_tag.get("value"):
         return input_tag.get("value")
-    # Regex fallback in case BeautifulSoup missed script/head or dynamic string
-    m = re.search(r'name=["\']csrf-token["\']\s+content=["\']([^"\']+)["\']', html)
-    if m:
-        return m.group(1)
-    m = re.search(r'name=["\']_csrf["\']\s+value=["\']([^"\']+)["\']', html)
-    if m:
-        return m.group(1)
-    m = re.search(r'yii\.getCsrfToken\s*=\s*function\(\)\s*\{\s*return\s*["\']([^"\']+)["\']', html)
-    if m:
-        return m.group(1)
     return ""
 
 
@@ -4267,11 +4524,11 @@ async def fetch_timetable_from_url(
     # Check if login page was returned (session expired or invalid)
     if looks_like_login_page(html):
         print(f"[erp:timetable] Warning: Received login page instead of timetable ({get_dur:.3f}s).", flush=True)
-        return {"grid": [], "mappings": []}, html
+        raise AppError("ERP session expired. Please re-authenticate.", 410)
 
     # Check if timetable grid is already present on page without form submission
     t_parse = time.perf_counter()
-    timetable = parse_timetable_html(html)
+    timetable = await asyncio.to_thread(parse_timetable_html, html)
     parse_dur = time.perf_counter() - t_parse
     if timetable["grid"]:
         print(f"[erp:timetable] Direct timetable loaded: get={get_dur:.3f}s | parse={parse_dur:.3f}s | rows={len(timetable['grid'])}", flush=True)
@@ -4279,9 +4536,13 @@ async def fetch_timetable_from_url(
 
     # 2. Inspect its HTML for the academic-year and semester form fields
     t_inspect = time.perf_counter()
-    form = extract_timetable_form(html, url)
-    soup = make_soup(html)
-    form_tag = make_soup(form.get("html") or "").find("form")
+    def _inspect_tt_dom(raw_html: str, page_url: str):
+        f_obj = extract_timetable_form(raw_html, page_url)
+        s_obj = make_soup(raw_html)
+        ft_obj = make_soup(f_obj.get("html") or "").find("form")
+        return f_obj, s_obj, ft_obj
+
+    form, soup, form_tag = await asyncio.to_thread(_inspect_tt_dom, html, url)
 
     academic_select = form.get("academicSelect") or ""
     semester_select = form.get("semesterSelect") or ""
@@ -4340,7 +4601,7 @@ async def fetch_timetable_from_url(
 
         # 4. Parse the returned timetable records
         t_p2 = time.perf_counter()
-        timetable = parse_timetable_html(res_html)
+        timetable = await asyncio.to_thread(parse_timetable_html, res_html)
         parse_dur += time.perf_counter() - t_p2
         if timetable["grid"]:
             print(

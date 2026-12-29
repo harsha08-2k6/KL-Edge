@@ -9,10 +9,10 @@ load_dotenv()
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip()
 SUPABASE_KEY = os.getenv("SUPABASE_KEY", "").strip()
 
-# Initialize Supabase client
+# Initialize primary Supabase client
 supabase: Client = None
 init_error = None
-_supabase_lock = threading.Lock()
+_thread_local = threading.local()
 
 if SUPABASE_URL and SUPABASE_KEY:
     try:
@@ -23,20 +23,30 @@ if SUPABASE_URL and SUPABASE_KEY:
 else:
     init_error = f"Missing env vars. URL present: {bool(SUPABASE_URL)}, Key present: {bool(SUPABASE_KEY)}"
 
+
 def get_supabase():
     return supabase
+
+
+def get_thread_supabase() -> Client:
+    """Return a thread-local Supabase client so concurrent threads never share one httpx.Client."""
+    client = getattr(_thread_local, "client", None)
+    if client is None and SUPABASE_URL and SUPABASE_KEY:
+        client = create_client(SUPABASE_URL, SUPABASE_KEY)
+        _thread_local.client = client
+    return client or supabase
+
 
 def get_init_error():
     return init_error
 
 
 def execute_supabase_safe(fn, retries: int = 2):
-    """Serialize synchronous supabase-py calls across threads and retry transient socket errors."""
+    """Execute a synchronous supabase-py call with bounded retry on transient socket errors."""
     last_exc = None
     for attempt in range(retries + 1):
         try:
-            with _supabase_lock:
-                return fn()
+            return fn()
         except Exception as exc:
             last_exc = exc
             msg = str(exc)
