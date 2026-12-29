@@ -6,6 +6,7 @@ import { Footer } from "../components/Footer.jsx";
 import { Toast } from "../components/Toast.jsx";
 import { GlassCard, GlassPanel, GlassButton, GlassProgressBar, GlassSectionHeader, GlassModal, GlassInput } from "../components/glass/index.js";
 import { syncAttendance, connectLMS, disconnectLMS, syncLMS } from "../utils/api.js";
+import { SYNC_INTERVALS_MS, getModulesToFetch } from "../utils/syncPolicy.js";
 import { readLocal, STORAGE_KEYS, writeLocal, removeLocal, mergeSeatingPlans } from "../utils/storage.js";
 import { processSyncUpdates, formatNotificationDay, getSlotTimeText } from "../utils/notifications.js";
 import {
@@ -172,6 +173,8 @@ export default function Home() {
   const [targetAttendance, setTargetAttendance] = useState(() => readLocal("kl-edge.target", 75));
   const syncInProgressRef = useRef(false);
   const autoSyncAttemptedRef = useRef(false);
+  const rawSubjectsRef = useRef(rawSubjects);
+  rawSubjectsRef.current = rawSubjects;
   const tabIdRef = useRef(`tab_${Math.random().toString(36).slice(2, 10)}`);
 
   // LMS State
@@ -199,8 +202,9 @@ export default function Home() {
     setTargetAttendance(readLocal("kl-edge.target", 75));
   }, []);
 
-  const performBackgroundSync = useCallback(async (isManual = false) => {
+  const performBackgroundSync = useCallback(async (isManual = false, trigger = null) => {
     if (syncInProgressRef.current) return;
+    const syncTrigger = trigger || (isManual ? "MANUAL" : "AUTO_15MIN");
 
     const credentials = readLocal(STORAGE_KEYS.credentials, {});
     const syncOptions = readLocal(STORAGE_KEYS.syncOptions, {});
@@ -245,29 +249,18 @@ export default function Home() {
 
     try {
       const customIntervals = readLocal(STORAGE_KEYS.syncIntervals, {});
-      const TIMETABLE_TTL_MS = customIntervals.timetableMs ?? (6 * 60 * 60 * 1000);
-      const SEATING_TTL_MS = customIntervals.seatingPlanMs ?? (6 * 60 * 60 * 1000);
-      const CGPA_TTL_MS = customIntervals.cgpaMs ?? (24 * 60 * 60 * 1000);
       const nowMs = Date.now();
-
-      const isStale = (isoStr, ttlMs) => {
-        if (!isoStr) return true;
-        const ts = new Date(isoStr).getTime();
-        return isNaN(ts) || (nowMs - ts) >= ttlMs;
-      };
-
-      const existingTt = readLocal(STORAGE_KEYS.timetable, null);
-      const existingSeat = readLocal(STORAGE_KEYS.seatingPlan, []);
+      const existingSeat = readLocal(STORAGE_KEYS.seatingPlan, null);
       const existingCgpa = readLocal(STORAGE_KEYS.cgpa, null);
 
-      const modulesToFetch = isManual
-        ? ["attendance", "timetable", "seatingPlan", "cgpa"]
-        : [
-            "attendance",
-            ...(!existingTt?.grid?.length || isStale(moduleRefreshedAt.timetable, TIMETABLE_TTL_MS) ? ["timetable"] : []),
-            ...(!existingSeat?.length || isStale(moduleRefreshedAt.seatingPlan, SEATING_TTL_MS) ? ["seatingPlan"] : []),
-            ...(!existingCgpa || isStale(moduleRefreshedAt.cgpa, CGPA_TTL_MS) ? ["cgpa"] : [])
-          ];
+      const modulesToFetch = getModulesToFetch({
+        isManual,
+        customIntervals,
+        moduleRefreshedAt,
+        existingSeat,
+        existingCgpa,
+        nowMs
+      });
 
       const res = await syncAttendance({
         ...credentials,
@@ -275,7 +268,8 @@ export default function Home() {
         captcha: "",
         captchaSessionId,
         forceRefresh: isManual,
-        modules: modulesToFetch
+        modules: modulesToFetch,
+        syncTrigger
       });
 
       if (res?.captchaSessionId) {
@@ -296,8 +290,8 @@ export default function Home() {
         const st = fs?.[mod];
         if (isLiveSuccess(mod)) {
           liveCount += 1;
-          moduleRefreshedAt[mod] = syncedIso;
-        } else if (st?.status === "cached") {
+          moduleRefreshedAt[mod] = st?.refreshedAt || syncedIso;
+        } else if (st?.fallbackCached || String(st?.source || "").toUpperCase() === "CACHE") {
           cachedCount += 1;
         } else if (st?.status === "failed") {
           failedCount += 1;
@@ -314,16 +308,22 @@ export default function Home() {
         writeLocal(STORAGE_KEYS.timetableStatus, {
           status: fs?.timetable?.status || "ok",
           source: fs?.timetable?.source || (res.timetable.cached ? "cache" : "live"),
-          refreshedAt: res.timetable.refreshedAt || syncedIso,
+          refreshedAt: isLiveSuccess("timetable")
+            ? (res.timetable.refreshedAt || fs?.timetable?.refreshedAt || syncedIso)
+            : (res.timetable.refreshedAt || prevMeta?.moduleRefreshedAt?.timetable || null),
           cachedAt: res.timetable.cachedAt || null,
           mappingsCount: (res.timetable.mappings || []).length,
           message: res.timetable.message || ""
         });
       }
 
-      if (Array.isArray(res?.seatingPlan) && res.seatingPlan.length > 0) {
-        const existingPlans = readLocal(STORAGE_KEYS.seatingPlan, []);
-        writeLocal(STORAGE_KEYS.seatingPlan, mergeSeatingPlans(existingPlans, res.seatingPlan));
+      if (isLiveSuccess("seatingPlan") && Array.isArray(res?.seatingPlan)) {
+        if (res.seatingPlan.length > 0) {
+          const existingPlans = readLocal(STORAGE_KEYS.seatingPlan, []);
+          writeLocal(STORAGE_KEYS.seatingPlan, mergeSeatingPlans(existingPlans, res.seatingPlan));
+        } else if (!Array.isArray(existingSeat)) {
+          writeLocal(STORAGE_KEYS.seatingPlan, []);
+        }
       }
 
       if (res?.cgpa && (res.cgpa.value != null || res.cgpa.subjects?.length > 0 || res.cgpa.semesters?.length > 0)) {
@@ -335,7 +335,7 @@ export default function Home() {
         computedStatus = "LIVE_SYNCED";
       } else if (liveCount > 0) {
         computedStatus = "PARTIAL";
-      } else if (cachedCount > 0 || fs?.timetable?.fallbackCached || rawSubjects?.length > 0) {
+      } else if (cachedCount > 0 || fs?.timetable?.fallbackCached || rawSubjectsRef.current?.length > 0) {
         computedStatus = "CACHED_ONLY";
       }
 
@@ -386,7 +386,7 @@ export default function Home() {
       }
     } catch (error) {
       console.error("Sync failed:", error);
-      const hasCached = rawSubjects?.length > 0;
+      const hasCached = rawSubjectsRef.current?.length > 0;
       const failStatus = hasCached ? "CACHED_ONLY" : "FAILED";
       setSyncStatus(failStatus);
       writeLocal(STORAGE_KEYS.syncMeta, {
@@ -415,7 +415,7 @@ export default function Home() {
         setSyncStatus("IDLE");
       }, 5000);
     }
-  }, [loadLocalData, rawSubjects]);
+  }, [loadLocalData]);
 
   const toggleNotificationsPanel = useCallback(() => {
     setShowNotificationsPanel((prev) => {
@@ -491,13 +491,13 @@ export default function Home() {
     setLmsLastSynced(null);
   };
 
-  const checkFreshnessAndSync = useCallback(async (isUserAction = false) => {
+  const checkFreshnessAndSync = useCallback(async (isUserAction = false, trigger = "AUTO_15MIN") => {
     if (syncInProgressRef.current) return;
     if (typeof navigator !== "undefined" && !navigator.onLine) return;
 
     const lastUp = readLocal(STORAGE_KEYS.lastUpdated, null);
     const lastAttempt = readLocal("kl-edge.lastSyncAttempt", null);
-    const SYNC_INTERVAL = 15 * 60 * 1000; // 15 minutes
+    const SYNC_INTERVAL = SYNC_INTERVALS_MS.attendance; // 15 minutes (900,000 ms)
     const ATTEMPT_COOLDOWN = 5 * 60 * 1000; // 5 minutes cooldown for background checks
     const now = Date.now();
 
@@ -519,7 +519,7 @@ export default function Home() {
       // If user actively opens/focuses the app, OR if the background cooldown has expired, trigger sync
       if (isUserAction || isAttemptExpired) {
         writeLocal("kl-edge.lastSyncAttempt", now);
-        await performBackgroundSync(false);
+        await performBackgroundSync(false, trigger);
       }
     }
   }, [performBackgroundSync]);
@@ -527,7 +527,7 @@ export default function Home() {
   const handleFullResync = useCallback(async () => {
     const lmsTok = readLocal(STORAGE_KEYS.lmsToken, null);
     const tasks = [
-      performBackgroundSync(true),
+      performBackgroundSync(true, "MANUAL"),
       updateStreak()
     ];
     if (lmsTok) {
@@ -542,9 +542,10 @@ export default function Home() {
 
   useEffect(() => {
     let timeout;
-    if (hasCredentials) {
+    if (hasCredentials && !autoSyncAttemptedRef.current) {
+      autoSyncAttemptedRef.current = true;
       timeout = setTimeout(() => {
-        void checkFreshnessAndSync(true).catch(() => {});
+        void checkFreshnessAndSync(true, "INITIAL_LOAD").catch(() => {});
       }, 100);
     }
     return () => clearTimeout(timeout);
@@ -556,7 +557,7 @@ export default function Home() {
       if (document.visibilityState === "visible") {
         clearTimeout(timeoutId);
         timeoutId = setTimeout(() => {
-          void checkFreshnessAndSync(true);
+          void checkFreshnessAndSync(true, "AUTO_15MIN");
         }, 2000); // Wait 2s for network to stabilize after device wake
       }
     };
@@ -580,7 +581,7 @@ export default function Home() {
 
       // Fallback periodic sync check if wake-up events were missed or failed
       if (document.visibilityState === "visible") {
-        void checkFreshnessAndSync(false);
+        void checkFreshnessAndSync(false, "AUTO_15MIN");
       }
     }, 30000);
     return () => clearInterval(interval);

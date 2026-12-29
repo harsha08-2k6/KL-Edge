@@ -139,7 +139,7 @@ export default function Settings() {
     saveSyncOptions();
 
     try {
-      const payload = await syncAttendance({ erpId, password, captcha, academicYear, semesterId, captchaSessionId });
+      const payload = await syncAttendance({ erpId, password, captcha, academicYear, semesterId, captchaSessionId, syncTrigger: "INITIAL_LOAD" });
       processSyncUpdates(payload);
       const timetable = { ...(payload.timetable || {}), academicYear, semesterId };
       writeLocal(STORAGE_KEYS.attendance, payload.attendance);

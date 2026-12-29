@@ -33,7 +33,7 @@ export async function syncAttendanceOnly({ erpId, password, captcha = "", academ
       headers: {
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({ erpId, password, captcha, academicYear, semesterId, captchaSessionId, forceRefresh })
+      body: JSON.stringify({ erpId, password, captcha, academicYear, semesterId, captchaSessionId, forceRefresh, syncTrigger: "MODULE_REFRESH" })
     });
 
     if (response.status === 404) {
@@ -65,7 +65,7 @@ export async function syncCgpaOnly({ erpId, password, captcha = "", academicYear
     const response = await fetch(`${API_BASE}/api/cgpa/sync`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ erpId, password, captcha, academicYear, semesterId, captchaSessionId, forceRefresh })
+      body: JSON.stringify({ erpId, password, captcha, academicYear, semesterId, captchaSessionId, forceRefresh, syncTrigger: "MODULE_REFRESH" })
     });
     if (!response.ok) return null;
     return await response.json();
@@ -83,7 +83,8 @@ export async function syncAttendance({
   captchaSessionId = "",
   forceRefresh = false,
   refreshTimetable = false,
-  modules = null
+  modules = null,
+  syncTrigger = null
 }) {
   const t0 = performance.now();
   const bodyPayload = {
@@ -98,6 +99,9 @@ export async function syncAttendance({
   };
   if (modules) {
     bodyPayload.modules = modules;
+  }
+  if (syncTrigger) {
+    bodyPayload.syncTrigger = syncTrigger;
   }
 
 const CLIENT_BUILD_ID = typeof __APP_BUILD_ID__ !== "undefined" ? __APP_BUILD_ID__ : "dev";
@@ -139,7 +143,7 @@ export async function syncTimetableOnly({ erpId, password, captcha = "", academi
     headers: {
       "Content-Type": "application/json"
     },
-    body: JSON.stringify({ erpId, password, captcha, academicYear, semesterId, captchaSessionId, forceRefresh })
+    body: JSON.stringify({ erpId, password, captcha, academicYear, semesterId, captchaSessionId, forceRefresh, syncTrigger: "MODULE_REFRESH" })
   });
 
   let payload;

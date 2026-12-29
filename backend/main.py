@@ -295,21 +295,41 @@ def make_seating_cache_key(erp_id: str, academic_year: str, semester_id: str) ->
     return f"seating:{c_id}:{c_year}:{c_sem}"
 
 
+def make_seating_meta_cache_key(erp_id: str, academic_year: str, semester_id: str) -> str:
+    c_id = (erp_id or "").strip().lower()
+    c_year = (academic_year or "").strip().lower().replace(" ", "")
+    c_sem = (semester_id or "").strip().lower().replace(" ", "")
+    return f"seating_meta:{c_id}:{c_year}:{c_sem}"
+
+
 def get_cached_seating_plan(erp_id: str, academic_year: str, semester_id: str) -> Optional[list]:
     if not erp_id or not academic_year or not semester_id:
         return None
     key = make_seating_cache_key(erp_id, academic_year, semester_id)
     cached = get_cached_json(key)
-    if cached and isinstance(cached, list):
+    if isinstance(cached, list):
         return cached
     return None
 
 
-def set_cached_seating_plan(erp_id: str, academic_year: str, semester_id: str, data: list):
+def get_cached_seating_meta(erp_id: str, academic_year: str, semester_id: str) -> Optional[dict]:
+    if not erp_id or not academic_year or not semester_id:
+        return None
+    key = make_seating_meta_cache_key(erp_id, academic_year, semester_id)
+    meta = get_cached_json(key)
+    if isinstance(meta, dict):
+        return meta
+    return None
+
+
+def set_cached_seating_plan(erp_id: str, academic_year: str, semester_id: str, data: list, refreshed_at: Optional[str] = None):
     if not erp_id or not academic_year or not semester_id or data is None:
         return
     key = make_seating_cache_key(erp_id, academic_year, semester_id)
     set_cached_json(key, data)
+    now_iso = f"{datetime.utcnow().isoformat()}Z"
+    meta_key = make_seating_meta_cache_key(erp_id, academic_year, semester_id)
+    set_cached_json(meta_key, {"refreshedAt": refreshed_at or now_iso, "cachedAt": now_iso})
 
 
 def make_cgpa_cache_key(erp_id: str) -> str:
@@ -331,7 +351,12 @@ def set_cached_cgpa(erp_id: str, data: dict):
     if not erp_id or not data:
         return
     key = make_cgpa_cache_key(erp_id)
-    set_cached_json(key, data)
+    to_store = dict(data)
+    now_iso = f"{datetime.utcnow().isoformat()}Z"
+    to_store["_cached_at"] = now_iso
+    to_store["cachedAt"] = now_iso
+    to_store["refreshedAt"] = data.get("refreshedAt") or now_iso
+    set_cached_json(key, to_store)
 
 
 async def run_full_sync(payload: dict) -> dict:
@@ -371,6 +396,15 @@ async def run_full_sync(payload: dict) -> dict:
     force_refresh = bool(payload.get("forceRefresh") or payload.get("refreshTimetable"))
     raw_modules = payload.get("modules")
     requested_modules = {str(m).strip().lower() for m in raw_modules} if isinstance(raw_modules, list) and len(raw_modules) > 0 else set()
+    raw_trigger = str(payload.get("syncTrigger") or "").strip().upper()
+    if raw_trigger in {"AUTO_15MIN", "MANUAL", "INITIAL_LOAD", "MODULE_REFRESH"}:
+        sync_trigger = raw_trigger
+    elif force_refresh or not requested_modules:
+        sync_trigger = "MANUAL"
+    elif len(requested_modules) == 1:
+        sync_trigger = "MODULE_REFRESH"
+    else:
+        sync_trigger = "AUTO_15MIN"
 
     feature_statuses = {}
     now_iso = f"{datetime.utcnow().isoformat()}Z"
@@ -379,6 +413,7 @@ async def run_full_sync(payload: dict) -> dict:
     t_cache_start = time.perf_counter()
     cached_tt = get_cached_timetable(erp_id, academic_year, semester_id)
     cached_seating = get_cached_seating_plan(erp_id, academic_year, semester_id)
+    cached_seating_meta = get_cached_seating_meta(erp_id, academic_year, semester_id) if cached_seating is not None else None
     cached_cgpa = get_cached_cgpa(erp_id)
     record_metric("cache_ops", time.perf_counter() - t_cache_start)
 
@@ -407,11 +442,11 @@ async def run_full_sync(payload: dict) -> dict:
         tasks.append(safe_sync("timetable", lambda: sync_timetable(payload, session=session), None))
         task_keys.append("timetable")
 
-    # Seating Plan: scrape live if requested, forced, or cache empty
+    # Seating Plan: scrape live if requested, forced, or never cached (empty [] is valid cached data)
     need_seat_scrape = (
         ("seating" in requested_modules or "seatingplan" in requested_modules)
         or (not requested_modules and force_refresh)
-        or (cached_seating is None or len(cached_seating) == 0)
+        or (cached_seating is None)
     )
     if need_seat_scrape:
         tasks.append(safe_sync("seating-plan", lambda: sync_seating_plan(payload, session=session), None))
@@ -506,7 +541,7 @@ async def run_full_sync(payload: dict) -> dict:
         if seating_plan is not None:
             # Merge with existing cache cleanly without duplicates
             seating_plan = merge_seating_records(cached_seating or [], seating_plan)
-            await asyncio.to_thread(set_cached_seating_plan, erp_id, academic_year, semester_id, seating_plan)
+            await asyncio.to_thread(set_cached_seating_plan, erp_id, academic_year, semester_id, seating_plan, seat_completed_at or now_iso)
     else:
         seating_plan, seat_err, seat_dur, seat_completed_at = (cached_seating, None, 0.0, None)
 
@@ -515,16 +550,11 @@ async def run_full_sync(payload: dict) -> dict:
         cgpa_res = results_map.get("cgpa")
         cgpa, cgpa_err, cgpa_dur, cgpa_completed_at = (None, str(cgpa_res), 0.0, None) if isinstance(cgpa_res, Exception) else (cgpa_res or (None, None, 0.0, None))
         if cgpa and (cgpa.get("value") is not None or cgpa.get("subjects") or cgpa.get("semesters")):
+            cgpa["refreshedAt"] = cgpa_completed_at or f"{datetime.utcnow().isoformat()}Z"
             await asyncio.to_thread(set_cached_cgpa, erp_id, cgpa)
     else:
         cgpa, cgpa_err, cgpa_dur, cgpa_completed_at = (cached_cgpa, None, 0.0, None)
 
-    if not need_att_scrape:
-        feature_statuses["attendance"] = {
-            "status": "skipped",
-            "source": "cache",
-            "duration_seconds": 0.0
-        }
     # Attendance processing
     if not need_att_scrape:
         feature_statuses["attendance"] = {
@@ -651,13 +681,14 @@ async def run_full_sync(payload: dict) -> dict:
     if not need_seat_scrape:
         if cached_seating is not None:
             seating_plan = cached_seating
+            cached_seat_refreshed = cached_seating_meta.get("refreshedAt") if cached_seating_meta else None
             feature_statuses["seatingPlan"] = {
                 "requested": False,
                 "erpRequestOccurred": False,
                 "status": "skipped",
                 "source": "CACHE",
                 "cached": True,
-                "refreshedAt": None,
+                "refreshedAt": cached_seat_refreshed,
                 "count": len(cached_seating),
                 "duration_seconds": 0.0
             }
@@ -685,25 +716,25 @@ async def run_full_sync(payload: dict) -> dict:
             "refreshedAt": None,
             "duration_seconds": round(seat_dur, 3)
         }
-    elif seating_plan and len(seating_plan) > 0:
-        set_cached_seating_plan(erp_id, academic_year, semester_id, seating_plan)
+    elif seating_plan is not None and len(seating_plan) > 0:
+        seat_refreshed_at = seat_completed_at or f"{datetime.utcnow().isoformat()}Z"
         feature_statuses["seatingPlan"] = {
             "requested": True,
             "erpRequestOccurred": True,
             "status": "success",
             "source": "live",
-            "refreshedAt": seat_completed_at or f"{datetime.utcnow().isoformat()}Z",
+            "refreshedAt": seat_refreshed_at,
             "count": len(seating_plan),
             "duration_seconds": round(seat_dur, 3)
         }
     elif seating_plan is not None and len(seating_plan) == 0:
-        await asyncio.to_thread(set_cached_seating_plan, erp_id, academic_year, semester_id, [])
+        seat_refreshed_at = seat_completed_at or f"{datetime.utcnow().isoformat()}Z"
         feature_statuses["seatingPlan"] = {
             "requested": True,
             "erpRequestOccurred": True,
             "status": "empty",
             "source": "live",
-            "refreshedAt": seat_completed_at or f"{datetime.utcnow().isoformat()}Z",
+            "refreshedAt": seat_refreshed_at,
             "count": 0,
             "duration_seconds": round(seat_dur, 3)
         }
@@ -722,13 +753,18 @@ async def run_full_sync(payload: dict) -> dict:
     if not need_cgpa_scrape:
         if cached_cgpa:
             cgpa = cached_cgpa
+            cached_cgpa_refreshed = (
+                cached_cgpa.get("refreshedAt")
+                or cached_cgpa.get("cachedAt")
+                or cached_cgpa.get("_cached_at")
+            )
             feature_statuses["cgpa"] = {
                 "requested": False,
                 "erpRequestOccurred": False,
                 "status": "skipped",
                 "source": "CACHE",
                 "cached": True,
-                "refreshedAt": None,
+                "refreshedAt": cached_cgpa_refreshed,
                 "count": len(cached_cgpa.get("subjects", [])),
                 "duration_seconds": 0.0,
                 "value": cached_cgpa.get("value")
@@ -864,6 +900,7 @@ async def run_full_sync(payload: dict) -> dict:
 
     print(
         f"[SYNC PERFORMANCE]\n"
+        f"Trigger: {sync_trigger}\n"
         f"Build: backend={BACKEND_BUILD_ID} | client={payload.get('_clientBuild') or 'unknown'}\n"
         f"Session cache lookup: {timings_payload['sessionCacheLookup']:.3f}s | "
         f"HTTP client retrieval: {timings_payload['httpClientRetrieval']:.3f}s "
@@ -892,6 +929,7 @@ async def run_full_sync(payload: dict) -> dict:
         "status": feature_statuses,
         "featureStatus": feature_statuses,
         "syncStatus": sync_status_label,
+        "syncTrigger": sync_trigger,
         "dataSource": data_source_label,
         "backendBuild": BACKEND_BUILD_ID,
         "timings": timings_payload,
@@ -1342,6 +1380,7 @@ class SyncRequest(BaseModel):
     forceRefresh: Optional[bool] = False
     refreshTimetable: Optional[bool] = False
     modules: Optional[list[str]] = None
+    syncTrigger: Optional[str] = None
 
 
 @app.exception_handler(AppError)
@@ -1675,6 +1714,8 @@ async def sync_attendance_only_route(body: SyncRequest):
         raise AppError("ERP ID, password, academic year, and semester are required.", 400)
 
     payload = body.model_dump()
+    trigger = (body.syncTrigger or "MODULE_REFRESH").strip().upper()
+    print(f"[SYNC TRIGGER] Trigger: {trigger} | module=attendance | user={mask_erp_id(body.erpId)}", flush=True)
     session = await perform_login(payload)
     try:
         attendance = await sync_attendance(payload, session=session)
@@ -1705,6 +1746,8 @@ async def sync_cgpa_only_route(body: SyncRequest):
         raise AppError("ERP ID and password are required.", 400)
 
     payload = body.model_dump()
+    trigger = (body.syncTrigger or "MODULE_REFRESH").strip().upper()
+    print(f"[SYNC TRIGGER] Trigger: {trigger} | module=cgpa | user={mask_erp_id(body.erpId)}", flush=True)
 
     if not body.forceRefresh:
         cached = get_cached_cgpa(body.erpId)
@@ -1722,6 +1765,7 @@ async def sync_cgpa_only_route(body: SyncRequest):
         else:
             raise
     if cgpa and (cgpa.get("value") is not None or cgpa.get("subjects") or cgpa.get("semesters")):
+        cgpa["refreshedAt"] = f"{datetime.utcnow().isoformat()}Z"
         set_cached_cgpa(body.erpId, cgpa)
 
     return {
@@ -1807,6 +1851,8 @@ async def sync_timetable_only_route(body: SyncRequest):
             return cached
 
     payload = body.model_dump()
+    trigger = (body.syncTrigger or "MODULE_REFRESH").strip().upper()
+    print(f"[SYNC TRIGGER] Trigger: {trigger} | module=timetable | user={mask_erp_id(body.erpId)}", flush=True)
     session = await perform_login(payload)
     try:
         timetable = await sync_timetable(payload, session=session)
@@ -1828,6 +1874,8 @@ async def sync_seating_plan_only_route(body: SyncRequest):
         raise AppError("ERP ID, password, academic year, and semester are required.", 400)
 
     payload = body.model_dump()
+    trigger = (body.syncTrigger or "MODULE_REFRESH").strip().upper()
+    print(f"[SYNC TRIGGER] Trigger: {trigger} | module=seatingPlan | user={mask_erp_id(body.erpId)}", flush=True)
     session = await perform_login(payload)
     try:
         plans = await sync_seating_plan(payload, session=session)
@@ -1843,7 +1891,8 @@ async def sync_seating_plan_only_route(body: SyncRequest):
     existing_cached = get_cached_seating_plan(body.erpId, body.academicYear, body.semesterId) or []
 
     merged_plans = merge_seating_records(existing_cached, plans or [])
-    set_cached_seating_plan(body.erpId, body.academicYear, body.semesterId, merged_plans)
+    now_iso = f"{datetime.utcnow().isoformat()}Z"
+    set_cached_seating_plan(body.erpId, body.academicYear, body.semesterId, merged_plans, now_iso)
 
     return {
         "seatingPlan": merged_plans,

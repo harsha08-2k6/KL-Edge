@@ -884,3 +884,116 @@ def test_event_loop_responsiveness_during_realistic_parsing():
         assert max_lag < 0.100  # Below 100ms target
 
     asyncio.run(run())
+
+
+def test_auto_15min_policy_fetches_attendance_and_timetable_and_preserves_cgpa_and_empty_seating(capsys):
+    async def run():
+        # Cache empty seating plan (valid empty result) and CGPA without explicit refreshedAt
+        main.set_cached_seating_plan("stu_auto15", "2026-2027", "Even Sem", [], refreshed_at="2026-12-28T06:00:00Z")
+        main.set_cached_cgpa("stu_auto15", {"value": 9.3, "subjects": [], "semesters": []})
+        mock_client = await erp_scraper.get_or_create_user_client("stu_auto15", {"PHPSESSID": "ok"})
+
+        with patch.object(main, "perform_login", new=AsyncMock(return_value=mock_client)), \
+             patch.object(main, "get_menu_data", new=AsyncMock(return_value={})), \
+             patch.object(main, "sync_attendance", new=AsyncMock(return_value=[{"courseCode": "23CS101", "subject": "OS", "L": 90}])), \
+             patch.object(main, "sync_timetable", new=AsyncMock(return_value={"grid": [{"day": "Mon", "slots": ["OS"]}], "mappings": []})):
+            res = await main.run_full_sync({
+                "erpId": "stu_auto15",
+                "password": "pw",
+                "academicYear": "2026-2027",
+                "semesterId": "Even Sem",
+                "modules": ["attendance", "timetable"],
+                "syncTrigger": "AUTO_15MIN",
+            })
+            assert res["syncTrigger"] == "AUTO_15MIN"
+            assert res["syncStatus"] == "LIVE_SYNCED"
+            assert res["featureStatus"]["attendance"]["requested"] is True
+            assert res["featureStatus"]["attendance"]["erpRequestOccurred"] is True
+            assert res["featureStatus"]["attendance"]["source"] == "live"
+            assert res["featureStatus"]["timetable"]["requested"] is True
+            assert res["featureStatus"]["timetable"]["erpRequestOccurred"] is True
+            assert res["featureStatus"]["timetable"]["source"] == "live"
+            assert res["featureStatus"]["seatingPlan"]["requested"] is False
+            assert res["featureStatus"]["seatingPlan"]["erpRequestOccurred"] is False
+            assert res["featureStatus"]["seatingPlan"]["source"] == "CACHE"
+            assert res["featureStatus"]["seatingPlan"]["refreshedAt"] == "2026-12-28T06:00:00Z"
+            assert res["featureStatus"]["cgpa"]["requested"] is False
+            assert res["featureStatus"]["cgpa"]["erpRequestOccurred"] is False
+            assert res["featureStatus"]["cgpa"]["source"] == "CACHE"
+            assert res["featureStatus"]["cgpa"]["refreshedAt"] is not None
+
+        out = capsys.readouterr().out
+        assert "Trigger: AUTO_15MIN" in out
+        assert "attendance: requested=True | erp_req=True | source=LIVE" in out
+        assert "timetable: requested=True | erp_req=True | source=LIVE" in out
+        assert "seatingPlan: requested=False | erp_req=False | source=CACHE" in out
+        assert "cgpa: requested=False | erp_req=False | source=CACHE" in out
+
+    asyncio.run(run())
+
+
+def test_manual_sync_fetches_all_four_modules_regardless_of_cache(capsys):
+    async def run():
+        main.set_cached_timetable("stu_manual", "2026-2027", "Even Sem", {"grid": [{"day": "Mon", "slots": []}], "mappings": []})
+        main.set_cached_seating_plan("stu_manual", "2026-2027", "Even Sem", [{"courseCode": "23CS101", "room": "C201"}])
+        main.set_cached_cgpa("stu_manual", {"value": 9.1, "subjects": [], "semesters": []})
+        mock_client = await erp_scraper.get_or_create_user_client("stu_manual", {"PHPSESSID": "ok"})
+
+        with patch.object(main, "perform_login", new=AsyncMock(return_value=mock_client)), \
+             patch.object(main, "get_menu_data", new=AsyncMock(return_value={})), \
+             patch.object(main, "sync_attendance", new=AsyncMock(return_value=[{"courseCode": "23CS101", "subject": "OS", "L": 90}])), \
+             patch.object(main, "sync_timetable", new=AsyncMock(return_value={"grid": [{"day": "Mon", "slots": ["OS"]}], "mappings": []})), \
+             patch.object(main, "sync_seating_plan", new=AsyncMock(return_value=[])), \
+             patch.object(main, "sync_cgpa", new=AsyncMock(return_value={"value": 9.4, "subjects": [], "semesters": []})):
+            res = await main.run_full_sync({
+                "erpId": "stu_manual",
+                "password": "pw",
+                "academicYear": "2026-2027",
+                "semesterId": "Even Sem",
+                "forceRefresh": True,
+                "modules": ["attendance", "timetable", "seatingPlan", "cgpa"],
+                "syncTrigger": "MANUAL",
+            })
+            assert res["syncTrigger"] == "MANUAL"
+            assert res["syncStatus"] == "LIVE_SYNCED"
+            for mod in ("attendance", "timetable", "seatingPlan", "cgpa"):
+                assert res["featureStatus"][mod]["requested"] is True
+                assert res["featureStatus"][mod]["erpRequestOccurred"] is True
+                assert res["featureStatus"][mod]["source"] == "live"
+                assert res["featureStatus"][mod]["refreshedAt"] is not None
+
+        out = capsys.readouterr().out
+        assert "Trigger: MANUAL" in out
+
+    asyncio.run(run())
+
+
+def test_failed_timetable_uses_cache_only_as_fallback_never_live_synced():
+    async def run():
+        main.set_cached_timetable("stu_tt_fail", "2026-2027", "Even Sem", {
+            "grid": [{"day": "Mon", "slots": ["Cached"]}],
+            "mappings": [],
+            "refreshedAt": "2026-12-28T01:00:00Z",
+        })
+        mock_client = await erp_scraper.get_or_create_user_client("stu_tt_fail", {"PHPSESSID": "ok"})
+
+        with patch.object(main, "perform_login", new=AsyncMock(return_value=mock_client)), \
+             patch.object(main, "get_menu_data", new=AsyncMock(return_value={})), \
+             patch.object(main, "sync_attendance", new=AsyncMock(return_value=[{"courseCode": "23CS101", "subject": "OS", "L": 90}])), \
+             patch.object(main, "sync_timetable", new=AsyncMock(side_effect=erp_scraper.AppError("ERP timeout", 502))):
+            res = await main.run_full_sync({
+                "erpId": "stu_tt_fail",
+                "password": "pw",
+                "academicYear": "2026-2027",
+                "semesterId": "Even Sem",
+                "modules": ["attendance", "timetable"],
+                "syncTrigger": "AUTO_15MIN",
+            })
+            assert res["syncStatus"] == "PARTIAL"
+            assert res["featureStatus"]["timetable"]["status"] == "failed"
+            assert res["featureStatus"]["timetable"]["source"] == "FAILED"
+            assert res["featureStatus"]["timetable"]["fallbackCached"] is True
+            assert res["featureStatus"]["timetable"]["refreshedAt"] is None
+            assert res["timetable"]["cached"] is True
+
+    asyncio.run(run())
