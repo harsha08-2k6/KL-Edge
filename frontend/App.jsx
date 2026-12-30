@@ -1,5 +1,6 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, useEffect, useRef } from "react";
+import { checkFreshnessAndSync } from "./utils/autoSync.js";
 
 function lazyWithRetry(importer) {
   return lazy(async () => {
@@ -51,9 +52,57 @@ const TicTacToe = lazyWithRetry(() => import("./pages/games/tic-tac-toe.jsx"));
 const Snake = lazyWithRetry(() => import("./pages/games/snake.jsx"));
 const CalendarPage = lazyWithRetry(() => import("./pages/calendar.jsx"));
 
+function AutoSyncManager() {
+  const initialTriggeredRef = useRef(false);
+
+  useEffect(() => {
+    if (initialTriggeredRef.current) return;
+    const timeout = setTimeout(() => {
+      initialTriggeredRef.current = true;
+      void checkFreshnessAndSync({ isUserAction: true, trigger: "INITIAL_LOAD" }).catch(() => {});
+    }, 150);
+    return () => clearTimeout(timeout);
+  }, []);
+
+  useEffect(() => {
+    let timeoutId;
+    const handleCheck = () => {
+      if (document.visibilityState === "visible") {
+        clearTimeout(timeoutId);
+        timeoutId = setTimeout(() => {
+          void checkFreshnessAndSync({ isUserAction: true, trigger: "AUTO_15MIN" }).catch(() => {});
+        }, 2000);
+      }
+    };
+
+    window.addEventListener("focus", handleCheck);
+    window.addEventListener("online", handleCheck);
+    document.addEventListener("visibilitychange", handleCheck);
+
+    return () => {
+      clearTimeout(timeoutId);
+      window.removeEventListener("focus", handleCheck);
+      window.removeEventListener("online", handleCheck);
+      document.removeEventListener("visibilitychange", handleCheck);
+    };
+  }, []);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void checkFreshnessAndSync({ isUserAction: false, trigger: "AUTO_15MIN" }).catch(() => {});
+      }
+    }, 30000);
+    return () => clearInterval(interval);
+  }, []);
+
+  return null;
+}
+
 export default function App() {
   return (
     <Router>
+      <AutoSyncManager />
       <Suspense fallback={
         <div className="flex h-screen w-full items-center justify-center bg-[#07090e] text-slate-300 font-bold">
           <div className="flex items-center gap-3 rounded-2xl border border-white/15 bg-white/[0.08] px-5 py-3 backdrop-blur-xl">

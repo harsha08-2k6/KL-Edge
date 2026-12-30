@@ -5,10 +5,10 @@ import { Layout } from "../components/Layout.jsx";
 import { Footer } from "../components/Footer.jsx";
 import { Toast } from "../components/Toast.jsx";
 import { GlassCard, GlassPanel, GlassButton, GlassProgressBar, GlassSectionHeader, GlassModal, GlassInput } from "../components/glass/index.js";
-import { syncAttendance, connectLMS, disconnectLMS, syncLMS } from "../utils/api.js";
-import { SYNC_INTERVALS_MS, getModulesToFetch } from "../utils/syncPolicy.js";
-import { readLocal, STORAGE_KEYS, writeLocal, removeLocal, mergeSeatingPlans } from "../utils/storage.js";
-import { processSyncUpdates, formatNotificationDay, getSlotTimeText } from "../utils/notifications.js";
+import { connectLMS, disconnectLMS, syncLMS } from "../utils/api.js";
+import { performSharedSync, isSyncInProgress } from "../utils/autoSync.js";
+import { readLocal, STORAGE_KEYS, writeLocal, removeLocal } from "../utils/storage.js";
+import { formatNotificationDay, getSlotTimeText } from "../utils/notifications.js";
 import {
   getCurrentAndNextClass,
   buildWeekSchedule,
@@ -171,11 +171,6 @@ export default function Home() {
   const [customSubjectNames, setCustomSubjectNames] = useState(() => readLocal(STORAGE_KEYS.subjectNames, {}));
   const [cgpaData, setCgpaData] = useState(() => readLocal(STORAGE_KEYS.cgpa, null));
   const [targetAttendance, setTargetAttendance] = useState(() => readLocal("kl-edge.target", 75));
-  const syncInProgressRef = useRef(false);
-  const autoSyncAttemptedRef = useRef(false);
-  const rawSubjectsRef = useRef(rawSubjects);
-  rawSubjectsRef.current = rawSubjects;
-  const tabIdRef = useRef(`tab_${Math.random().toString(36).slice(2, 10)}`);
 
   // LMS State
   const [lmsToken, setLmsToken] = useState(() => readLocal(STORAGE_KEYS.lmsToken, null));
@@ -203,219 +198,20 @@ export default function Home() {
   }, []);
 
   const performBackgroundSync = useCallback(async (isManual = false, trigger = null) => {
-    if (syncInProgressRef.current) return;
-    const syncTrigger = trigger || (isManual ? "MANUAL" : "AUTO_15MIN");
-
-    const credentials = readLocal(STORAGE_KEYS.credentials, {});
-    const syncOptions = readLocal(STORAGE_KEYS.syncOptions, {});
-    if (!credentials.erpId || !credentials.password) {
-      if (isManual) {
-        setMessage("Please set credentials in Settings first.");
+    await performSharedSync({
+      isManual,
+      trigger: trigger || (isManual ? "MANUAL" : "AUTO_15MIN"),
+      onMessage: (msg) => setMessage(msg),
+      onSuccessMessage: (msg, durationMs) => {
+        setSuccessMessage(msg);
+        setTimeout(() => setSuccessMessage(""), durationMs || 3000);
+      },
+      onChanges: (changes) => {
+        setSyncChanges(changes);
+        setShowChangesPopup(true);
       }
-      return;
-    }
-    if (!syncOptions.academicYear || !syncOptions.semesterId) {
-      if (isManual) {
-        setMessage("Please choose academic year and semester in Settings first.");
-      }
-      return;
-    }
-
-    const captchaSessionId = readLocal(STORAGE_KEYS.captchaSessionId, "");
-    const SYNC_LOCK_KEY = "kl-edge.syncLock";
-    const LOCK_TTL_MS = 45000;
-    const existingLock = readLocal(SYNC_LOCK_KEY, null);
-    if (
-      existingLock &&
-      existingLock.tabId !== tabIdRef.current &&
-      (Date.now() - (existingLock.ts || 0)) < LOCK_TTL_MS
-    ) {
-      if (isManual) {
-        setMessage("Synchronization is already running in another tab.");
-      }
-      return;
-    }
-
-    writeLocal(SYNC_LOCK_KEY, { tabId: tabIdRef.current, ts: Date.now() });
-    syncInProgressRef.current = true;
-    setSyncBusy(true);
-    setSyncStatus("SYNCING");
-    setMessage("");
-
-    const attemptIso = new Date().toISOString();
-    const prevMeta = readLocal(STORAGE_KEYS.syncMeta, { moduleRefreshedAt: {} });
-    const moduleRefreshedAt = { ...(prevMeta.moduleRefreshedAt || {}) };
-    writeLocal(STORAGE_KEYS.syncMeta, { ...prevMeta, lastAttemptAt: attemptIso, syncStatus: "SYNCING" });
-
-    try {
-      const customIntervals = readLocal(STORAGE_KEYS.syncIntervals, {});
-      const nowMs = Date.now();
-      const existingSeat = readLocal(STORAGE_KEYS.seatingPlan, null);
-      const existingCgpa = readLocal(STORAGE_KEYS.cgpa, null);
-
-      const modulesToFetch = getModulesToFetch({
-        isManual,
-        customIntervals,
-        moduleRefreshedAt,
-        existingSeat,
-        existingCgpa,
-        nowMs
-      });
-
-      const res = await syncAttendance({
-        ...credentials,
-        ...syncOptions,
-        captcha: "",
-        captchaSessionId,
-        forceRefresh: isManual,
-        modules: modulesToFetch,
-        syncTrigger
-      });
-
-      if (res?.captchaSessionId) {
-        writeLocal(STORAGE_KEYS.captchaSessionId, res.captchaSessionId);
-      }
-
-      const fs = res?.featureStatus || res?.status || {};
-      const syncedIso = res?.syncedAt || new Date().toISOString();
-
-      const isLiveSuccess = (m) =>
-        fs?.[m]?.source === "live" && (fs?.[m]?.status === "success" || fs?.[m]?.status === "empty");
-
-      let liveCount = 0;
-      let failedCount = 0;
-      let cachedCount = 0;
-
-      for (const mod of modulesToFetch) {
-        const st = fs?.[mod];
-        if (isLiveSuccess(mod)) {
-          liveCount += 1;
-          moduleRefreshedAt[mod] = st?.refreshedAt || syncedIso;
-        } else if (st?.fallbackCached || String(st?.source || "").toUpperCase() === "CACHE") {
-          cachedCount += 1;
-        } else if (st?.status === "failed") {
-          failedCount += 1;
-        }
-      }
-
-      if (isLiveSuccess("attendance") && Array.isArray(res?.attendance)) {
-        writeLocal(STORAGE_KEYS.attendance, res.attendance);
-      }
-
-      if (res?.timetable?.grid?.length > 0) {
-        const timetableToSave = { ...res.timetable, academicYear: syncOptions.academicYear, semesterId: syncOptions.semesterId };
-        writeLocal(STORAGE_KEYS.timetable, timetableToSave);
-        writeLocal(STORAGE_KEYS.timetableStatus, {
-          status: fs?.timetable?.status || "ok",
-          source: fs?.timetable?.source || (res.timetable.cached ? "cache" : "live"),
-          refreshedAt: isLiveSuccess("timetable")
-            ? (res.timetable.refreshedAt || fs?.timetable?.refreshedAt || syncedIso)
-            : (res.timetable.refreshedAt || prevMeta?.moduleRefreshedAt?.timetable || null),
-          cachedAt: res.timetable.cachedAt || null,
-          mappingsCount: (res.timetable.mappings || []).length,
-          message: res.timetable.message || ""
-        });
-      }
-
-      if (isLiveSuccess("seatingPlan") && Array.isArray(res?.seatingPlan)) {
-        if (res.seatingPlan.length > 0) {
-          const existingPlans = readLocal(STORAGE_KEYS.seatingPlan, []);
-          writeLocal(STORAGE_KEYS.seatingPlan, mergeSeatingPlans(existingPlans, res.seatingPlan));
-        } else if (!Array.isArray(existingSeat)) {
-          writeLocal(STORAGE_KEYS.seatingPlan, []);
-        }
-      }
-
-      if (res?.cgpa && (res.cgpa.value != null || res.cgpa.subjects?.length > 0 || res.cgpa.semesters?.length > 0)) {
-        writeLocal(STORAGE_KEYS.cgpa, res.cgpa);
-      }
-
-      let computedStatus = "FAILED";
-      if (liveCount === modulesToFetch.length && failedCount === 0) {
-        computedStatus = "LIVE_SYNCED";
-      } else if (liveCount > 0) {
-        computedStatus = "PARTIAL";
-      } else if (cachedCount > 0 || fs?.timetable?.fallbackCached || rawSubjectsRef.current?.length > 0) {
-        computedStatus = "CACHED_ONLY";
-      }
-
-      if (liveCount > 0) {
-        writeLocal(STORAGE_KEYS.lastUpdated, syncedIso);
-      }
-
-      writeLocal(STORAGE_KEYS.syncMeta, {
-        lastAttemptAt: attemptIso,
-        lastFullSuccessAt: computedStatus === "LIVE_SYNCED" ? syncedIso : (prevMeta.lastFullSuccessAt || null),
-        moduleRefreshedAt,
-        syncStatus: computedStatus,
-        dataSource: res?.dataSource || (liveCount > 0 ? "ERP" : "CACHE")
-      });
-
-      // Check changes for notifications safely when live data arrived
-      if (liveCount > 0) {
-        try {
-          const changes = processSyncUpdates({
-            attendance: Array.isArray(res?.attendance) ? res.attendance : [],
-            timetable: res?.timetable || {},
-            seatingPlan: Array.isArray(res?.seatingPlan) ? res.seatingPlan : []
-          });
-          if (changes && changes.length > 0) {
-            setSyncChanges(changes);
-            setShowChangesPopup(true);
-          }
-        } catch (err) {
-          console.warn("[sync:updates] Failed to detect changes:", err);
-        }
-      }
-
-      loadLocalData();
-      setSyncStatus(computedStatus);
-
-      if (isManual) {
-        if (computedStatus === "LIVE_SYNCED") {
-          setSuccessMessage("Resync successful!");
-          setTimeout(() => setSuccessMessage(""), 3000);
-        } else if (computedStatus === "PARTIAL") {
-          setSuccessMessage("Partial sync: some modules updated from ERP.");
-          setTimeout(() => setSuccessMessage(""), 4000);
-        } else if (computedStatus === "CACHED_ONLY") {
-          setMessage("Showing cached data — live ERP refresh failed.");
-        } else {
-          setMessage("ERP synchronization failed. Could not retrieve fresh data.");
-        }
-      }
-    } catch (error) {
-      console.error("Sync failed:", error);
-      const hasCached = rawSubjectsRef.current?.length > 0;
-      const failStatus = hasCached ? "CACHED_ONLY" : "FAILED";
-      setSyncStatus(failStatus);
-      writeLocal(STORAGE_KEYS.syncMeta, {
-        ...prevMeta,
-        lastAttemptAt: attemptIso,
-        moduleRefreshedAt,
-        syncStatus: failStatus
-      });
-      if (isManual) {
-        setMessage(
-          error.status === 401
-            ? "ERP sync failed: Invalid credentials. Check your Settings."
-            : error.status === 410
-              ? "ERP sync failed: Session expired. Check your Settings."
-              : error.message || "Failed to sync ERP data."
-        );
-      }
-    } finally {
-      const curLock = readLocal("kl-edge.syncLock", null);
-      if (curLock?.tabId === tabIdRef.current) {
-        removeLocal("kl-edge.syncLock");
-      }
-      syncInProgressRef.current = false;
-      setSyncBusy(false);
-      setTimeout(() => {
-        setSyncStatus("IDLE");
-      }, 5000);
-    }
-  }, [loadLocalData]);
+    });
+  }, []);
 
   const toggleNotificationsPanel = useCallback(() => {
     setShowNotificationsPanel((prev) => {
@@ -491,39 +287,6 @@ export default function Home() {
     setLmsLastSynced(null);
   };
 
-  const checkFreshnessAndSync = useCallback(async (isUserAction = false, trigger = "AUTO_15MIN") => {
-    if (syncInProgressRef.current) return;
-    if (typeof navigator !== "undefined" && !navigator.onLine) return;
-
-    const lastUp = readLocal(STORAGE_KEYS.lastUpdated, null);
-    const lastAttempt = readLocal("kl-edge.lastSyncAttempt", null);
-    const SYNC_INTERVAL = SYNC_INTERVALS_MS.attendance; // 15 minutes (900,000 ms)
-    const ATTEMPT_COOLDOWN = 5 * 60 * 1000; // 5 minutes cooldown for background checks
-    const now = Date.now();
-
-    let timeSinceLastUp = Infinity;
-    if (lastUp) {
-      const parsedTime = new Date(lastUp).getTime();
-      if (!isNaN(parsedTime)) {
-        timeSinceLastUp = now - parsedTime;
-      }
-    }
-
-    // Fix if system clock was moved backwards or date is from the future
-    if (timeSinceLastUp < 0) timeSinceLastUp = Infinity;
-
-    const timeSinceLastAttempt = lastAttempt && !isNaN(lastAttempt) ? now - lastAttempt : Infinity;
-    const isAttemptExpired = timeSinceLastAttempt > ATTEMPT_COOLDOWN || timeSinceLastAttempt < 0;
-
-    if (timeSinceLastUp > SYNC_INTERVAL) {
-      // If user actively opens/focuses the app, OR if the background cooldown has expired, trigger sync
-      if (isUserAction || isAttemptExpired) {
-        writeLocal("kl-edge.lastSyncAttempt", now);
-        await performBackgroundSync(false, trigger);
-      }
-    }
-  }, [performBackgroundSync]);
-
   const handleFullResync = useCallback(async () => {
     const lmsTok = readLocal(STORAGE_KEYS.lmsToken, null);
     const tasks = [
@@ -538,54 +301,49 @@ export default function Home() {
 
   useEffect(() => {
     loadLocalData();
-  }, [loadLocalData]);
-
-  useEffect(() => {
-    let timeout;
-    if (hasCredentials && !autoSyncAttemptedRef.current) {
-      autoSyncAttemptedRef.current = true;
-      timeout = setTimeout(() => {
-        void checkFreshnessAndSync(true, "INITIAL_LOAD").catch(() => {});
-      }, 100);
+    if (isSyncInProgress()) {
+      setSyncBusy(true);
+      setSyncStatus("SYNCING");
     }
-    return () => clearTimeout(timeout);
-  }, [hasCredentials, checkFreshnessAndSync]);
 
-  useEffect(() => {
-    let timeoutId;
-    const handleCheck = () => {
-      if (document.visibilityState === "visible") {
-        clearTimeout(timeoutId);
-        timeoutId = setTimeout(() => {
-          void checkFreshnessAndSync(true, "AUTO_15MIN");
-        }, 2000); // Wait 2s for network to stabilize after device wake
+    let idleResetTimer;
+    const handleSyncStatus = (e) => {
+      const detail = e?.detail || {};
+      clearTimeout(idleResetTimer);
+      setSyncBusy(Boolean(detail.busy));
+      if (detail.status) {
+        setSyncStatus(detail.status);
+        if (!detail.busy && detail.status !== "IDLE") {
+          idleResetTimer = setTimeout(() => setSyncStatus("IDLE"), 5000);
+        }
       }
     };
 
-    window.addEventListener("focus", handleCheck);
-    window.addEventListener("online", handleCheck);
-    document.addEventListener("visibilitychange", handleCheck);
-
-    return () => {
-      clearTimeout(timeoutId);
-      window.removeEventListener("focus", handleCheck);
-      window.removeEventListener("online", handleCheck);
-      document.removeEventListener("visibilitychange", handleCheck);
+    const handleSyncUpdated = (e) => {
+      loadLocalData();
+      const detail = e?.detail || {};
+      if (!detail.isManual && Array.isArray(detail.changes) && detail.changes.length > 0) {
+        setSyncChanges(detail.changes);
+        setShowChangesPopup(true);
+      }
     };
-  }, [checkFreshnessAndSync]);
+
+    window.addEventListener("kl-edge:sync-status", handleSyncStatus);
+    window.addEventListener("kl-edge:sync-updated", handleSyncUpdated);
+    return () => {
+      clearTimeout(idleResetTimer);
+      window.removeEventListener("kl-edge:sync-status", handleSyncStatus);
+      window.removeEventListener("kl-edge:sync-updated", handleSyncUpdated);
+    };
+  }, [loadLocalData]);
 
   useEffect(() => {
     const interval = setInterval(() => {
       const up = readLocal(STORAGE_KEYS.lastUpdated, null);
       setRelativeTime(getRelativeTimeString(up));
-
-      // Fallback periodic sync check if wake-up events were missed or failed
-      if (document.visibilityState === "visible") {
-        void checkFreshnessAndSync(false, "AUTO_15MIN");
-      }
     }, 30000);
     return () => clearInterval(interval);
-  }, [checkFreshnessAndSync]);
+  }, []);
 
   const { present: presentClass, next: nextClass, remaining: classesRemaining, isHoliday: isTodayHoliday, holiday: todayHoliday } = useMemo(() => {
     return getCurrentAndNextClass(timetableGrid, rawSubjects, customSubjectNames);

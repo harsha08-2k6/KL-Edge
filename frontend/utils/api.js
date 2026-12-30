@@ -1,6 +1,6 @@
-import bundledFaculty from "../../shared/faculty.json";
+import bundledFaculty from "../../shared/faculty.json" with { type: "json" };
 
-const API_BASE = import.meta.env.VITE_API_BASE || "";
+const API_BASE = import.meta.env?.VITE_API_BASE || "";
 
 class ApiError extends Error {
   constructor(message, status) {
