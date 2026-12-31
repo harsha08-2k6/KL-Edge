@@ -119,14 +119,14 @@ export default function Faculty() {
                   </span>
                 )}
                 {entry.empId && (
-                  <span className="text-[10px] font-bold text-[#e9dcc9]">
+                  <span className="text-[10px] font-bold text-[#fbbf24]">
                     ID: {entry.empId}
                   </span>
                 )}
               </div>
             </div>
             <div className="text-right md:text-left md:mt-auto md:w-full md:flex md:items-center md:justify-between md:pt-4 md:border-t md:border-white/[0.08]">
-              <p className="inline-flex items-center gap-1.5 rounded-xl border border-[#e9dcc9]/25 bg-[#e9dcc9]/10 px-2.5 py-1 text-xs font-black text-[#e9dcc9]">
+              <p className="inline-flex items-center gap-1.5 rounded-xl border border-[#fbbf24]/25 bg-[#fbbf24]/10 px-2.5 py-1 text-xs font-black text-[#fbbf24]">
                 <MapPin size={12} />
                 <span>{entry.cabin}</span>
               </p>

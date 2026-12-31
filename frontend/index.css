@@ -4,23 +4,41 @@
 
 :root {
   color-scheme: dark;
+  --pixel-bg: #09090b;
+  --pixel-surface: #121215;
+  --pixel-surface-elevated: #18181b;
+  --pixel-input: #1b1b20;
+  --pixel-border: #c2781a;
+  --pixel-border-bright: #f59e0b;
+  --pixel-gold: #eab308;
+  --pixel-gold-hover: #facc15;
 }
 
 html {
-  background: #07090e;
+  background: #09090b;
 }
 
 @media (min-width: 768px) {
   html {
-    font-size: 80%; /* Decreases overall rem size from 100% to 80% */
+    font-size: 80%; /* Keep exact compact layout proportions */
   }
+
+  /* Enlarge text readability on desktop without scaling layout spacing/padding */
+  .text-\[9px\] { font-size: 10.5px !important; }
+  .text-\[10px\] { font-size: 11.5px !important; }
+  .text-\[11px\] { font-size: 12.5px !important; }
+  .text-\[13px\] { font-size: 14px !important; }
+  .text-xs { font-size: 13.5px !important; line-height: 1.35 !important; }
+  .text-sm { font-size: 15px !important; line-height: 1.4 !important; }
+  .text-base { font-size: 17px !important; line-height: 1.45 !important; }
 }
 
 body {
   margin: 0;
-  color: #ffffff;
-  background: #07090e;
-  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #fafafa;
+  background: #09090b;
+  font-family: "Jersey 20", "JetBrains Mono", ui-sans-serif, system-ui, sans-serif;
+  font-synthesis-weight: none;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   user-select: none;
@@ -30,69 +48,128 @@ body {
   overflow-x: clip;
 }
 
-/* Cinematic Dark Cloudy Atmospheric Background */
+/* 8-bit Retro Pixel Canvas Background */
 .cinematic-bg {
   position: fixed;
   inset: 0;
   z-index: -10;
   pointer-events: none;
   overflow: hidden;
-  background:
-    radial-gradient(ellipse 90% 60% at 50% -10%, rgba(45, 58, 82, 0.42) 0%, transparent 70%),
-    radial-gradient(ellipse 70% 50% at 15% 40%, rgba(30, 41, 59, 0.35) 0%, transparent 65%),
-    radial-gradient(ellipse 65% 55% at 85% 75%, rgba(36, 46, 66, 0.32) 0%, transparent 70%),
-    linear-gradient(180deg, #0b0f17 0%, #07090e 55%, #05070b 100%);
+  background-color: #09090b;
+  background-image:
+    linear-gradient(rgba(245, 158, 11, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(245, 158, 11, 0.03) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 
 .cinematic-cloud {
-  position: absolute;
-  border-radius: 9999px;
-  filter: blur(85px);
-  opacity: 0.48;
-  will-change: transform;
+  display: none;
 }
 
-.cinematic-cloud-1 {
-  width: 58vw;
-  height: 34vw;
-  top: -8vw;
-  left: 12vw;
-  background: radial-gradient(circle, rgba(148, 163, 184, 0.22) 0%, rgba(30, 41, 59, 0.08) 55%, transparent 75%);
+/* 8bitcn/ui Stepped Pixel Borders */
+.pixel-box {
+  border-radius: 0 !important;
+  border-style: solid;
+  border-width: 3px;
+  border-image-slice: 3;
+  border-image-repeat: stretch;
+  border-image-source: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Crect x='2' y='0' width='5' height='2' fill='%23c2781a'/%3E%3Crect x='2' y='7' width='5' height='2' fill='%23c2781a'/%3E%3Crect x='0' y='2' width='2' height='5' fill='%23c2781a'/%3E%3Crect x='7' y='2' width='2' height='5' fill='%23c2781a'/%3E%3Crect x='1' y='1' width='2' height='2' fill='%23c2781a'/%3E%3Crect x='6' y='1' width='2' height='2' fill='%23c2781a'/%3E%3Crect x='1' y='6' width='2' height='2' fill='%23c2781a'/%3E%3Crect x='6' y='6' width='2' height='2' fill='%23c2781a'/%3E%3C/svg%3E");
+  box-shadow: 4px 4px 0 0 #000000;
 }
 
-.cinematic-cloud-2 {
-  width: 48vw;
-  height: 30vw;
-  top: 28vh;
-  right: -8vw;
-  background: radial-gradient(circle, rgba(233, 220, 201, 0.12) 0%, rgba(30, 41, 59, 0.06) 60%, transparent 78%);
+.pixel-box-bright {
+  border-radius: 0 !important;
+  border-style: solid;
+  border-width: 3px;
+  border-image-slice: 3;
+  border-image-repeat: stretch;
+  border-image-source: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Crect x='2' y='0' width='5' height='2' fill='%23f59e0b'/%3E%3Crect x='2' y='7' width='5' height='2' fill='%23f59e0b'/%3E%3Crect x='0' y='2' width='2' height='5' fill='%23f59e0b'/%3E%3Crect x='7' y='2' width='2' height='5' fill='%23f59e0b'/%3E%3Crect x='1' y='1' width='2' height='2' fill='%23f59e0b'/%3E%3Crect x='6' y='1' width='2' height='2' fill='%23f59e0b'/%3E%3Crect x='1' y='6' width='2' height='2' fill='%23f59e0b'/%3E%3Crect x='6' y='6' width='2' height='2' fill='%23f59e0b'/%3E%3C/svg%3E");
+  box-shadow: 4px 4px 0 0 #000000;
 }
 
-.cinematic-cloud-3 {
-  width: 52vw;
-  height: 36vw;
-  bottom: -10vw;
-  left: -10vw;
-  background: radial-gradient(circle, rgba(100, 116, 139, 0.18) 0%, rgba(15, 23, 42, 0.06) 60%, transparent 80%);
+.pixel-btn-primary {
+  border-radius: 0 !important;
+  border: 2px solid #f59e0b;
+  background-color: #eab308;
+  color: #09090b;
+  box-shadow:
+    inset 0 3px 0 0 #fde047,
+    inset 0 -3px 0 0 #b45309,
+    inset 3px 0 0 0 #fcd34d,
+    inset -3px 0 0 0 #b45309,
+    3px 3px 0 0 #000000;
 }
 
-/* Subtle custom scrollbars */
+.pixel-btn-primary:hover {
+  background-color: #facc15;
+}
+
+.pixel-btn-primary:active {
+  transform: translate(2px, 2px);
+  box-shadow:
+    inset 0 2px 0 0 #b45309,
+    inset 0 -2px 0 0 #fde047,
+    1px 1px 0 0 #000000;
+}
+
+/* Crisp Pixelated Lucide Icons */
+svg.lucide {
+  shape-rendering: crispEdges;
+}
+svg.lucide * {
+  stroke-linecap: square !important;
+  stroke-linejoin: miter !important;
+}
+
+/* Retro pixel scrollbars */
 .custom-scrollbar::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
-  background: transparent;
+  background: #09090b;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.16);
-  border-radius: 9999px;
+  background: #b45309;
+  border-radius: 0;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.28);
+  background: #f59e0b;
+}
+
+/* Strip glassmorphism blur & rounded glass pills globally for crisp 8-bit aesthetic */
+[class*="backdrop-blur"] {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.rounded-xl,
+.rounded-2xl,
+.rounded-3xl,
+.rounded-lg,
+.rounded-md,
+.rounded-full:not([class*="leaflet"]),
+.rounded-\[22px\],
+.rounded-\[24px\],
+.rounded-\[28px\] {
+  border-radius: 0px !important;
+}
+
+/* Keep Pixelify Sans strokes crisp (max weight 600) so C/O, 2/8, and % stay open and distinct */
+.font-bold,
+.font-extrabold,
+.font-black {
+  font-weight: 600 !important;
+}
+
+.font-display,
+h1,
+h2,
+h3 {
+  letter-spacing: 0.03em;
 }
 
 .custom-cursor-active,

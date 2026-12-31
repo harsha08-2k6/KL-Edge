@@ -148,7 +148,7 @@ export default function SubjectNames() {
         </div>
 
         {message && (
-          <p className="mt-3 rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-2 text-xs font-bold text-[#e9dcc9]">
+          <p className="mt-3 rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-2 text-xs font-bold text-[#fbbf24]">
             {message}
           </p>
         )}

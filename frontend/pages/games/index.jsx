@@ -24,12 +24,12 @@ export default function Games() {
   return (
     <Layout title="Mini-Games" subtitle="CAMPUS ARCADE" backTo="/more">
       <GlassPanel className="p-5 md:p-6 mb-5 flex items-center gap-4">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#e9dcc9]/25 bg-[#e9dcc9]/10 text-[#e9dcc9]">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center border-2 border-[#f59e0b] bg-amber-950/50 text-[#fbbf24]">
           <Gamepad2 size={22} />
         </div>
         <div>
-          <h2 className="text-base font-black text-white">Take a Quick Break</h2>
-          <p className="text-xs text-slate-400">
+          <h2 className="text-base font-bold text-[#fafafa]">Take a Quick Break</h2>
+          <p className="text-xs text-zinc-400">
             Play classic offline mini-games right inside KL Edge with desktop & mobile controls.
           </p>
         </div>
@@ -40,23 +40,23 @@ export default function Games() {
           <Link
             key={item.href}
             to={item.href}
-            className="tap group flex items-center justify-between rounded-[24px] border border-white/[0.15] bg-white/[0.08] p-5 backdrop-blur-[20px] shadow-glass transition-all duration-200 hover:bg-white/[0.12] hover:border-white/[0.24] hover:-translate-y-0.5"
+            className="tap group flex items-center justify-between pixel-box bg-[#121215] p-5 transition-colors duration-150 hover:bg-[#1a1a1f]"
           >
             <div className="flex min-w-0 items-center gap-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/[0.14] bg-white/[0.08] text-[#e9dcc9]">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center border-2 border-[#c2781a] bg-[#18181b] text-[#fbbf24]">
                 <item.icon size={22} />
               </div>
               <div className="min-w-0">
-                <p className="font-black text-white text-base">
-                  <span className="mr-2 rounded-md border border-white/10 bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-black text-[#e9dcc9]">
+                <p className="font-bold text-[#fafafa] text-base">
+                  <span className="mr-2 border-2 border-[#78350f] bg-[#18181b] px-1.5 py-0.5 text-[10px] font-bold text-[#fbbf24]">
                     {item.marker}
                   </span>
                   {item.label}
                 </p>
-                <p className="mt-1 text-xs leading-relaxed text-slate-400">{item.description}</p>
+                <p className="mt-1 text-xs leading-relaxed text-zinc-400">{item.description}</p>
               </div>
             </div>
-            <ChevronRight size={20} className="ml-3 shrink-0 text-slate-400 group-hover:text-white transition-colors" />
+            <ChevronRight size={20} className="ml-3 shrink-0 text-zinc-400 group-hover:text-[#fbbf24] transition-colors" />
           </Link>
         ))}
       </div>

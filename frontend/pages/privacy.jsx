@@ -20,7 +20,7 @@ export default function Privacy() {
       }
     >
       <GlassPanel className="mx-auto max-w-2xl p-6 md:p-8 text-slate-300 leading-relaxed space-y-5 text-sm">
-        <p className="text-xs text-[#e9dcc9] font-bold uppercase tracking-wider">Last Updated: December 16, 2026</p>
+        <p className="text-xs text-[#fbbf24] font-bold uppercase tracking-wider">Last Updated: December 16, 2026</p>
 
         <section>
           <h2 className="text-base font-black text-white">Overview</h2>
@@ -67,7 +67,7 @@ export default function Privacy() {
           <h2 className="text-base font-black text-white">Contact</h2>
           <p className="mt-1.5">
             For privacy concerns or questions, email:{" "}
-            <a href="mailto:tsivaharshavardhanreddy08@gmail.com" className="text-[#e9dcc9] font-bold hover:underline">
+            <a href="mailto:tsivaharshavardhanreddy08@gmail.com" className="text-[#fbbf24] font-bold hover:underline">
               tsivaharshavardhanreddy08@gmail.com
             </a>
           </p>

@@ -34,7 +34,7 @@ export function GlassBottomNavigation() {
   const location = useLocation();
 
   return (
-    <nav className="lg:hidden fixed inset-x-3 bottom-3 z-30 mx-auto max-w-md rounded-full border border-white/[0.16] bg-[#101522]/88 px-2 py-1.5 backdrop-blur-2xl shadow-[0_20px_50px_rgba(0,0,0,0.75)]">
+    <nav className="lg:hidden fixed inset-x-3 bottom-3 z-30 mx-auto max-w-md pixel-box-bright bg-[#121215] px-2 py-1.5">
       <div className="grid grid-cols-5 gap-1">
         {MOBILE_NAV_ITEMS.map((item) => {
           const Icon = item.icon;
@@ -47,10 +47,10 @@ export function GlassBottomNavigation() {
               to={item.href}
               title={item.label}
               aria-label={item.label}
-              className={`tap flex h-12 flex-col items-center justify-center rounded-full text-[9px] font-bold tracking-wider transition-all duration-200 ${
+              className={`tap flex h-12 flex-col items-center justify-center font-display text-[9px] font-bold tracking-wider transition-colors duration-100 ${
                 active
-                  ? "bg-white/[0.15] text-[#e9dcc9] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
-                  : "text-slate-400 hover:text-white"
+                  ? "border-2 border-[#f59e0b] bg-[#eab308] text-[#09090b] shadow-[2px_2px_0_0_#000]"
+                  : "border-2 border-transparent text-zinc-400 hover:text-[#fbbf24]"
               }`}
             >
               <Icon size={17} aria-hidden="true" />

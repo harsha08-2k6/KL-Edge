@@ -81,7 +81,7 @@ export default function Timetable() {
       action={
         <Link
           to="/calendar"
-          className="tap inline-flex h-10 items-center gap-1.5 rounded-2xl border border-white/[0.15] bg-white/[0.08] px-3.5 text-xs font-bold text-[#e9dcc9] backdrop-blur-xl transition-all hover:bg-white/[0.14]"
+          className="tap inline-flex h-10 items-center gap-1.5 border-2 border-[#c2781a] bg-[#18181b] px-3.5 text-xs font-bold text-[#fbbf24] transition-colors hover:border-[#facc15] hover:bg-[#232329] shadow-[2px_2px_0_0_#000]"
         >
           <CalendarDays size={15} />
           <span className="hidden sm:inline">Academic Calendar</span>
@@ -109,7 +109,7 @@ export default function Timetable() {
                 )}
               </div>
             </div>
-            <span className="rounded-full border border-white/[0.12] bg-white/[0.08] px-3 py-1 text-xs font-bold text-[#e9dcc9]">
+            <span className="border-2 border-[#c2781a] bg-[#18181b] px-3 py-1 text-xs font-bold text-[#fbbf24]">
               {isSelectedDayHoliday && !showRegularWhenHoliday
                 ? "Holiday"
                 : `${totalSlots} slot${totalSlots === 1 ? "" : "s"}`}
@@ -131,19 +131,19 @@ export default function Timetable() {
                     setSelectedDay(day);
                     setShowRegularWhenHoliday(false);
                   }}
-                  className={`tap relative rounded-full px-3.5 py-1.5 text-xs font-bold transition-all flex items-center gap-1.5 ${
+                  className={`tap relative px-3.5 py-1.5 text-xs font-bold transition-colors flex items-center gap-1.5 ${
                     isSelected
-                      ? "bg-[#e9dcc9] text-[#0b0e14] shadow-sm"
+                      ? "border-2 border-[#f59e0b] bg-[#eab308] text-[#09090b] shadow-[2px_2px_0_0_#000]"
                       : isDayHoliday
-                      ? "border border-amber-400/20 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20"
-                      : "border border-white/[0.12] bg-white/[0.06] text-slate-300 hover:bg-white/[0.12] hover:text-white"
+                      ? "border-2 border-amber-500/50 bg-amber-950/40 text-amber-300 hover:bg-amber-950/70"
+                      : "border-2 border-[#78350f] bg-[#18181b] text-zinc-300 hover:border-[#c2781a] hover:text-[#fbbf24]"
                   }`}
                 >
                   <span>{day}</span>
                   {dayInfo?.isToday && (
                     <span
-                      className={`inline-block h-1.5 w-1.5 rounded-full ${
-                        isSelected ? "bg-[#0b0e14]" : "bg-[#e9dcc9]"
+                      className={`inline-block h-1.5 w-1.5 ${
+                        isSelected ? "bg-[#09090b]" : "bg-[#fbbf24]"
                       }`}
                       title="Today"
                     />
@@ -167,7 +167,7 @@ export default function Timetable() {
                   Holiday due to {selectedHoliday.name}
                 </h3>
                 {selectedHoliday.subEvent && (
-                  <p className="mt-1 text-sm font-bold text-[#e9dcc9]">
+                  <p className="mt-1 text-sm font-bold text-[#fbbf24]">
                     {selectedHoliday.subEvent}
                   </p>
                 )}
@@ -194,7 +194,7 @@ export default function Timetable() {
                   >
                     {showRegularWhenHoliday ? "Hide regular weekday timetable" : "View regular timetable for reference"}
                   </button>
-                  <Link to="/calendar" className="text-xs font-bold text-[#e9dcc9] hover:underline">
+                  <Link to="/calendar" className="text-xs font-bold text-[#fbbf24] hover:underline">
                     View Academic Calendar →
                   </Link>
                 </div>
@@ -217,7 +217,7 @@ export default function Timetable() {
                         >
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
-                              <p className="text-[10px] font-bold uppercase tracking-wider text-[#e9dcc9]">
+                              <p className="text-[10px] font-bold uppercase tracking-wider text-[#fbbf24]">
                                 {formatSlotWithTime(item.slot)}
                               </p>
                               {classTypeLabel && (
@@ -256,31 +256,31 @@ export default function Timetable() {
                 return (
                   <div
                     key={`${selectedDay}-${item.slot}-${index}`}
-                    className="flex items-center justify-between gap-3 rounded-[22px] border border-white/[0.12] bg-white/[0.06] p-4 transition-all hover:bg-white/[0.10]"
+                    className="flex items-center justify-between gap-3 border-2 border-[#78350f] bg-[#18181b] p-4 transition-colors hover:border-[#c2781a] hover:bg-[#1f1f25]"
                   >
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#e9dcc9]">
-                        <span className="inline-flex items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#fbbf24]">
+                        <span className="inline-flex items-center gap-1.5 font-mono">
                           <Clock size={12} />
                           <span>{formatSlotWithTime(item.slot)}</span>
                         </span>
                         {classTypeLabel && (
-                          <span className="rounded-lg border border-[#e9dcc9]/30 bg-[#e9dcc9]/15 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#e9dcc9]">
+                          <span className="border-2 border-[#c2781a] bg-amber-950/50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#fbbf24]">
                             {classTypeLabel}
                           </span>
                         )}
                       </div>
-                      <p className="mt-1.5 text-sm md:text-base font-black text-white leading-snug">
+                      <p className="mt-1.5 text-sm md:text-base font-bold text-[#fafafa] leading-snug">
                         {subjectName || courseCode}
                       </p>
                       {subjectName && (
-                        <p className="mt-0.5 text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+                        <p className="mt-0.5 font-mono text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">
                           {courseCode}
                         </p>
                       )}
                     </div>
                     {classroom && (
-                      <span className="shrink-0 rounded-xl border border-white/[0.14] bg-white/[0.08] px-3 py-1.5 text-xs font-black text-white">
+                      <span className="shrink-0 border-2 border-[#c2781a] bg-[#121215] px-3 py-1.5 font-mono text-xs font-bold text-[#fafafa]">
                         {classroom}
                       </span>
                     )}

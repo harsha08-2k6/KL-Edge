@@ -25,7 +25,7 @@ export default function More() {
             className="tap group flex flex-row items-center justify-between md:flex-col md:items-start md:justify-between rounded-[24px] border border-white/[0.15] bg-white/[0.08] p-4 md:p-5 backdrop-blur-[20px] shadow-glass transition-all duration-200 hover:bg-white/[0.12] hover:border-white/[0.24] hover:-translate-y-0.5"
           >
             <div className="flex items-center gap-4 md:flex-col md:items-start md:gap-3.5 w-full">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white/[0.14] bg-white/[0.08] text-[#e9dcc9] transition-transform group-hover:scale-105">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white/[0.14] bg-white/[0.08] text-[#fbbf24] transition-transform group-hover:scale-105">
                 <item.icon size={20} />
               </div>
               <div className="min-w-0">

@@ -1,20 +1,23 @@
 import React from "react";
 
-export function GlassProgressBar({ value = 0, tone = "cream", height = "h-2.5", className = "" }) {
+export function GlassProgressBar({ value = 0, tone = "cream", height = "h-3", className = "" }) {
   const clamped = Math.max(0, Math.min(100, Number(value) || 0));
 
   const fillColors = {
-    cream: "bg-gradient-to-r from-[#dfd0ba] to-[#f5ebd9]",
-    safe: "bg-gradient-to-r from-emerald-400 to-teal-300",
-    warning: "bg-gradient-to-r from-amber-400 to-yellow-300",
-    danger: "bg-gradient-to-r from-rose-500 to-rose-400",
+    cream: "bg-[#eab308]",
+    safe: "bg-emerald-400",
+    warning: "bg-amber-400",
+    danger: "bg-rose-500",
   };
 
   return (
-    <div className={`w-full overflow-hidden rounded-full bg-white/[0.10] ${height} ${className}`}>
+    <div className={`relative w-full overflow-hidden border-2 border-[#c2781a] bg-[#09090b] p-0.5 ${height} ${className}`}>
       <div
-        className={`h-full rounded-full transition-all duration-700 ease-out ${fillColors[tone] || fillColors.cream}`}
-        style={{ width: `${clamped}%` }}
+        className={`h-full transition-all duration-500 ease-out ${fillColors[tone] || fillColors.cream}`}
+        style={{
+          width: `${clamped}%`,
+          backgroundImage: "repeating-linear-gradient(90deg, transparent 0 8px, rgba(9,9,11,0.35) 8px 10px)",
+        }}
       />
     </div>
   );

@@ -104,10 +104,10 @@ export default function App() {
     <Router>
       <AutoSyncManager />
       <Suspense fallback={
-        <div className="flex h-screen w-full items-center justify-center bg-[#07090e] text-slate-300 font-bold">
-          <div className="flex items-center gap-3 rounded-2xl border border-white/15 bg-white/[0.08] px-5 py-3 backdrop-blur-xl">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#e9dcc9] animate-pulse" />
-            <span className="text-sm tracking-wide">Loading KL Edge...</span>
+        <div className="flex h-screen w-full items-center justify-center bg-[#09090b] text-zinc-200 font-bold">
+          <div className="flex items-center gap-3 pixel-box-bright bg-[#121215] px-5 py-3">
+            <span className="h-2.5 w-2.5 bg-[#eab308] animate-pulse" />
+            <span className="font-display text-xs tracking-wide text-[#fbbf24]">Loading KL Edge...</span>
           </div>
         </div>
       }>

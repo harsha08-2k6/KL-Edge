@@ -879,7 +879,7 @@ export default function CalendarPage() {
                     onClick={() => setActiveTab(tab.id)}
                     className={`tap flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition-all ${
                       isActive
-                        ? "bg-[#e9dcc9] text-[#0b0e14] shadow-sm scale-[1.02]"
+                        ? "bg-[#fbbf24] text-[#09090b] shadow-sm scale-[1.02]"
                         : "bg-surface/50 text-ink/65 hover:bg-surface hover:text-ink"
                     }`}
                   >
@@ -1488,7 +1488,7 @@ export default function CalendarPage() {
                   onClick={() => setSelectedStatusFilter("ALL")}
                   className={`tap rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all ${
                     selectedStatusFilter === "ALL"
-                      ? "bg-[#e9dcc9] text-[#0b0e14] shadow-xs"
+                      ? "bg-[#fbbf24] text-[#09090b] shadow-xs"
                       : "bg-white/[0.08] backdrop-blur-[20px] text-ink/75 border border-white/[0.16] hover:bg-surface"
                   }`}
                 >
@@ -1499,7 +1499,7 @@ export default function CalendarPage() {
                   onClick={() => setSelectedStatusFilter("upcoming")}
                   className={`tap rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all ${
                     selectedStatusFilter === "upcoming"
-                      ? "bg-[#e9dcc9] text-[#0b0e14] shadow-xs"
+                      ? "bg-[#fbbf24] text-[#09090b] shadow-xs"
                       : "bg-white/[0.08] backdrop-blur-[20px] text-ink/75 border border-white/[0.16] hover:bg-surface"
                   }`}
                 >
@@ -1510,7 +1510,7 @@ export default function CalendarPage() {
                   onClick={() => setSelectedStatusFilter("completed")}
                   className={`tap rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all ${
                     selectedStatusFilter === "completed"
-                      ? "bg-[#e9dcc9] text-[#0b0e14] shadow-xs"
+                      ? "bg-[#fbbf24] text-[#09090b] shadow-xs"
                       : "bg-white/[0.08] backdrop-blur-[20px] text-ink/75 border border-white/[0.16] hover:bg-surface"
                   }`}
                 >

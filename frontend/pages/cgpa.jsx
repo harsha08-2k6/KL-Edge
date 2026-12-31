@@ -133,10 +133,10 @@ export default function Cgpa() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <GlassPanel className="lg:col-span-7 p-6 flex flex-col justify-between">
               <div className="flex items-center justify-between">
-                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#e9dcc9]">
+                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#fbbf24]">
                   OVERALL CGPA
                 </p>
-                <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-white/[0.14] bg-white/[0.08] text-[#e9dcc9]">
+                <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-white/[0.14] bg-white/[0.08] text-[#fbbf24]">
                   <GraduationCap size={18} />
                 </div>
               </div>
@@ -194,7 +194,7 @@ export default function Cgpa() {
                   ) : (
                     <p className="text-xs font-semibold text-slate-300">
                       Estimated SGPA needed next term:{" "}
-                      <span className="font-black text-[#e9dcc9]">{requiredNextSgpa}</span>
+                      <span className="font-black text-[#fbbf24]">{requiredNextSgpa}</span>
                     </p>
                   )
                 ) : (
@@ -222,7 +222,7 @@ export default function Cgpa() {
                       </div>
                       <div className="rounded-2xl border border-white/[0.12] bg-white/[0.08] px-3.5 py-2 text-right">
                         <p className="text-[9px] font-bold uppercase text-slate-400">SGPA</p>
-                        <p className="text-lg font-black text-[#e9dcc9]">{sem.sgpa ?? sem.gpa ?? "--"}</p>
+                        <p className="text-lg font-black text-[#fbbf24]">{sem.sgpa ?? sem.gpa ?? "--"}</p>
                       </div>
                     </GlassCard>
                   ))}
@@ -283,10 +283,10 @@ export default function Cgpa() {
                         <select
                           value={row.grade}
                           onChange={(e) => handleUpdateCalcCourse(row.id, "grade", Number(e.target.value))}
-                          className="h-10 w-full rounded-2xl border border-white/[0.15] bg-[#131822] px-2.5 text-xs sm:text-sm font-semibold text-white outline-none transition-colors focus:border-[#e9dcc9]/60"
+                          className="h-10 w-full rounded-2xl border border-white/[0.15] bg-[#131822] px-2.5 text-xs sm:text-sm font-semibold text-white outline-none transition-colors focus:border-[#fbbf24]/60"
                         >
                           {GRADE_OPTIONS.map((opt) => (
-                            <option key={opt.label} value={opt.value} className="bg-[#0b0e14] text-white">
+                            <option key={opt.label} value={opt.value} className="bg-[#09090b] text-white">
                               {opt.label}
                             </option>
                           ))}
@@ -324,9 +324,9 @@ export default function Cgpa() {
                       <span className="text-slate-400 font-semibold">Credits: </span>
                       <span className="font-bold text-white">{calcStats.addedCredits}</span>
                     </div>
-                    <div className="rounded-xl border border-[#e9dcc9]/25 bg-[#e9dcc9]/10 px-3 py-1.5">
-                      <span className="text-[#e9dcc9]/80 font-semibold">Term SGPA: </span>
-                      <span className="font-black text-[#e9dcc9]">{calcStats.termSgpa ?? "--"}</span>
+                    <div className="rounded-xl border border-[#fbbf24]/25 bg-[#fbbf24]/10 px-3 py-1.5">
+                      <span className="text-[#fbbf24]/80 font-semibold">Term SGPA: </span>
+                      <span className="font-black text-[#fbbf24]">{calcStats.termSgpa ?? "--"}</span>
                     </div>
                     {calcStats.projectedCgpa && (
                       <div className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-3 py-1.5">
@@ -376,9 +376,9 @@ export default function Cgpa() {
                           <p className="text-sm font-black text-white">{sub.points}</p>
                         </div>
                       ) : null}
-                      <div className="rounded-2xl border border-[#e9dcc9]/25 bg-[#e9dcc9]/10 px-3.5 py-2">
-                        <p className="text-[9px] font-bold uppercase text-[#e9dcc9]/80">Grade</p>
-                        <p className="text-base font-black text-[#e9dcc9]">{sub.grade}</p>
+                      <div className="rounded-2xl border border-[#fbbf24]/25 bg-[#fbbf24]/10 px-3.5 py-2">
+                        <p className="text-[9px] font-bold uppercase text-[#fbbf24]/80">Grade</p>
+                        <p className="text-base font-black text-[#fbbf24]">{sub.grade}</p>
                       </div>
                     </div>
                   </GlassCard>

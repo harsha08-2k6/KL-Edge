@@ -140,20 +140,20 @@ export default function Snake() {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <span className="flex h-2 w-2 animate-pulse rounded-full bg-[#e9dcc9]" />
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#e9dcc9]">Glass Arcade</p>
+                <span className="flex h-2 w-2 animate-pulse bg-[#fbbf24]" />
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#fbbf24]">Pixel Arcade</p>
               </div>
-              <h2 className="mt-1 text-2xl font-black text-white">{statusText}</h2>
+              <h2 className="mt-1 text-2xl font-bold text-[#fafafa]">{statusText}</h2>
             </div>
 
             <div className="flex gap-3">
-              <div className="flex flex-col items-center justify-center rounded-2xl border border-white/12 bg-white/[0.06] px-4 py-2">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Score</p>
-                <p className="text-2xl font-black text-[#e9dcc9]">{score}</p>
+              <div className="flex flex-col items-center justify-center border-2 border-[#78350f] bg-[#18181b] px-4 py-2">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Score</p>
+                <p className="text-2xl font-bold text-[#fbbf24]">{score}</p>
               </div>
-              <div className="flex flex-col items-center justify-center rounded-2xl border border-white/12 bg-white/[0.06] px-4 py-2">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Speed</p>
-                <p className="text-2xl font-black text-white">
+              <div className="flex flex-col items-center justify-center border-2 border-[#78350f] bg-[#18181b] px-4 py-2">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Speed</p>
+                <p className="text-2xl font-bold text-[#fafafa]">
                   {Math.max(1, Math.round((210 - speed) / 18))}
                 </p>
               </div>
@@ -163,7 +163,7 @@ export default function Snake() {
 
         {/* Game Board */}
         <GlassPanel className="p-4 md:p-6">
-          <div className="snake-board relative mx-auto grid aspect-square w-full max-w-[26rem] overflow-hidden rounded-2xl border border-white/15 bg-[#070a10] p-1.5 shadow-inner">
+          <div className="snake-board relative mx-auto grid aspect-square w-full max-w-[26rem] overflow-hidden border-2 border-[#c2781a] bg-[#09090b] p-1.5 shadow-inner">
             <div
               className="absolute inset-0 opacity-10 pointer-events-none"
               style={{
@@ -182,15 +182,15 @@ export default function Snake() {
               let shadow = "";
 
               if (isHead) {
-                cellStyle = "bg-[#e9dcc9] z-10 rounded-sm";
-                shadow = "0 0 10px rgba(233, 220, 201, 0.7)";
+                cellStyle = "bg-[#fbbf24] z-10";
+                shadow = "0 0 8px rgba(251, 191, 36, 0.65)";
               } else if (isSnake) {
                 const opacity = Math.max(0.35, 1 - segmentIndex / snake.length);
-                cellStyle = "bg-[#e9dcc9]/80 rounded-sm transition-all duration-100";
-                shadow = `0 0 5px rgba(233, 220, 201, ${opacity * 0.5})`;
+                cellStyle = "bg-[#eab308]/85 transition-all duration-100";
+                shadow = `0 0 4px rgba(234, 179, 8, ${opacity * 0.45})`;
               } else if (isFood) {
-                cellStyle = "bg-rose-400 rounded-full animate-pulse scale-75";
-                shadow = "0 0 12px rgba(251, 113, 133, 0.85)";
+                cellStyle = "bg-rose-500 animate-pulse scale-75";
+                shadow = "0 0 10px rgba(244, 63, 94, 0.85)";
               }
 
               return (
@@ -207,7 +207,7 @@ export default function Snake() {
                   {isHead && (
                     <div className="relative h-full w-full">
                       <div
-                        className="absolute bg-[#0b0e14] rounded-full w-1.5 h-1.5"
+                        className="absolute bg-[#09090b] rounded-full w-1.5 h-1.5"
                         style={{
                           top: direction.y === 1 ? "auto" : "20%",
                           bottom: direction.y === -1 ? "auto" : "20%",
@@ -216,7 +216,7 @@ export default function Snake() {
                         }}
                       />
                       <div
-                        className="absolute bg-[#0b0e14] rounded-full w-1.5 h-1.5"
+                        className="absolute bg-[#09090b] rounded-full w-1.5 h-1.5"
                         style={{
                           top: direction.y === 1 || direction.x !== 0 ? "auto" : "20%",
                           bottom: direction.y === -1 || direction.x !== 0 ? "auto" : "20%",
@@ -239,7 +239,7 @@ export default function Snake() {
                 <button
                   key={item.label}
                   onClick={() => changeDirection(item.direction)}
-                  className={`tap group flex h-14 w-14 items-center justify-center rounded-2xl border border-white/[0.15] bg-white/[0.08] text-white backdrop-blur-md transition-all hover:bg-white/[0.16] active:scale-95 ${item.className}`}
+                  className={`tap group flex h-14 w-14 items-center justify-center border-2 border-[#c2781a] bg-[#18181b] text-[#fbbf24] transition-colors hover:border-[#facc15] hover:bg-[#232329] active:translate-x-[1px] active:translate-y-[1px] shadow-[2px_2px_0_0_#000] ${item.className}`}
                   aria-label={item.label}
                 >
                   <item.icon size={22} className="transition-transform group-hover:scale-110" />

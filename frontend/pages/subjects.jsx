@@ -151,7 +151,7 @@ export default function Subjects() {
         <GlassPanel className="mb-5 p-5 md:p-6">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div className="flex-1">
-              <div className="flex items-center gap-2 text-[#e9dcc9]">
+              <div className="flex items-center gap-2 text-[#fbbf24]">
                 <BarChart2 size={15} />
                 <span className="text-[11px] font-bold uppercase tracking-[0.18em]">
                   OVERALL ATTENDANCE
@@ -180,7 +180,7 @@ export default function Subjects() {
                     onClick={() => selectTarget(t)}
                     className={`h-9 flex-1 sm:flex-none rounded-xl px-3.5 text-xs font-black transition-all ${
                       target === t
-                        ? "bg-[#e9dcc9] text-[#0b0e14] shadow-sm"
+                        ? "bg-[#fbbf24] text-[#09090b] shadow-sm"
                         : "text-slate-300 hover:text-white"
                     }`}
                   >

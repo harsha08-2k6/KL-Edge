@@ -206,21 +206,21 @@ export default function TicTacToe() {
         <GlassPanel className="p-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#e9dcc9]">Arcade</p>
-              <h2 className="mt-0.5 text-lg font-black text-white">Tic-Tac-Toe</h2>
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#fbbf24]">Arcade</p>
+              <h2 className="mt-0.5 text-lg font-bold text-[#fafafa]">Tic-Tac-Toe</h2>
             </div>
             <div className="grid grid-cols-3 gap-2.5 text-center">
-              <div className="rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-2">
-                <p className="text-[10px] font-bold uppercase text-slate-400">Wins</p>
-                <p className="text-xl font-black text-emerald-300">{stats.wins}</p>
+              <div className="border-2 border-[#78350f] bg-[#18181b] px-4 py-2">
+                <p className="text-[10px] font-bold uppercase text-zinc-400">Wins</p>
+                <p className="text-xl font-bold text-emerald-400">{stats.wins}</p>
               </div>
-              <div className="rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-2">
-                <p className="text-[10px] font-bold uppercase text-slate-400">Losses</p>
-                <p className="text-xl font-black text-rose-300">{stats.losses}</p>
+              <div className="border-2 border-[#78350f] bg-[#18181b] px-4 py-2">
+                <p className="text-[10px] font-bold uppercase text-zinc-400">Losses</p>
+                <p className="text-xl font-bold text-rose-400">{stats.losses}</p>
               </div>
-              <div className="rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-2">
-                <p className="text-[10px] font-bold uppercase text-slate-400">Draws</p>
-                <p className="text-xl font-black text-[#e9dcc9]">{stats.draws}</p>
+              <div className="border-2 border-[#78350f] bg-[#18181b] px-4 py-2">
+                <p className="text-[10px] font-bold uppercase text-zinc-400">Draws</p>
+                <p className="text-xl font-bold text-[#fbbf24]">{stats.draws}</p>
               </div>
             </div>
           </div>
@@ -238,10 +238,10 @@ export default function TicTacToe() {
                   <button
                     key={item.value}
                     onClick={() => setMode(item.value)}
-                    className={`tap flex items-center justify-center gap-2 rounded-2xl border px-3 py-2.5 text-xs font-black transition-all ${
+                    className={`tap flex items-center justify-center gap-2 border-2 px-3 py-2.5 text-xs font-bold transition-colors ${
                       mode === item.value
-                        ? "border-[#e9dcc9]/40 bg-[#e9dcc9] text-[#0b0e14]"
-                        : "border-white/12 bg-white/[0.06] text-slate-300 hover:bg-white/[0.10]"
+                        ? "border-[#f59e0b] bg-[#eab308] text-[#09090b] shadow-[2px_2px_0_0_#000]"
+                        : "border-[#78350f] bg-[#18181b] text-zinc-300 hover:border-[#c2781a] hover:text-[#fbbf24]"
                     }`}
                   >
                     <item.icon size={15} />
@@ -259,10 +259,10 @@ export default function TicTacToe() {
                     <button
                       key={symbol}
                       onClick={() => setPlayerSymbol(symbol)}
-                      className={`tap rounded-2xl border px-3 py-2 text-lg font-black transition-all ${
+                      className={`tap border-2 px-3 py-2 text-lg font-bold transition-colors ${
                         playerSymbol === symbol
-                          ? "border-[#e9dcc9]/40 bg-[#e9dcc9] text-[#0b0e14]"
-                          : "border-white/12 bg-white/[0.06] text-slate-300 hover:bg-white/[0.10]"
+                          ? "border-[#f59e0b] bg-[#eab308] text-[#09090b] shadow-[2px_2px_0_0_#000]"
+                          : "border-[#78350f] bg-[#18181b] text-zinc-300 hover:border-[#c2781a] hover:text-[#fbbf24]"
                       }`}
                     >
                       {symbol}
@@ -290,8 +290,8 @@ export default function TicTacToe() {
                     onClick={() => setDifficulty(level)}
                     className={`tap rounded-2xl border px-3 py-2 text-xs font-black capitalize transition-all ${
                       difficulty === level
-                        ? "border-white/25 bg-white/[0.16] text-white"
-                        : "border-white/10 bg-white/[0.05] text-slate-400 hover:text-white"
+                        ? "border-2 border-[#f59e0b] bg-[#eab308] text-[#09090b]"
+                        : "border-2 border-[#78350f] bg-[#18181b] text-zinc-400 hover:border-[#c2781a] hover:text-[#fbbf24]"
                     }`}
                   >
                     {level}
@@ -303,19 +303,19 @@ export default function TicTacToe() {
         </GlassPanel>
 
         <GlassPanel className="p-5 md:p-6 text-center">
-          <div className="mb-4 flex flex-wrap items-center justify-center gap-3 text-xs font-bold text-slate-300">
+          <div className="mb-4 flex flex-wrap items-center justify-center gap-3 text-xs font-bold text-zinc-300">
             {mode === "computer" ? (
               <>
-                <span>You: <b className="text-[#e9dcc9]">{playerSymbol}</b></span>
-                <span className="text-slate-600">|</span>
-                <span>Computer: <b className="text-white">{computerSymbol}</b></span>
+                <span>You: <b className="text-[#fbbf24]">{playerSymbol}</b></span>
+                <span className="text-zinc-600">|</span>
+                <span>Computer: <b className="text-[#fafafa]">{computerSymbol}</b></span>
               </>
             ) : (
               <span>Local two-player match</span>
             )}
           </div>
 
-          <div className="mx-auto grid aspect-square w-full max-w-[22rem] grid-cols-3 rounded-[24px] border border-white/[0.15] bg-white/[0.05] p-2.5">
+          <div className="mx-auto grid aspect-square w-full max-w-[22rem] grid-cols-3 border-2 border-[#c2781a] bg-[#18181b] p-2.5">
             {board.map((cell, index) => {
               const isWinningCell = result.line.includes(index);
               return (
@@ -324,16 +324,16 @@ export default function TicTacToe() {
                   onClick={() => makeMove(index)}
                   disabled={Boolean(cell) || Boolean(result.winner) || isComputerTurn}
                   aria-label={`Cell ${index + 1}${cell ? ` ${cell}` : ""}`}
-                  className={`tap tic-tac-toe-cell flex aspect-square items-center justify-center border-white/[0.12] text-5xl font-black transition-all sm:text-6xl ${
-                    index % 3 !== 2 ? "border-r" : ""
-                  } ${index < 6 ? "border-b" : ""} ${
+                  className={`tap tic-tac-toe-cell flex aspect-square items-center justify-center border-[#78350f] text-5xl font-bold transition-colors sm:text-6xl ${
+                    index % 3 !== 2 ? "border-r-2" : ""
+                  } ${index < 6 ? "border-b-2" : ""} ${
                     isWinningCell
-                      ? "bg-[#e9dcc9]/20 text-[#e9dcc9] animate-tic-win"
+                      ? "bg-[#eab308]/20 text-[#fbbf24] animate-tic-win"
                       : cell === "X"
-                        ? "text-[#e9dcc9]"
+                        ? "text-[#fbbf24]"
                         : cell === "O"
                           ? "text-sky-300"
-                          : "text-slate-500 hover:bg-white/[0.06]"
+                          : "text-zinc-600 hover:bg-[#232329]"
                   }`}
                 >
                   {cell ? <span className="animate-tic-pop">{cell}</span> : null}
@@ -342,7 +342,7 @@ export default function TicTacToe() {
             })}
           </div>
 
-          <p className={`mt-5 text-xl font-black ${result.winner ? "text-[#e9dcc9]" : "text-white"}`}>{statusText}</p>
+          <p className={`mt-5 text-xl font-bold ${result.winner ? "text-[#fbbf24]" : "text-[#fafafa]"}`}>{statusText}</p>
 
           <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
             <GlassButton onClick={() => startNewGame()} variant="primary" className="h-11">
