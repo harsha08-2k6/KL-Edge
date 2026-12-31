@@ -49,6 +49,7 @@ Unlike traditional ERP workflows that require students to navigate multiple cumb
 KL Edge uses a React-based frontend and a FastAPI backend to seamlessly connect student-facing features with university ERP data, academic processing services, caching layers, and external integrations.
 
 ```mermaid
+%%{init: {'theme': 'base', 'themeVariables': { 'primaryColor': '#18181b', 'primaryTextColor': '#fafafa', 'primaryBorderColor': '#c2781a', 'lineColor': '#eab308', 'secondaryColor': '#121215', 'tertiaryColor': '#09090b', 'background': '#09090b', 'mainBkg': '#121215', 'clusterBkg': '#121215', 'clusterBorder': '#78350f', 'fontFamily': 'monospace' }}}%%
 flowchart TD
     User([Student / Browser])
 
@@ -264,7 +265,7 @@ Ensure you have the following installed on your machine:
 - *(Optional)* **Redis** server (falls back to local SQLite if unavailable)
 - *(Optional)* **Docker**
 
----
+<img src="./docs/divider-pixel.svg" alt="Pixel Divider" width="100%" />
 
 ### Option A: Monorepo Single Command (Recommended)
 
@@ -295,7 +296,7 @@ cd ..
 npm run dev
 ```
 
----
+<img src="./docs/divider-pixel.svg" alt="Pixel Divider" width="100%" />
 
 ### Option B: Separate Backend & Frontend Setup
 
@@ -354,11 +355,11 @@ npm run dev
 
 Open your browser at `http://localhost:5173`.
 
----
+<img src="./docs/divider-pixel.svg" alt="Pixel Divider" width="100%" />
 
 ### Option C: Running Backend with Docker
 
-A production-ready [backend/Dockerfile](file:///d:/KL-Edge/backend/Dockerfile) is provided for containerized environments:
+A production-ready [backend/Dockerfile](./backend/Dockerfile) is provided for containerized environments:
 
 ```bash
 cd backend
@@ -370,7 +371,7 @@ docker build -t kl-edge-backend .
 docker run -d -p 8000:8000 --env-file .env --name kl-edge-api kl-edge-backend
 ```
 
----
+<img src="./docs/divider-pixel.svg" alt="Pixel Divider" width="100%" />
 
 ## 🧪 Testing & Verification
 
@@ -409,7 +410,7 @@ Recent asynchronous optimizations and multi-tiered caching benchmarks:
 | **`GET /api/seating-plan`** | ~35 ms (disk SQLite) | **0.414 ms** (L1 cache) | **98.8% faster** |
 | **`GET /api/timetable`** | ~38 ms (disk SQLite) | **0.091 ms** (L1 cache) | **99.7% faster** |
 
----
+<img src="./docs/divider-pixel.svg" alt="Pixel Divider" width="100%" />
 
 ## 📡 Core Functional Modules
 
@@ -428,7 +429,7 @@ Recent asynchronous optimizations and multi-tiered caching benchmarks:
 | **Mini-Games Arcade** | Lightweight browser games for study breaks |
 | **Sync Manager** | Orchestrates 15-minute background synchronization & manual sync |
 
----
+<img src="./docs/divider-pixel.svg" alt="Pixel Divider" width="100%" />
 
 ## 🌐 Live Deployment
 
@@ -447,7 +448,7 @@ npm run build
 Deploy the output via the Vercel dashboard or CLI.
 
 ### Backend Deployment (Render / Cloud)
-Deploy the FastAPI application using the included [backend/Dockerfile](file:///d:/KL-Edge/backend/Dockerfile) or Python web service:
+Deploy the FastAPI application using the included [backend/Dockerfile](./backend/Dockerfile) or Python web service:
 ```bash
 uvicorn main:app --host 0.0.0.0 --port 8000
 ```
@@ -459,7 +460,7 @@ uvicorn main:app --host 0.0.0.0 --port 8000
 - [x] Verify SSL/TLS certificates (HTTPS) across both frontend and backend.
 - [x] Enable error telemetry and log monitoring.
 
----
+<img src="./docs/divider-pixel.svg" alt="Pixel Divider" width="100%" />
 
 ## 🔐 Security & Privacy
 
@@ -471,7 +472,7 @@ KL Edge is engineered with student privacy as a foundational requirement:
 - **Encrypted Transmission:** All communications between the client, backend, ERP, and LMS use encrypted HTTPS channels.
 - **Configurable Access Controls:** Production environments enforce strict CORS origins and sanitized error messages.
 
----
+<img src="./docs/divider-pixel.svg" alt="Pixel Divider" width="100%" />
 
 ## 🎯 Project Objectives
 
@@ -481,7 +482,7 @@ KL Edge is engineered with student privacy as a foundational requirement:
 - **Mobile-First Experience:** Deliver a fast, responsive Progressive Web App that works seamlessly on any device.
 - **Encourage Consistency:** Foster healthy daily academic habits through streak tracking and engagement tools.
 
----
+<img src="./docs/divider-pixel.svg" alt="Pixel Divider" width="100%" />
 
 ## 🔮 Future Improvements
 
@@ -491,7 +492,7 @@ KL Edge is engineered with student privacy as a foundational requirement:
 - [ ] **Enhanced Offline Support:** Full offline caching of timetables and attendance for low-connectivity campus spots.
 - [ ] **Crowdsourced Campus Updates:** Live student updates on cafeteria wait times, library seat occupancy, and campus shuttle tracking.
 
----
+<img src="./docs/divider-pixel.svg" alt="Pixel Divider" width="100%" />
 
 ## 🤝 Contributing
 
@@ -505,13 +506,13 @@ Contributions, bug reports, and feature suggestions are warmly welcomed!
 
 For major architectural proposals, please open an Issue first to discuss what you'd like to change.
 
----
+<img src="./docs/divider-pixel.svg" alt="Pixel Divider" width="100%" />
 
 ## 📄 License
 
 This project is licensed under the **MIT License** - see the `LICENSE` file for details. Built for educational and productivity purposes for the students of K L University.
 
----
+<img src="./docs/divider-pixel.svg" alt="Pixel Divider" width="100%" />
 
 ## ⭐ Support & Acknowledgements
 
@@ -519,3 +520,9 @@ If KL Edge makes your campus life or academic management easier, please give the
 
 - **Live Application:** [https://kl-edge.vercel.app/](https://kl-edge.vercel.app/)
 - **GitHub Repository:** [https://github.com/harsha08-2k6/KL-Edge](https://github.com/harsha08-2k6/KL-Edge)
+
+<img src="./docs/divider-pixel.svg" alt="Pixel Divider" width="100%" />
+
+<p align="center">
+  <img src="https://img.shields.io/badge/KL_EDGE-v2.1.0_8BIT_EDITION-eab308?style=for-the-badge&labelColor=09090b" alt="KL Edge v2.1.0" />
+</p>
