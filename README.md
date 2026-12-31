@@ -32,6 +32,18 @@ Unlike traditional ERP workflows that require students to navigate multiple cumb
 
 <img src="./docs/divider-pixel.svg" alt="Pixel Divider" width="100%" />
 
+## 📸 Screenshots
+
+| Dashboard | Timetable |
+|---|---|
+| ![Dashboard](./docs/screenshots/dashboard.png) | ![Timetable](./docs/screenshots/timetable.png) |
+
+| Faculty Directory | Streaks & Leaderboard |
+|---|---|
+| ![Faculty Directory](./docs/screenshots/faculty.png) | ![Streaks & Leaderboard](./docs/screenshots/streak.png) |
+
+<img src="./docs/divider-pixel.svg" alt="Pixel Divider" width="100%" />
+
 ## 🏛️ System Architecture
 
 KL Edge uses a React-based frontend and a FastAPI backend to seamlessly connect student-facing features with university ERP data, academic processing services, caching layers, and external integrations.
