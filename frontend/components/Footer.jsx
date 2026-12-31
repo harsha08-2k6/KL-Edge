@@ -48,7 +48,7 @@ export function Footer() {
             KL-Edge is an independent student project and is not affiliated with or endorsed by the university. All academic data is retrieved from the official student portal.
           </p>
           <div className="pt-1">
-            <p className="font-display font-bold text-zinc-300">© 2026 KL-Edge • v2.0.0</p>
+            <p className="font-display font-bold text-zinc-300">© 2026 KL-Edge • v2.1.0</p>
           </div>
         </div>
       </div>
