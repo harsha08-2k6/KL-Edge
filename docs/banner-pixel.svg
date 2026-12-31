@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 220" width="900" height="220" shape-rendering="crispEdges">
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#f59e0b" stroke-opacity="0.08" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <!-- Pure Black Canvas + Pixel Grid -->
+  <rect width="900" height="220" fill="#09090b"/>
+  <rect width="900" height="220" fill="url(#grid)"/>
+
+  <!-- Stepped 8-bit Outer Pixel Border -->
+  <rect x="16" y="12" width="868" height="196" fill="#121215"/>
+  <!-- Top & Bottom Amber Borders -->
+  <rect x="20" y="10" width="860" height="4" fill="#c2781a"/>
+  <rect x="20" y="206" width="860" height="4" fill="#c2781a"/>
+  <!-- Left & Right Amber Borders -->
+  <rect x="14" y="16" width="4" height="188" fill="#c2781a"/>
+  <rect x="882" y="16" width="4" height="188" fill="#c2781a"/>
+  <!-- Stepped Corner Pixels -->
+  <rect x="16" y="12" width="6" height="6" fill="#eab308"/>
+  <rect x="878" y="12" width="6" height="6" fill="#eab308"/>
+  <rect x="16" y="202" width="6" height="6" fill="#eab308"/>
+  <rect x="878" y="202" width="6" height="6" fill="#eab308"/>
+
+  <!-- Top Status Bar -->
+  <rect x="36" y="28" width="828" height="28" fill="#18181b" stroke="#78350f" stroke-width="2"/>
+  <rect x="48" y="38" width="8" height="8" fill="#eab308"/>
+  <text x="66" y="47" fill="#fbbf24" font-family="'Courier New', monospace" font-size="12" font-weight="bold" letter-spacing="2">CAMPUS COMPANION // 8-BIT EDITION</text>
+  <rect x="766" y="33" width="86" height="18" fill="#eab308"/>
+  <text x="809" y="46" text-anchor="middle" fill="#09090b" font-family="'Courier New', monospace" font-size="11" font-weight="bold">v2.1.0</text>
+
+  <!-- Main Pixel Title -->
+  <text x="48" y="114" fill="#fafafa" font-family="'Courier New', monospace" font-size="46" font-weight="bold" letter-spacing="4">KL EDGE</text>
+  <rect x="48" y="126" width="210" height="4" fill="#eab308"/>
+
+  <!-- Subtitle -->
+  <text x="48" y="152" fill="#a1a1aa" font-family="'Courier New', monospace" font-size="14" font-weight="bold">STUDENT UTILITY &amp; ACADEMIC MANAGEMENT PLATFORM</text>
+  <text x="48" y="176" fill="#fbbf24" font-family="'Courier New', monospace" font-size="12">15m AUTO-SYNC  |  ATTENDANCE  |  TIMETABLE  |  MAP  |  MOODLE  |  ARCADE</text>
+
+  <!-- Right Pixel Art Mini Stat Card -->
+  <rect x="646" y="72" width="218" height="114" fill="#18181b" stroke="#c2781a" stroke-width="3"/>
+  <text x="664" y="96" fill="#fbbf24" font-family="'Courier New', monospace" font-size="11" font-weight="bold" letter-spacing="1.5">SYSTEM STATUS</text>
+  <text x="664" y="128" fill="#fafafa" font-family="'Courier New', monospace" font-size="24" font-weight="bold">LIVE_SYNCED</text>
+  <!-- Segmented 8-bit Progress Bar -->
+  <rect x="664" y="142" width="182" height="14" fill="#09090b" stroke="#c2781a" stroke-width="2"/>
+  <rect x="668" y="146" width="14" height="6" fill="#eab308"/>
+  <rect x="686" y="146" width="14" height="6" fill="#eab308"/>
+  <rect x="704" y="146" width="14" height="6" fill="#eab308"/>
+  <rect x="722" y="146" width="14" height="6" fill="#eab308"/>
+  <rect x="740" y="146" width="14" height="6" fill="#eab308"/>
+  <rect x="758" y="146" width="14" height="6" fill="#eab308"/>
+  <rect x="776" y="146" width="14" height="6" fill="#eab308"/>
+  <rect x="794" y="146" width="14" height="6" fill="#eab308"/>
+  <rect x="812" y="146" width="14" height="6" fill="#eab308"/>
+  <rect x="830" y="146" width="12" height="6" fill="#4ade80"/>
+  <text x="664" y="174" fill="#a1a1aa" font-family="'Courier New', monospace" font-size="10" font-weight="bold">FASTAPI + REACT + VITE + PWA</text>
+</svg>

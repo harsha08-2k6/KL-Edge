@@ -1,28 +1,36 @@
-# KL Edge: Student Utility & Academic Management Platform
+<p align="center">
+  <img src="./docs/banner-pixel.svg" alt="KL Edge 8-Bit Retro Banner" width="100%" />
+</p>
 
-[![Live Demo](https://img.shields.io/badge/Live_Demo-kl--edge.vercel.app-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://kl-edge.vercel.app/)
-[![GitHub Repository](https://img.shields.io/badge/GitHub-harsha08--2k6%2FKL--Edge-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/harsha08-2k6/KL-Edge)
+<p align="center">
+  <a href="https://kl-edge.vercel.app/"><img src="https://img.shields.io/badge/LIVE_APP-kl--edge.vercel.app-eab308?style=for-the-badge&labelColor=09090b" alt="Live Demo" /></a>
+  <a href="https://github.com/harsha08-2k6/KL-Edge"><img src="https://img.shields.io/badge/GITHUB-KL--Edge-18181b?style=for-the-badge&logo=github&logoColor=fbbf24&labelColor=09090b" alt="GitHub Repository" /></a>
+  <img src="https://img.shields.io/badge/VERSION-v2.1.0-f59e0b?style=for-the-badge&labelColor=09090b" alt="Version v2.1.0" />
+  <img src="https://img.shields.io/badge/UI-8bitcn%2Fui_PIXEL-eab308?style=for-the-badge&labelColor=09090b" alt="8bitcn/ui Pixel Aesthetic" />
+</p>
 
-[![Backend](https://img.shields.io/badge/Backend-FastAPI-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
-[![Frontend](https://img.shields.io/badge/Frontend-React_19-61DAFB?logo=react&logoColor=black)](https://react.dev)
-[![Bundler](https://img.shields.io/badge/Bundler-Vite_5-646CFF?logo=vite&logoColor=white)](https://vite.dev)
-[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://python.org)
-[![Styling](https://img.shields.io/badge/Styling-Tailwind_CSS-38B2AC?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
-[![Cache](https://img.shields.io/badge/Cache-Redis-DC382D?logo=redis&logoColor=white)](https://redis.io)
-[![Database](https://img.shields.io/badge/Database-Supabase-3FCF8E?logo=supabase&logoColor=white)](https://supabase.com)
-[![Maps](https://img.shields.io/badge/Maps-React_Leaflet-199900?logo=leaflet&logoColor=white)](https://react-leaflet.js.org)
-[![Backend Deployment](https://img.shields.io/badge/Render-Deployed-46E3B7?logo=render&logoColor=white)](https://kl-edge.onrender.com)
+<p align="center">
+  <img src="https://img.shields.io/badge/Backend-FastAPI-18181b?style=flat-square&logo=fastapi&logoColor=fbbf24&labelColor=09090b" alt="FastAPI" />
+  <img src="https://img.shields.io/badge/Frontend-React_19-18181b?style=flat-square&logo=react&logoColor=fbbf24&labelColor=09090b" alt="React 19" />
+  <img src="https://img.shields.io/badge/Bundler-Vite_5-18181b?style=flat-square&logo=vite&logoColor=fbbf24&labelColor=09090b" alt="Vite 5" />
+  <img src="https://img.shields.io/badge/Python-3.10%2B-18181b?style=flat-square&logo=python&logoColor=fbbf24&labelColor=09090b" alt="Python" />
+  <img src="https://img.shields.io/badge/Styling-Tailwind_CSS-18181b?style=flat-square&logo=tailwindcss&logoColor=fbbf24&labelColor=09090b" alt="Tailwind CSS" />
+  <img src="https://img.shields.io/badge/Cache-Redis-18181b?style=flat-square&logo=redis&logoColor=fbbf24&labelColor=09090b" alt="Redis" />
+  <img src="https://img.shields.io/badge/Database-Supabase-18181b?style=flat-square&logo=supabase&logoColor=fbbf24&labelColor=09090b" alt="Supabase" />
+  <img src="https://img.shields.io/badge/Maps-React_Leaflet-18181b?style=flat-square&logo=leaflet&logoColor=fbbf24&labelColor=09090b" alt="React Leaflet" />
+  <a href="https://kl-edge.onrender.com"><img src="https://img.shields.io/badge/Render-Deployed-18181b?style=flat-square&logo=render&logoColor=fbbf24&labelColor=09090b" alt="Render" /></a>
+</p>
 
 **Live Application:** [https://kl-edge.vercel.app/](https://kl-edge.vercel.app/)  
 **GitHub Repository:** [https://github.com/harsha08-2k6/KL-Edge](https://github.com/harsha08-2k6/KL-Edge)
 
----
+<img src="./docs/divider-pixel.svg" alt="Pixel Divider" width="100%" />
 
 **KL Edge** is a full-stack student utility and academic management platform built specifically for **K L University** students. It consolidates essential academic information, real-time attendance tracking, dynamic timetables, interactive campus navigation, examination seating plans, faculty directories, Moodle LMS integration, and student engagement tools into a single, responsive application.
 
 Unlike traditional ERP workflows that require students to navigate multiple cumbersome pages for everyday tasks, KL Edge provides a unified, instant interface for accessing academic information and campus utilities. Its automated ERP synchronization workflow is designed to refresh supported academic data every 15 minutes, with manual on-demand synchronization always available.
 
----
+<img src="./docs/divider-pixel.svg" alt="Pixel Divider" width="100%" />
 
 ## 🏛️ System Architecture
 
@@ -86,7 +94,7 @@ flowchart TD
 
 *The diagram represents the principal application components. Exact service boundaries, persistence behavior, and integration flows depend on the deployed environment.*
 
----
+<img src="./docs/divider-pixel.svg" alt="Pixel Divider" width="100%" />
 
 ## ✨ Key Capabilities
 
@@ -99,10 +107,11 @@ flowchart TD
 - **CGPA Calculator:** Dynamic calculation and tracking of semester GPAs and cumulative CGPA across semesters.
 
 ### 🔄 Automated ERP Synchronization
-- **15-Minute Automatic Sync:** Background scheduled synchronization keeps attendance, schedules, and seating fresh.
-- **On-Demand Manual Sync:** One-click refresh to fetch the latest academic data straight from the ERP.
-- **Resilient Fallback:** Cached responses via Redis (with SQLite fallback) ensure immediate response times even when the upstream ERP server is slow or experiencing downtime.
-- **Automated CAPTCHA Resolution:** Seamless OCR authentication via `ddddocr` eliminates repetitive manual login friction.
+- **Global 15-Minute Auto-Sync (`AUTO_15MIN`):** Runs across all routes while online (`AutoSyncManager`), fetching fresh **Attendance** and **Timetable** concurrently every 15 minutes via `/api/sync`, while refreshing **Seating Plan** (6 hours) and **CGPA** (24 hours) when stale.
+- **On-Demand Manual Sync (`MANUAL`):** One-click **Resync** fetches all four modules directly from the ERP regardless of cache age.
+- **Accurate Sync Status & Fallback:** Reports `LIVE_SYNCED`, `PARTIAL`, `CACHED_ONLY`, or `FAILED` accurately; cached data is used only as a fallback when live retrieval fails and never disguised as a live refresh.
+- **Cross-Tab & Single-Flight Protection:** Coordinated cross-tab locking (`kl-edge.syncLock`) and backend per-user single-flight coalescing prevent duplicate overlapping scrapes.
+- **Automated CAPTCHA Resolution:** Seamless OCR authentication via `ddddocr` with persistent per-user HTTP session reuse.
 
 ### 🗺️ Interactive Campus Map
 - **Categorized Points of Interest (POIs):** Academic blocks, hostels, administrative offices, libraries, cafeterias, and student activity centers.
@@ -144,10 +153,10 @@ flowchart TD
 - **Auto-Syncing Progress:** Streak statistics sync automatically with secure persistent storage.
 - **Debounced Updates & Cooldowns:** Intelligent window-focus throttling prevents duplicate background requests.
 
-### 📱 Progressive Web App & Responsive UI
-- **Cross-Platform PWA:** Installable on Android, iOS, Windows, macOS, and Linux.
-- **Modern Design:** Built with Tailwind CSS, sleek dark mode aesthetics, and micro-animations.
-- **100% Lighthouse Accessibility:** Strict high-contrast compliance and accessible typography.
+### 📱 Progressive Web App & 8bitcn/ui Retro Pixel Aesthetic (`v2.1.0`)
+- **8-Bit Retro Pixel Design:** Black and dark charcoal surfaces (`#09090b`, `#121215`, `#18181b`) paired with golden-yellow/amber accents (`#eab308`, `#f59e0b`, `#fbbf24`), stepped pixel borders, segmented 8-bit progress bars, `Jersey 20` pixel typography, and crisp pixelated icons.
+- **Independent Mobile & Desktop Layouts:** Preserves dedicated desktop sidebar navigation and mobile bottom navigation bar without layout shifts.
+- **Cross-Platform PWA:** Installable on Android, iOS, Windows, macOS, and Linux with automatic service-worker updates.
 
 ### ⚡ Performance, Concurrency & Data Handling
 - **Concurrent ERP Scraper:** Replaced sequential awaits in full synchronization with `asyncio.gather(*tasks, return_exceptions=True)` to scrape Attendance, Timetable, Seating Plan, and CGPA in parallel.
@@ -157,7 +166,7 @@ flowchart TD
 - **Client-Side In-Flight Deduplication:** Frontend attaches concurrent calls to existing in-flight promises and verifies local confirmation keys before firing network requests.
 - **Ultra-Fast Builds:** Powered by Vite 5 and React 19.
 
----
+<img src="./docs/divider-pixel.svg" alt="Pixel Divider" width="100%" />
 
 ## 🛠️ Technology Stack
 
@@ -178,7 +187,7 @@ flowchart TD
 | **Backend Hosting** | Render / Cloud Hosting | Containerized FastAPI backend deployment |
 | **Version Control** | Git, GitHub | Distributed version control and CI/CD collaboration |
 
----
+<img src="./docs/divider-pixel.svg" alt="Pixel Divider" width="100%" />
 
 ## 📂 Repository Structure
 
@@ -200,10 +209,11 @@ KL-Edge/
 │   ├── package.json             # Backend workspace scripts
 │   ├── requirements.txt         # Python dependencies
 │   ├── supabase_client.py       # Supabase client integration
+│   ├── tests/                   # Backend pytest regression & sync optimization tests
 │   └── .env.example             # Template for backend environment variables
 │
 ├── frontend/
-│   ├── components/              # Modular UI components (Timetable, Nav, Cards, CustomCursor)
+│   ├── components/              # Modular UI components & glass/ 8-bit pixel primitives
 │   ├── pages/                   # Application pages
 │   │   ├── games/               # Mini-games (Snake, Tic-Tac-Toe, Arcade Hub)
 │   │   ├── assignments.jsx      # Moodle assignments dashboard
@@ -216,7 +226,8 @@ KL-Edge/
 │   │   └── timetable.jsx        # Weekly class timetable & mappings
 │   ├── public/                  # Static assets, icons, manifest.json
 │   ├── styles/                  # Tailwind styles and custom CSS definitions
-│   ├── utils/                   # Client utilities (api.js, attendance.js, timetable.js)
+│   ├── tests/                   # Frontend Node unit & simulated-timer sync tests
+│   ├── utils/                   # Client utilities (api.js, autoSync.js, syncPolicy.js, attendance.js, timetable.js)
 │   ├── App.jsx                  # Main application routing and state shell
 │   ├── main.jsx                 # Frontend entry point
 │   ├── package.json             # Frontend dependencies and build scripts
@@ -228,7 +239,7 @@ KL-Edge/
 └── README.md                    # Project documentation
 ```
 
----
+<img src="./docs/divider-pixel.svg" alt="Pixel Divider" width="100%" />
 
 ## 🚀 Quick Start Guide
 
