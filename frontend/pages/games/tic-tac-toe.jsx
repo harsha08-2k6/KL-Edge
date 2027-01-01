@@ -206,21 +206,21 @@ export default function TicTacToe() {
         <GlassPanel className="p-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#fbbf24]">Arcade</p>
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#38bdf8]">Arcade</p>
               <h2 className="mt-0.5 text-lg font-bold text-[#fafafa]">Tic-Tac-Toe</h2>
             </div>
             <div className="grid grid-cols-3 gap-2.5 text-center">
-              <div className="border-2 border-[#78350f] bg-[#18181b] px-4 py-2">
+              <div className="border-2 border-[#164e63] bg-[#18181b] px-4 py-2">
                 <p className="text-[10px] font-bold uppercase text-zinc-400">Wins</p>
                 <p className="text-xl font-bold text-emerald-400">{stats.wins}</p>
               </div>
-              <div className="border-2 border-[#78350f] bg-[#18181b] px-4 py-2">
+              <div className="border-2 border-[#164e63] bg-[#18181b] px-4 py-2">
                 <p className="text-[10px] font-bold uppercase text-zinc-400">Losses</p>
                 <p className="text-xl font-bold text-rose-400">{stats.losses}</p>
               </div>
-              <div className="border-2 border-[#78350f] bg-[#18181b] px-4 py-2">
+              <div className="border-2 border-[#164e63] bg-[#18181b] px-4 py-2">
                 <p className="text-[10px] font-bold uppercase text-zinc-400">Draws</p>
-                <p className="text-xl font-bold text-[#fbbf24]">{stats.draws}</p>
+                <p className="text-xl font-bold text-[#38bdf8]">{stats.draws}</p>
               </div>
             </div>
           </div>
@@ -240,8 +240,8 @@ export default function TicTacToe() {
                     onClick={() => setMode(item.value)}
                     className={`tap flex items-center justify-center gap-2 border-2 px-3 py-2.5 text-xs font-bold transition-colors ${
                       mode === item.value
-                        ? "border-[#f59e0b] bg-[#eab308] text-[#09090b] shadow-[2px_2px_0_0_#000]"
-                        : "border-[#78350f] bg-[#18181b] text-zinc-300 hover:border-[#c2781a] hover:text-[#fbbf24]"
+                        ? "border-[#06b6d4] bg-[#06b6d4] text-[#09090b] shadow-[2px_2px_0_0_#000]"
+                        : "border-[#164e63] bg-[#18181b] text-zinc-300 hover:border-[#0e7490] hover:text-[#38bdf8]"
                     }`}
                   >
                     <item.icon size={15} />
@@ -261,8 +261,8 @@ export default function TicTacToe() {
                       onClick={() => setPlayerSymbol(symbol)}
                       className={`tap border-2 px-3 py-2 text-lg font-bold transition-colors ${
                         playerSymbol === symbol
-                          ? "border-[#f59e0b] bg-[#eab308] text-[#09090b] shadow-[2px_2px_0_0_#000]"
-                          : "border-[#78350f] bg-[#18181b] text-zinc-300 hover:border-[#c2781a] hover:text-[#fbbf24]"
+                          ? "border-[#06b6d4] bg-[#06b6d4] text-[#09090b] shadow-[2px_2px_0_0_#000]"
+                          : "border-[#164e63] bg-[#18181b] text-zinc-300 hover:border-[#0e7490] hover:text-[#38bdf8]"
                       }`}
                     >
                       {symbol}
@@ -290,8 +290,8 @@ export default function TicTacToe() {
                     onClick={() => setDifficulty(level)}
                     className={`tap rounded-2xl border px-3 py-2 text-xs font-black capitalize transition-all ${
                       difficulty === level
-                        ? "border-2 border-[#f59e0b] bg-[#eab308] text-[#09090b]"
-                        : "border-2 border-[#78350f] bg-[#18181b] text-zinc-400 hover:border-[#c2781a] hover:text-[#fbbf24]"
+                        ? "border-2 border-[#06b6d4] bg-[#06b6d4] text-[#09090b]"
+                        : "border-2 border-[#164e63] bg-[#18181b] text-zinc-400 hover:border-[#0e7490] hover:text-[#38bdf8]"
                     }`}
                   >
                     {level}
@@ -306,7 +306,7 @@ export default function TicTacToe() {
           <div className="mb-4 flex flex-wrap items-center justify-center gap-3 text-xs font-bold text-zinc-300">
             {mode === "computer" ? (
               <>
-                <span>You: <b className="text-[#fbbf24]">{playerSymbol}</b></span>
+                <span>You: <b className="text-[#38bdf8]">{playerSymbol}</b></span>
                 <span className="text-zinc-600">|</span>
                 <span>Computer: <b className="text-[#fafafa]">{computerSymbol}</b></span>
               </>
@@ -315,7 +315,7 @@ export default function TicTacToe() {
             )}
           </div>
 
-          <div className="mx-auto grid aspect-square w-full max-w-[22rem] grid-cols-3 border-2 border-[#c2781a] bg-[#18181b] p-2.5">
+          <div className="mx-auto grid aspect-square w-full max-w-[22rem] grid-cols-3 border-2 border-[#0e7490] bg-[#18181b] p-2.5">
             {board.map((cell, index) => {
               const isWinningCell = result.line.includes(index);
               return (
@@ -324,13 +324,13 @@ export default function TicTacToe() {
                   onClick={() => makeMove(index)}
                   disabled={Boolean(cell) || Boolean(result.winner) || isComputerTurn}
                   aria-label={`Cell ${index + 1}${cell ? ` ${cell}` : ""}`}
-                  className={`tap tic-tac-toe-cell flex aspect-square items-center justify-center border-[#78350f] text-5xl font-bold transition-colors sm:text-6xl ${
+                  className={`tap tic-tac-toe-cell flex aspect-square items-center justify-center border-[#164e63] text-5xl font-bold transition-colors sm:text-6xl ${
                     index % 3 !== 2 ? "border-r-2" : ""
                   } ${index < 6 ? "border-b-2" : ""} ${
                     isWinningCell
-                      ? "bg-[#eab308]/20 text-[#fbbf24] animate-tic-win"
+                      ? "bg-[#06b6d4]/20 text-[#38bdf8] animate-tic-win"
                       : cell === "X"
-                        ? "text-[#fbbf24]"
+                        ? "text-[#38bdf8]"
                         : cell === "O"
                           ? "text-sky-300"
                           : "text-zinc-600 hover:bg-[#232329]"
@@ -342,7 +342,7 @@ export default function TicTacToe() {
             })}
           </div>
 
-          <p className={`mt-5 text-xl font-bold ${result.winner ? "text-[#fbbf24]" : "text-[#fafafa]"}`}>{statusText}</p>
+          <p className={`mt-5 text-xl font-bold ${result.winner ? "text-[#38bdf8]" : "text-[#fafafa]"}`}>{statusText}</p>
 
           <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
             <GlassButton onClick={() => startNewGame()} variant="primary" className="h-11">

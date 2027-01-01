@@ -51,7 +51,7 @@ export function CustomCursor() {
 
   return (
     <div
-      className="pointer-events-none fixed top-0 left-0 z-[10000] h-3 w-3 -translate-x-1/2 -translate-y-1/2 border border-[#09090b] bg-[#eab308] shadow-[2px_2px_0_0_#000000] transition-transform duration-75 ease-out"
+      className="pointer-events-none fixed top-0 left-0 z-[10000] h-3 w-3 -translate-x-1/2 -translate-y-1/2 border border-[#09090b] bg-[#22d3ee] shadow-[2px_2px_0_0_#000000] transition-transform duration-75 ease-out"
       style={{
         transform: `translate3d(${position.x}px, ${position.y}px, 0) translate(-50%, -50%)`,
       }}

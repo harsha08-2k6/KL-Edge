@@ -24,7 +24,7 @@ export default function Games() {
   return (
     <Layout title="Mini-Games" subtitle="CAMPUS ARCADE" backTo="/more">
       <GlassPanel className="p-5 md:p-6 mb-5 flex items-center gap-4">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center border-2 border-[#f59e0b] bg-amber-950/50 text-[#fbbf24]">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center border-2 border-[#06b6d4] bg-cyan-950/50 text-[#38bdf8]">
           <Gamepad2 size={22} />
         </div>
         <div>
@@ -43,12 +43,12 @@ export default function Games() {
             className="tap group flex items-center justify-between pixel-box bg-[#121215] p-5 transition-colors duration-150 hover:bg-[#1a1a1f]"
           >
             <div className="flex min-w-0 items-center gap-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center border-2 border-[#c2781a] bg-[#18181b] text-[#fbbf24]">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center border-2 border-[#0e7490] bg-[#18181b] text-[#38bdf8]">
                 <item.icon size={22} />
               </div>
               <div className="min-w-0">
                 <p className="font-bold text-[#fafafa] text-base">
-                  <span className="mr-2 border-2 border-[#78350f] bg-[#18181b] px-1.5 py-0.5 text-[10px] font-bold text-[#fbbf24]">
+                  <span className="mr-2 border-2 border-[#164e63] bg-[#18181b] px-1.5 py-0.5 text-[10px] font-bold text-[#38bdf8]">
                     {item.marker}
                   </span>
                   {item.label}
@@ -56,7 +56,7 @@ export default function Games() {
                 <p className="mt-1 text-xs leading-relaxed text-zinc-400">{item.description}</p>
               </div>
             </div>
-            <ChevronRight size={20} className="ml-3 shrink-0 text-zinc-400 group-hover:text-[#fbbf24] transition-colors" />
+            <ChevronRight size={20} className="ml-3 shrink-0 text-zinc-400 group-hover:text-[#38bdf8] transition-colors" />
           </Link>
         ))}
       </div>

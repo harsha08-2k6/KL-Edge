@@ -2,7 +2,10 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import App from './App.jsx'
+import { initTheme } from './utils/theme.js'
 import './index.css'
+
+initTheme();
 
 // Proactively activate updated PWA deployments so stale clients don't keep calling legacy endpoints
 const updateSW = registerSW({

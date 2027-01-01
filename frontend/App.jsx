@@ -106,8 +106,8 @@ export default function App() {
       <Suspense fallback={
         <div className="flex h-screen w-full items-center justify-center bg-[#09090b] text-zinc-200 font-bold">
           <div className="flex items-center gap-3 pixel-box-bright bg-[#121215] px-5 py-3">
-            <span className="h-2.5 w-2.5 bg-[#eab308] animate-pulse" />
-            <span className="font-display text-xs tracking-wide text-[#fbbf24]">Loading KL Edge...</span>
+            <span className="h-2.5 w-2.5 bg-[#06b6d4] animate-pulse" />
+            <span className="font-display text-xs tracking-wide text-[#38bdf8]">Loading KL Edge...</span>
           </div>
         </div>
       }>

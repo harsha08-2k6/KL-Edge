@@ -112,7 +112,7 @@ export default function Streak() {
             <div className="flex items-center justify-between gap-2 pb-4 border-b border-white/[0.10]">
               <div className="flex items-center gap-2">
                 <Flame size={18} className="text-amber-400" />
-                <h2 className="text-xs font-bold text-[#fbbf24] uppercase tracking-[0.18em]">MY STREAK</h2>
+                <h2 className="text-xs font-bold text-[#38bdf8] uppercase tracking-[0.18em]">MY STREAK</h2>
               </div>
               <span className="rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-0.5 text-[10px] font-bold text-slate-300">
                 Active Tracker
@@ -127,7 +127,7 @@ export default function Streak() {
                 <div>
                   <p className="text-3xl md:text-4xl font-black text-white">{stats.streak} Days</p>
                   <div className="flex flex-wrap gap-3 text-xs font-semibold text-slate-400 mt-1.5">
-                    <span>Longest: <b className="text-[#fbbf24]">{stats.longestStreak} Days</b></span>
+                    <span>Longest: <b className="text-[#38bdf8]">{stats.longestStreak} Days</b></span>
                     <span>•</span>
                     <span>Total Active: <b className="text-white">{stats.totalActiveDays}</b></span>
                   </div>
@@ -149,7 +149,7 @@ export default function Streak() {
                 type="button"
                 onClick={togglePrivacy}
                 className="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border border-white/15 transition-colors duration-200 ease-in-out focus:outline-none"
-                style={{ backgroundColor: isPublic ? "#fbbf24" : "rgba(255, 255, 255, 0.14)" }}
+                style={{ backgroundColor: isPublic ? "#38bdf8" : "rgba(255, 255, 255, 0.14)" }}
               >
                 <span className="sr-only">Toggle Privacy</span>
                 <span
@@ -160,7 +160,7 @@ export default function Streak() {
             </GlassCard>
 
             <GlassCard className="flex items-start gap-3 p-4">
-              <Info className="mt-0.5 text-[#fbbf24] shrink-0" size={16} />
+              <Info className="mt-0.5 text-[#38bdf8] shrink-0" size={16} />
               <p className="text-xs font-medium text-slate-300 leading-relaxed">
                 Sundays missed don&apos;t break your streak. Visiting on Sundays still counts toward your total!
               </p>
@@ -174,8 +174,8 @@ export default function Streak() {
           <GlassPanel className="lg:col-span-6 p-5 md:p-6">
             <div className="flex items-center justify-between pb-3 border-b border-white/[0.10] mb-4">
               <div className="flex items-center gap-2">
-                <Trophy size={18} className="text-[#fbbf24]" />
-                <h2 className="text-xs font-bold text-[#fbbf24] uppercase tracking-[0.18em]">STREAK LEADERBOARD</h2>
+                <Trophy size={18} className="text-[#38bdf8]" />
+                <h2 className="text-xs font-bold text-[#38bdf8] uppercase tracking-[0.18em]">STREAK LEADERBOARD</h2>
               </div>
             </div>
 
@@ -194,13 +194,13 @@ export default function Streak() {
                     key={idx}
                     className={`flex items-center justify-between px-3.5 py-2.5 rounded-2xl border transition-colors ${
                       isMe
-                        ? "border-[#fbbf24]/30 bg-[#fbbf24]/12"
+                        ? "border-[#38bdf8]/30 bg-[#38bdf8]/12"
                         : "border-white/[0.08] bg-white/[0.04]"
                     }`}
                   >
                     <div className="flex items-center gap-3">
                       <span className="w-6 text-center font-bold text-sm text-slate-400">{medal || `${rank}.`}</span>
-                      <span className={`font-black text-sm ${isMe ? "text-[#fbbf24]" : "text-white"}`}>
+                      <span className={`font-black text-sm ${isMe ? "text-[#38bdf8]" : "text-white"}`}>
                         {user.erp_id} {isMe ? "(You)" : ""}
                       </span>
                     </div>
@@ -219,10 +219,10 @@ export default function Streak() {
               {userRank && userRank > leaderboard.length && (
                 <>
                   <div className="text-center text-slate-500 pb-1">•••</div>
-                  <div className="flex items-center justify-between px-3.5 py-2.5 rounded-2xl border border-[#fbbf24]/30 bg-[#fbbf24]/12">
+                  <div className="flex items-center justify-between px-3.5 py-2.5 rounded-2xl border border-[#38bdf8]/30 bg-[#38bdf8]/12">
                     <div className="flex items-center gap-3">
                       <span className="w-6 text-center font-bold text-sm text-slate-300">{userRank}.</span>
-                      <span className="font-black text-sm text-[#fbbf24]">{erpId} (You)</span>
+                      <span className="font-black text-sm text-[#38bdf8]">{erpId} (You)</span>
                     </div>
                     <div className="flex items-center gap-1.5 text-xs font-bold text-white">
                       <Flame size={14} className="text-amber-400" />
@@ -238,7 +238,7 @@ export default function Streak() {
           <GlassPanel className="lg:col-span-6 p-5 md:p-6">
             <div className="flex items-center justify-between pb-3 border-b border-white/[0.10] mb-4">
               <div className="flex items-center gap-2">
-                <CalendarIcon size={17} className="text-[#fbbf24]" />
+                <CalendarIcon size={17} className="text-[#38bdf8]" />
                 <h3 className="text-sm font-black text-white">
                   {today.toLocaleString("default", { month: "long" })} {currentYear}
                 </h3>
@@ -266,8 +266,8 @@ export default function Streak() {
                 if (dayInfo.isFuture) {
                   bgColor = "border-white/[0.04] bg-white/[0.02] text-slate-600";
                 } else if (dayInfo.isVisited) {
-                  bgColor = "border-[#fbbf24]/35 bg-[#fbbf24]/15 text-[#fbbf24] font-bold";
-                  icon = <Flame size={10} className="text-[#fbbf24]" />;
+                  bgColor = "border-[#38bdf8]/35 bg-[#38bdf8]/15 text-[#38bdf8] font-bold";
+                  icon = <Flame size={10} className="text-[#38bdf8]" />;
                 } else if (dayInfo.isSunday) {
                   bgColor = "border-emerald-400/20 bg-emerald-500/[0.08] text-emerald-300 font-bold";
                   icon = "Rest";

@@ -330,7 +330,7 @@ export default function Settings() {
           <label className="block">
             <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-300">Captcha</span>
             <div className="flex flex-col gap-2 sm:flex-row mb-2">
-              <div className="flex h-12 min-w-40 flex-1 items-center justify-center border-2 border-[#c2781a] bg-white px-3">
+              <div className="flex h-12 min-w-40 flex-1 items-center justify-center border-2 border-[#0e7490] bg-white px-3">
                 {captchaImage ? (
                   <img src={captchaImage} alt="ERP captcha" className="max-h-11 max-w-full object-contain" />
                 ) : (
@@ -414,7 +414,7 @@ export default function Settings() {
           </div>
 
           {message ? (
-            <p className="rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-2.5 text-xs font-bold text-[#fbbf24]">
+            <p className="rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-2.5 text-xs font-bold text-[#38bdf8]">
               {message}
             </p>
           ) : null}
@@ -509,7 +509,7 @@ export default function Settings() {
           </div>
 
           {lmsMessage ? (
-            <p className="rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-2.5 text-xs font-bold text-[#fbbf24]">
+            <p className="rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-2.5 text-xs font-bold text-[#38bdf8]">
               {lmsMessage}
             </p>
           ) : null}

@@ -22,7 +22,7 @@ export function Toast({ message, type = "success", duration = 3000, onClose }) {
         </div>
         <button
           onClick={onClose}
-          className="border-2 border-[#78350f] bg-[#18181b] p-1 text-zinc-400 hover:border-[#f59e0b] hover:text-[#fbbf24] transition-colors"
+          className="border-2 border-[#164e63] bg-[#18181b] p-1 text-zinc-400 hover:border-[#06b6d4] hover:text-[#38bdf8] transition-colors"
           aria-label="Close notification"
         >
           <X size={15} />

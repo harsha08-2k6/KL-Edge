@@ -22,9 +22,9 @@ export default {
         paper: "#09090b",
         surface: "#121215",
         cream: {
-          DEFAULT: "#f59e0b",
-          soft: "#fbbf24",
-          muted: "#b45309",
+          DEFAULT: "#06b6d4",
+          soft: "#38bdf8",
+          muted: "#0e7490",
         },
         mist: "#a1a1aa",
         navy: "#18181b",

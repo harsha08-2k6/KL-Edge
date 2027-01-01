@@ -5,13 +5,13 @@ import { GlassCard, GlassPanel } from "../components/glass/index.js";
 import { readLocal, STORAGE_KEYS } from "../utils/storage.js";
 
 const getUrgency = (dueDateStr) => {
-  if (!dueDateStr) return { color: "border-[#78350f] bg-[#18181b]", text: "text-zinc-400", label: "No Date", dot: "○" };
+  if (!dueDateStr) return { color: "border-[#164e63] bg-[#18181b]", text: "text-zinc-400", label: "No Date", dot: "○" };
   const due = new Date(dueDateStr).getTime();
   const now = Date.now();
   const diffDays = Math.ceil((due - now) / (1000 * 60 * 60 * 24));
   if (diffDays <= 1) return { color: "border-rose-500 bg-rose-950/40", text: "text-rose-400 font-bold", label: diffDays <= 0 ? "Due today" : "Due tomorrow", dot: "●" };
-  if (diffDays <= 3) return { color: "border-amber-500 bg-amber-950/40", text: "text-amber-300 font-bold", label: `Due in ${diffDays} days`, dot: "●" };
-  if (diffDays <= 7) return { color: "border-[#c2781a] bg-[#18181b]", text: "text-[#fbbf24] font-bold", label: `Due in ${diffDays} days`, dot: "○" };
+  if (diffDays <= 3) return { color: "border-amber-500 bg-cyan-950/40", text: "text-amber-300 font-bold", label: `Due in ${diffDays} days`, dot: "●" };
+  if (diffDays <= 7) return { color: "border-[#0e7490] bg-[#18181b]", text: "text-[#38bdf8] font-bold", label: `Due in ${diffDays} days`, dot: "○" };
   return { color: "border-emerald-500/70 bg-emerald-950/30", text: "text-emerald-400 font-bold", label: `Due in ${diffDays} days`, dot: "○" };
 };
 

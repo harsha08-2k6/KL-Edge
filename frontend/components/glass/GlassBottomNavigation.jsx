@@ -49,8 +49,8 @@ export function GlassBottomNavigation() {
               aria-label={item.label}
               className={`tap flex h-12 flex-col items-center justify-center font-display text-[9px] font-bold tracking-wider transition-colors duration-100 ${
                 active
-                  ? "border-2 border-[#f59e0b] bg-[#eab308] text-[#09090b] shadow-[2px_2px_0_0_#000]"
-                  : "border-2 border-transparent text-zinc-400 hover:text-[#fbbf24]"
+                  ? "border-2 border-[#06b6d4] bg-[#06b6d4] text-[#09090b] shadow-[2px_2px_0_0_#000]"
+                  : "border-2 border-transparent text-zinc-400 hover:text-[#38bdf8]"
               }`}
             >
               <Icon size={17} aria-hidden="true" />

@@ -11,8 +11,8 @@ import {
 } from "lucide-react";
 
 const CATEGORY_COLORS = {
-  academic: "border-[#c2781a] text-[#fbbf24] bg-amber-950/40",
-  library: "border-[#c2781a] text-[#fbbf24] bg-amber-950/40",
+  academic: "border-[#0e7490] text-[#38bdf8] bg-cyan-950/40",
+  library: "border-[#0e7490] text-[#38bdf8] bg-cyan-950/40",
   food: "border-amber-400/30 text-amber-300 bg-amber-500/10",
   hostel: "border-sky-400/30 text-sky-300 bg-sky-500/10",
   parking: "border-emerald-400/30 text-emerald-300 bg-emerald-500/10",
@@ -274,7 +274,7 @@ export default function Map() {
                       className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs transition-colors hover:bg-white/[0.09]"
                     >
                       <span className="font-bold text-white truncate">{loc.name}</span>
-                      <span className="ml-2 shrink-0 text-[10px] font-bold uppercase text-[#fbbf24]">
+                      <span className="ml-2 shrink-0 text-[10px] font-bold uppercase text-[#38bdf8]">
                         {loc.category}
                       </span>
                     </button>
@@ -320,8 +320,8 @@ export default function Map() {
               onClick={() => setSelectedCategory(null)}
               className={`rounded-full px-3 py-1 text-[11px] font-bold transition-all ${
                 !selectedCategory
-                  ? "border-2 border-[#f59e0b] bg-[#eab308] text-[#09090b]"
-                  : "border-2 border-[#78350f] bg-[#18181b] text-zinc-300 hover:border-[#c2781a] hover:text-[#fbbf24]"
+                  ? "border-2 border-[#06b6d4] bg-[#06b6d4] text-[#09090b]"
+                  : "border-2 border-[#164e63] bg-[#18181b] text-zinc-300 hover:border-[#0e7490] hover:text-[#38bdf8]"
               }`}
             >
               All
@@ -333,8 +333,8 @@ export default function Map() {
                 onClick={() => setSelectedCategory(selectedCategory === cat ? null : cat)}
                 className={`px-3 py-1 text-[11px] font-bold capitalize transition-colors ${
                   selectedCategory === cat
-                    ? "border-2 border-[#f59e0b] bg-[#eab308] text-[#09090b]"
-                    : "border-2 border-[#78350f] bg-[#18181b] text-zinc-300 hover:border-[#c2781a] hover:text-[#fbbf24]"
+                    ? "border-2 border-[#06b6d4] bg-[#06b6d4] text-[#09090b]"
+                    : "border-2 border-[#164e63] bg-[#18181b] text-zinc-300 hover:border-[#0e7490] hover:text-[#38bdf8]"
                 }`}
               >
                 {cat}
@@ -350,7 +350,7 @@ export default function Map() {
           )}
 
           {activeRoute && (
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-2 border-[#f59e0b] bg-amber-950/50 px-4 py-2.5 text-xs font-bold text-[#fbbf24]">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-2 border-[#06b6d4] bg-cyan-950/50 px-4 py-2.5 text-xs font-bold text-[#38bdf8]">
               <span>
                 Shortest Path Active • {activeRoute.distance_meters ? `${Math.round(activeRoute.distance_meters)}m` : "Route ready"}
                 {activeRoute.estimated_time_minutes ? ` (~${activeRoute.estimated_time_minutes} min walk)` : ""}
@@ -367,7 +367,7 @@ export default function Map() {
           {loading ? (
             <div className="flex h-full w-full items-center justify-center bg-[#18181b]">
               <div className="flex flex-col items-center gap-2">
-                <RefreshCw size={24} className="animate-spin text-[#fbbf24]" />
+                <RefreshCw size={24} className="animate-spin text-[#38bdf8]" />
                 <p className="text-xs font-semibold text-zinc-300">Positioning Campus Layout...</p>
               </div>
             </div>
@@ -410,11 +410,11 @@ export default function Map() {
                     <Popup>
                       <div className="p-1.5 min-w-[155px]">
                         <p className="font-bold text-[#fafafa] m-0 text-xs">{loc.name}</p>
-                        <p className="text-[10px] text-[#fbbf24] font-bold m-0 mt-0.5 capitalize">{loc.category}</p>
+                        <p className="text-[10px] text-[#38bdf8] font-bold m-0 mt-0.5 capitalize">{loc.category}</p>
                         <div className="flex flex-col gap-1.5 mt-2.5">
                           <button
                             onClick={() => handleSelectLocation(loc)}
-                            className="text-[10px] font-bold border-2 border-[#78350f] bg-[#18181b] text-[#fafafa] py-1 px-2 text-center hover:border-[#c2781a] transition-colors"
+                            className="text-[10px] font-bold border-2 border-[#164e63] bg-[#18181b] text-[#fafafa] py-1 px-2 text-center hover:border-[#0e7490] transition-colors"
                           >
                             View Details
                           </button>
@@ -423,8 +423,8 @@ export default function Map() {
                               onClick={() => setRouteFrom(loc.id)}
                               className={`flex-1 text-[10px] font-bold py-1 px-1.5 text-center transition-colors ${
                                 routeFrom === loc.id
-                                  ? "bg-[#eab308] text-[#09090b]"
-                                  : "border-2 border-[#78350f] bg-[#18181b] text-[#fafafa] hover:border-[#c2781a]"
+                                  ? "bg-[#06b6d4] text-[#09090b]"
+                                  : "border-2 border-[#164e63] bg-[#18181b] text-[#fafafa] hover:border-[#0e7490]"
                               }`}
                             >
                               From Here
@@ -434,7 +434,7 @@ export default function Map() {
                               className={`flex-1 text-[10px] font-bold py-1 px-1.5 text-center transition-colors ${
                                 routeTo === loc.id
                                   ? "bg-emerald-400 text-[#09090b]"
-                                  : "border-2 border-[#78350f] bg-[#18181b] text-[#fafafa] hover:border-[#c2781a]"
+                                  : "border-2 border-[#164e63] bg-[#18181b] text-[#fafafa] hover:border-[#0e7490]"
                               }`}
                             >
                               To Here
@@ -451,7 +451,7 @@ export default function Map() {
               {activeRoute && (
                 <Polyline
                   positions={activeRoute.path_coords}
-                  color="#f59e0b"
+                  color="#06b6d4"
                   weight={5}
                   opacity={0.95}
                 />
@@ -499,7 +499,7 @@ export default function Map() {
 
                 {selectedLocation.opening_hours && (
                   <div className="flex items-center gap-3.5 text-xs text-[#fafafa]">
-                    <Clock size={16} className="text-[#fbbf24] shrink-0" />
+                    <Clock size={16} className="text-[#38bdf8] shrink-0" />
                     <div>
                       <p className="font-bold text-[10px] text-zinc-400 uppercase">Opening Hours</p>
                       <p className="font-semibold">{selectedLocation.opening_hours}</p>
@@ -509,7 +509,7 @@ export default function Map() {
 
                 {selectedLocation.contact && (
                   <div className="flex items-center gap-3.5 text-xs text-[#fafafa]">
-                    <Phone size={16} className="text-[#fbbf24] shrink-0" />
+                    <Phone size={16} className="text-[#38bdf8] shrink-0" />
                     <div>
                       <p className="font-bold text-[10px] text-zinc-400 uppercase">Contact Number</p>
                       <p className="font-semibold">{selectedLocation.contact}</p>
@@ -519,7 +519,7 @@ export default function Map() {
 
                 {selectedLocation.departments && (
                   <div className="flex items-start gap-3.5 text-xs text-[#fafafa]">
-                    <MapPin size={16} className="text-[#fbbf24] mt-0.5 shrink-0" />
+                    <MapPin size={16} className="text-[#38bdf8] mt-0.5 shrink-0" />
                     <div>
                       <p className="font-bold text-[10px] text-zinc-400 uppercase">Departments Inside</p>
                       <p className="font-semibold leading-snug">{selectedLocation.departments}</p>
@@ -528,16 +528,16 @@ export default function Map() {
                 )}
 
                 {selectedLocation.category === "food" && selectedLocation.menu && (
-                  <div className="border-2 border-[#78350f] bg-[#18181b] p-3.5 mt-1">
-                    <div className="flex items-center gap-1.5 mb-2 border-b-2 border-[#78350f] pb-1.5">
-                      <Utensils size={14} className="text-[#fbbf24]" />
+                  <div className="border-2 border-[#164e63] bg-[#18181b] p-3.5 mt-1">
+                    <div className="flex items-center gap-1.5 mb-2 border-b-2 border-[#164e63] pb-1.5">
+                      <Utensils size={14} className="text-[#38bdf8]" />
                       <span className="text-[10px] font-bold uppercase tracking-wider text-[#fafafa]">Menu & Pricing</span>
                     </div>
                     <div className="grid grid-cols-2 gap-2 text-xs">
                       {selectedLocation.menu.map((dish, i) => (
-                        <div key={i} className="flex justify-between border-b border-[#78350f]/50 pb-1">
+                        <div key={i} className="flex justify-between border-b border-[#164e63]/50 pb-1">
                           <span className="font-medium text-zinc-300">{dish.item}</span>
-                          <span className="font-bold text-[#fbbf24]">₹{dish.price}</span>
+                          <span className="font-bold text-[#38bdf8]">₹{dish.price}</span>
                         </div>
                       ))}
                     </div>
@@ -549,7 +549,7 @@ export default function Map() {
                 )}
 
                 {selectedLocation.category === "hostel" && (
-                  <div className="border-2 border-[#78350f] bg-[#18181b] p-3.5 mt-1 text-xs text-zinc-300 flex flex-col gap-2">
+                  <div className="border-2 border-[#164e63] bg-[#18181b] p-3.5 mt-1 text-xs text-zinc-300 flex flex-col gap-2">
                     <p><strong className="text-[#fafafa]">Visitor Timings:</strong> {selectedLocation.visitor_timings}</p>
                     <p><strong className="text-[#fafafa]">Warden Office:</strong> {selectedLocation.warden_office}</p>
                     <p><strong className="text-[#fafafa]">Laundry:</strong> {selectedLocation.laundry_details}</p>
@@ -558,19 +558,19 @@ export default function Map() {
                 )}
 
                 {getNearbyLocations(selectedLocation).length > 0 && (
-                  <div className="mt-2 border-t-2 border-[#78350f] pt-3">
+                  <div className="mt-2 border-t-2 border-[#164e63] pt-3">
                     <h5 className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-2">Nearby Facilities</h5>
                     <div className="grid grid-cols-2 gap-2">
                       {getNearbyLocations(selectedLocation).map((nearby) => (
                         <button
                           key={nearby.id}
                           onClick={() => handleSelectLocation(nearby)}
-                          className="flex items-center justify-between border-2 border-[#78350f] bg-[#18181b] p-2.5 text-left hover:border-[#c2781a] hover:bg-[#232329] transition-colors"
+                          className="flex items-center justify-between border-2 border-[#164e63] bg-[#18181b] p-2.5 text-left hover:border-[#0e7490] hover:bg-[#232329] transition-colors"
                         >
                           <span className="text-[11px] font-bold text-[#fafafa] truncate mr-2">
                             {nearby.name}
                           </span>
-                          <span className="text-[9px] font-bold text-[#fbbf24] shrink-0">{nearby.distance}m</span>
+                          <span className="text-[9px] font-bold text-[#38bdf8] shrink-0">{nearby.distance}m</span>
                         </button>
                       ))}
                     </div>
@@ -580,8 +580,8 @@ export default function Map() {
 
               {/* Reviews & Ratings */}
               <div className="flex flex-col gap-4">
-                <div className="flex items-center gap-3 border-2 border-[#78350f] bg-[#18181b] p-3.5">
-                  <div className="flex items-center justify-center border-2 border-[#f59e0b] bg-[#eab308] text-[#09090b] p-2.5 shrink-0">
+                <div className="flex items-center gap-3 border-2 border-[#164e63] bg-[#18181b] p-3.5">
+                  <div className="flex items-center justify-center border-2 border-[#06b6d4] bg-[#06b6d4] text-[#09090b] p-2.5 shrink-0">
                     <Star size={18} fill="currentColor" />
                   </div>
                   <div>
@@ -596,13 +596,13 @@ export default function Map() {
                 <div className="flex-1 flex flex-col gap-2.5">
                   <h5 className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Student Feedback</h5>
 
-                  <div className="max-h-[150px] overflow-y-auto flex flex-col gap-2 border-2 border-[#78350f] p-3 bg-[#18181b] custom-scrollbar">
+                  <div className="max-h-[150px] overflow-y-auto flex flex-col gap-2 border-2 border-[#164e63] p-3 bg-[#18181b] custom-scrollbar">
                     {selectedLocation.reviews && selectedLocation.reviews.length > 0 ? (
                       selectedLocation.reviews.map((rev) => (
-                        <div key={rev.id} className="border-b border-[#78350f]/50 pb-2 last:border-b-0">
+                        <div key={rev.id} className="border-b border-[#164e63]/50 pb-2 last:border-b-0">
                           <div className="flex items-center justify-between text-[10px] mb-1">
                             <span className="font-bold text-[#fafafa]">{rev.student_name}</span>
-                            <div className="flex text-[#fbbf24]">
+                            <div className="flex text-[#38bdf8]">
                               {Array.from({ length: rev.rating }).map((_, i) => (
                                 <Star key={i} size={9} fill="currentColor" />
                               ))}
@@ -616,21 +616,21 @@ export default function Map() {
                     )}
                   </div>
 
-                  <form onSubmit={handleReviewSubmit} className="flex flex-col gap-2 mt-1 border-t-2 border-[#78350f] pt-3">
+                  <form onSubmit={handleReviewSubmit} className="flex flex-col gap-2 mt-1 border-t-2 border-[#164e63] pt-3">
                     <div className="flex gap-2">
                       <input
                         type="text"
                         placeholder="Your Name..."
                         value={reviewName}
                         onChange={(e) => setReviewName(e.target.value)}
-                        className="w-1/2 border-2 border-[#c2781a] bg-[#18181b] px-3 py-1.5 text-xs text-[#fafafa] placeholder:text-zinc-500 outline-none focus:border-[#facc15]"
+                        className="w-1/2 border-2 border-[#0e7490] bg-[#18181b] px-3 py-1.5 text-xs text-[#fafafa] placeholder:text-zinc-500 outline-none focus:border-[#22d3ee]"
                       />
                       <div className="flex items-center gap-1.5 w-1/2 justify-end">
                         <span className="text-[10px] text-zinc-400 font-bold">Stars:</span>
                         <select
                           value={reviewRating}
                           onChange={(e) => setReviewRating(Number(e.target.value))}
-                          className="border-2 border-[#c2781a] bg-[#18181b] px-2 py-1.5 text-xs font-bold text-[#fafafa]"
+                          className="border-2 border-[#0e7490] bg-[#18181b] px-2 py-1.5 text-xs font-bold text-[#fafafa]"
                         >
                           <option value="5">5 Stars</option>
                           <option value="4">4 Stars</option>
@@ -646,7 +646,7 @@ export default function Map() {
                         placeholder="Review comments..."
                         value={reviewComment}
                         onChange={(e) => setReviewComment(e.target.value)}
-                        className="flex-1 border-2 border-[#c2781a] bg-[#18181b] px-3 py-1.5 text-xs text-[#fafafa] placeholder:text-zinc-500 outline-none focus:border-[#facc15]"
+                        className="flex-1 border-2 border-[#0e7490] bg-[#18181b] px-3 py-1.5 text-xs text-[#fafafa] placeholder:text-zinc-500 outline-none focus:border-[#22d3ee]"
                         required
                       />
                       <GlassButton type="submit" disabled={submittingReview} variant="primary" className="px-4 py-1.5">

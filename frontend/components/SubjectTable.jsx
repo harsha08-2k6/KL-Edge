@@ -24,7 +24,7 @@ export function SubjectTable({ subjects }) {
                       {subject.courseCode}
                     </p>
                     {subject.section && (
-                      <span className="border-2 border-[#78350f] bg-[#18181b] px-2 py-0.5 font-display text-[9px] font-bold text-[#fbbf24]">
+                      <span className="border-2 border-[#164e63] bg-[#18181b] px-2 py-0.5 font-display text-[9px] font-bold text-[#38bdf8]">
                         Sec {subject.section}
                       </span>
                     )}
@@ -58,7 +58,7 @@ export function SubjectTable({ subjects }) {
                       Attend next {subject.neededToTarget} class{subject.neededToTarget === 1 ? "" : "es"} to reach target
                     </span>
                   ) : (
-                    <span className="text-[#fbbf24]">
+                    <span className="text-[#38bdf8]">
                       Can skip {subject.skippable} class{subject.skippable === 1 ? "" : "es"} safely
                     </span>
                   )}
@@ -68,7 +68,7 @@ export function SubjectTable({ subjects }) {
 
             {/* LTPS breakdown */}
             {hasLtpsData && (
-              <div className="mt-4 pt-3.5 border-t-2 border-[#78350f] grid grid-cols-2 gap-2">
+              <div className="mt-4 pt-3.5 border-t-2 border-[#164e63] grid grid-cols-2 gap-2">
                 {activeCells.map((cell, idx) => {
                   const conducted = subject[`${cell}_conducted`];
                   const attended = subject[`${cell}_attended`];
@@ -77,7 +77,7 @@ export function SubjectTable({ subjects }) {
                   return (
                     <div
                       key={cell}
-                      className={`${isLastOdd ? "col-span-2" : "col-span-1"} border-2 border-[#78350f] bg-[#18181b] px-3 py-2 flex flex-col justify-between`}
+                      className={`${isLastOdd ? "col-span-2" : "col-span-1"} border-2 border-[#164e63] bg-[#18181b] px-3 py-2 flex flex-col justify-between`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-display text-[9px] md:text-[10px] font-bold uppercase tracking-wider text-zinc-400 truncate">
@@ -88,7 +88,7 @@ export function SubjectTable({ subjects }) {
                             subject[cell] >= 85
                               ? "text-emerald-400"
                               : subject[cell] >= 75
-                              ? "text-[#fbbf24]"
+                              ? "text-[#38bdf8]"
                               : subject[cell] >= 65
                               ? "text-amber-300"
                               : "text-rose-400"
@@ -109,8 +109,8 @@ export function SubjectTable({ subjects }) {
             )}
 
             {!hasLtpsData && subject.conducted != null && subject.attended != null && (
-              <div className="mt-4 pt-3.5 border-t-2 border-[#78350f]">
-                <div className="border-2 border-[#78350f] bg-[#18181b] px-3 py-2 flex items-center justify-between gap-2">
+              <div className="mt-4 pt-3.5 border-t-2 border-[#164e63]">
+                <div className="border-2 border-[#164e63] bg-[#18181b] px-3 py-2 flex items-center justify-between gap-2">
                   <p className="font-display text-[10px] font-bold uppercase tracking-wider text-zinc-400">Classes</p>
                   <p className="text-xs font-semibold text-zinc-300 whitespace-nowrap">
                     {subject.attended}/{subject.conducted} classes{" "}

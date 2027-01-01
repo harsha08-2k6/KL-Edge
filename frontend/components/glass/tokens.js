@@ -16,9 +16,9 @@ export const GLASS_TOKENS = {
     xl: "0px",
   },
   border: {
-    default: "2px solid #c2781a",
-    subtle: "2px solid #78350f",
-    cream: "2px solid #f59e0b",
+    default: "2px solid #0e7490",
+    subtle: "2px solid #164e63",
+    cream: "2px solid #22d3ee",
   },
   radius: {
     card: "0px",
@@ -29,7 +29,7 @@ export const GLASS_TOKENS = {
   colors: {
     textPrimary: "#fafafa",
     textSecondary: "#a1a1aa",
-    accentCream: "#f59e0b",
+    accentCream: "#38bdf8",
     accentNavy: "#18181b",
     safe: "#4ade80",
     warning: "#fbbf24",

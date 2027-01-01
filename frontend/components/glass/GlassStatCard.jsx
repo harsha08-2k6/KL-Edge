@@ -4,7 +4,7 @@ import { GlassCard } from "./GlassCard.jsx";
 export function GlassStatCard({ label, value, helper, icon: Icon, rightBadge, accent = "cream", className = "" }) {
   const valueColor =
     accent === "cream"
-      ? "text-[#fbbf24]"
+      ? "text-[#38bdf8]"
       : accent === "safe"
       ? "text-emerald-400"
       : accent === "danger"
@@ -15,7 +15,7 @@ export function GlassStatCard({ label, value, helper, icon: Icon, rightBadge, ac
     <GlassCard className={`p-4 md:p-5 ${className}`}>
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          {Icon && <Icon size={14} className="shrink-0 text-[#fbbf24]" />}
+          {Icon && <Icon size={14} className="shrink-0 text-[#38bdf8]" />}
           <p className="truncate font-display text-[10px] font-bold uppercase tracking-[0.12em] text-zinc-400">
             {label}
           </p>

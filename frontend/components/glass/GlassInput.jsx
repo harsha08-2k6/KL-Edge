@@ -6,10 +6,10 @@ export function GlassInput({ className = "", icon: Icon, ...props }) {
       <div className="relative w-full">
         <Icon
           size={16}
-          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#fbbf24]"
+          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#38bdf8]"
         />
         <input
-          className={`h-11 w-full rounded-none border-2 border-[#c2781a] bg-[#18181b] pl-10 pr-4 text-sm font-semibold text-[#fafafa] placeholder:text-zinc-500 outline-none transition-colors focus:border-[#facc15] focus:bg-[#1f1f24] shadow-[inset_2px_2px_0_0_rgba(0,0,0,0.65)] ${className}`}
+          className={`h-11 w-full rounded-none border-2 border-[#0e7490] bg-[#18181b] pl-10 pr-4 text-sm font-semibold text-[#fafafa] placeholder:text-zinc-500 outline-none transition-colors focus:border-[#22d3ee] focus:bg-[#1f1f24] shadow-[inset_2px_2px_0_0_rgba(0,0,0,0.65)] ${className}`}
           {...props}
         />
       </div>
@@ -18,7 +18,7 @@ export function GlassInput({ className = "", icon: Icon, ...props }) {
 
   return (
     <input
-      className={`h-11 w-full rounded-none border-2 border-[#c2781a] bg-[#18181b] px-4 text-sm font-semibold text-[#fafafa] placeholder:text-zinc-500 outline-none transition-colors focus:border-[#facc15] focus:bg-[#1f1f24] shadow-[inset_2px_2px_0_0_rgba(0,0,0,0.65)] ${className}`}
+      className={`h-11 w-full rounded-none border-2 border-[#0e7490] bg-[#18181b] px-4 text-sm font-semibold text-[#fafafa] placeholder:text-zinc-500 outline-none transition-colors focus:border-[#22d3ee] focus:bg-[#1f1f24] shadow-[inset_2px_2px_0_0_rgba(0,0,0,0.65)] ${className}`}
       {...props}
     />
   );

@@ -140,18 +140,18 @@ export default function Snake() {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <span className="flex h-2 w-2 animate-pulse bg-[#fbbf24]" />
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#fbbf24]">Pixel Arcade</p>
+                <span className="flex h-2 w-2 animate-pulse bg-[#38bdf8]" />
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#38bdf8]">Pixel Arcade</p>
               </div>
               <h2 className="mt-1 text-2xl font-bold text-[#fafafa]">{statusText}</h2>
             </div>
 
             <div className="flex gap-3">
-              <div className="flex flex-col items-center justify-center border-2 border-[#78350f] bg-[#18181b] px-4 py-2">
+              <div className="flex flex-col items-center justify-center border-2 border-[#164e63] bg-[#18181b] px-4 py-2">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Score</p>
-                <p className="text-2xl font-bold text-[#fbbf24]">{score}</p>
+                <p className="text-2xl font-bold text-[#38bdf8]">{score}</p>
               </div>
-              <div className="flex flex-col items-center justify-center border-2 border-[#78350f] bg-[#18181b] px-4 py-2">
+              <div className="flex flex-col items-center justify-center border-2 border-[#164e63] bg-[#18181b] px-4 py-2">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Speed</p>
                 <p className="text-2xl font-bold text-[#fafafa]">
                   {Math.max(1, Math.round((210 - speed) / 18))}
@@ -163,7 +163,7 @@ export default function Snake() {
 
         {/* Game Board */}
         <GlassPanel className="p-4 md:p-6">
-          <div className="snake-board relative mx-auto grid aspect-square w-full max-w-[26rem] overflow-hidden border-2 border-[#c2781a] bg-[#09090b] p-1.5 shadow-inner">
+          <div className="snake-board relative mx-auto grid aspect-square w-full max-w-[26rem] overflow-hidden border-2 border-[#0e7490] bg-[#09090b] p-1.5 shadow-inner">
             <div
               className="absolute inset-0 opacity-10 pointer-events-none"
               style={{
@@ -182,11 +182,11 @@ export default function Snake() {
               let shadow = "";
 
               if (isHead) {
-                cellStyle = "bg-[#fbbf24] z-10";
+                cellStyle = "bg-[#38bdf8] z-10";
                 shadow = "0 0 8px rgba(251, 191, 36, 0.65)";
               } else if (isSnake) {
                 const opacity = Math.max(0.35, 1 - segmentIndex / snake.length);
-                cellStyle = "bg-[#eab308]/85 transition-all duration-100";
+                cellStyle = "bg-[#06b6d4]/85 transition-all duration-100";
                 shadow = `0 0 4px rgba(234, 179, 8, ${opacity * 0.45})`;
               } else if (isFood) {
                 cellStyle = "bg-rose-500 animate-pulse scale-75";
@@ -239,7 +239,7 @@ export default function Snake() {
                 <button
                   key={item.label}
                   onClick={() => changeDirection(item.direction)}
-                  className={`tap group flex h-14 w-14 items-center justify-center border-2 border-[#c2781a] bg-[#18181b] text-[#fbbf24] transition-colors hover:border-[#facc15] hover:bg-[#232329] active:translate-x-[1px] active:translate-y-[1px] shadow-[2px_2px_0_0_#000] ${item.className}`}
+                  className={`tap group flex h-14 w-14 items-center justify-center border-2 border-[#0e7490] bg-[#18181b] text-[#38bdf8] transition-colors hover:border-[#22d3ee] hover:bg-[#232329] active:translate-x-[1px] active:translate-y-[1px] shadow-[2px_2px_0_0_#000] ${item.className}`}
                   aria-label={item.label}
                 >
                   <item.icon size={22} className="transition-transform group-hover:scale-110" />

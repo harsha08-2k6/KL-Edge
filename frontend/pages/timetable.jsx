@@ -81,7 +81,7 @@ export default function Timetable() {
       action={
         <Link
           to="/calendar"
-          className="tap inline-flex h-10 items-center gap-1.5 border-2 border-[#c2781a] bg-[#18181b] px-3.5 text-xs font-bold text-[#fbbf24] transition-colors hover:border-[#facc15] hover:bg-[#232329] shadow-[2px_2px_0_0_#000]"
+          className="tap inline-flex h-10 items-center gap-1.5 border-2 border-[#0e7490] bg-[#18181b] px-3.5 text-xs font-bold text-[#38bdf8] transition-colors hover:border-[#22d3ee] hover:bg-[#232329] shadow-[2px_2px_0_0_#000]"
         >
           <CalendarDays size={15} />
           <span className="hidden sm:inline">Academic Calendar</span>
@@ -109,7 +109,7 @@ export default function Timetable() {
                 )}
               </div>
             </div>
-            <span className="border-2 border-[#c2781a] bg-[#18181b] px-3 py-1 text-xs font-bold text-[#fbbf24]">
+            <span className="border-2 border-[#0e7490] bg-[#18181b] px-3 py-1 text-xs font-bold text-[#38bdf8]">
               {isSelectedDayHoliday && !showRegularWhenHoliday
                 ? "Holiday"
                 : `${totalSlots} slot${totalSlots === 1 ? "" : "s"}`}
@@ -133,17 +133,17 @@ export default function Timetable() {
                   }}
                   className={`tap relative px-3.5 py-1.5 text-xs font-bold transition-colors flex items-center gap-1.5 ${
                     isSelected
-                      ? "border-2 border-[#f59e0b] bg-[#eab308] text-[#09090b] shadow-[2px_2px_0_0_#000]"
+                      ? "border-2 border-[#06b6d4] bg-[#06b6d4] text-[#09090b] shadow-[2px_2px_0_0_#000]"
                       : isDayHoliday
-                      ? "border-2 border-amber-500/50 bg-amber-950/40 text-amber-300 hover:bg-amber-950/70"
-                      : "border-2 border-[#78350f] bg-[#18181b] text-zinc-300 hover:border-[#c2781a] hover:text-[#fbbf24]"
+                      ? "border-2 border-amber-500/50 bg-cyan-950/40 text-amber-300 hover:bg-amber-950/70"
+                      : "border-2 border-[#164e63] bg-[#18181b] text-zinc-300 hover:border-[#0e7490] hover:text-[#38bdf8]"
                   }`}
                 >
                   <span>{day}</span>
                   {dayInfo?.isToday && (
                     <span
                       className={`inline-block h-1.5 w-1.5 ${
-                        isSelected ? "bg-[#09090b]" : "bg-[#fbbf24]"
+                        isSelected ? "bg-[#09090b]" : "bg-[#38bdf8]"
                       }`}
                       title="Today"
                     />
@@ -167,7 +167,7 @@ export default function Timetable() {
                   Holiday due to {selectedHoliday.name}
                 </h3>
                 {selectedHoliday.subEvent && (
-                  <p className="mt-1 text-sm font-bold text-[#fbbf24]">
+                  <p className="mt-1 text-sm font-bold text-[#38bdf8]">
                     {selectedHoliday.subEvent}
                   </p>
                 )}
@@ -194,7 +194,7 @@ export default function Timetable() {
                   >
                     {showRegularWhenHoliday ? "Hide regular weekday timetable" : "View regular timetable for reference"}
                   </button>
-                  <Link to="/calendar" className="text-xs font-bold text-[#fbbf24] hover:underline">
+                  <Link to="/calendar" className="text-xs font-bold text-[#38bdf8] hover:underline">
                     View Academic Calendar →
                   </Link>
                 </div>
@@ -217,7 +217,7 @@ export default function Timetable() {
                         >
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
-                              <p className="text-[10px] font-bold uppercase tracking-wider text-[#fbbf24]">
+                              <p className="text-[10px] font-bold uppercase tracking-wider text-[#38bdf8]">
                                 {formatSlotWithTime(item.slot)}
                               </p>
                               {classTypeLabel && (
@@ -256,16 +256,16 @@ export default function Timetable() {
                 return (
                   <div
                     key={`${selectedDay}-${item.slot}-${index}`}
-                    className="flex items-center justify-between gap-3 border-2 border-[#78350f] bg-[#18181b] p-4 transition-colors hover:border-[#c2781a] hover:bg-[#1f1f25]"
+                    className="flex items-center justify-between gap-3 border-2 border-[#164e63] bg-[#18181b] p-4 transition-colors hover:border-[#0e7490] hover:bg-[#1f1f25]"
                   >
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#fbbf24]">
+                      <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#38bdf8]">
                         <span className="inline-flex items-center gap-1.5 font-mono">
                           <Clock size={12} />
                           <span>{formatSlotWithTime(item.slot)}</span>
                         </span>
                         {classTypeLabel && (
-                          <span className="border-2 border-[#c2781a] bg-amber-950/50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#fbbf24]">
+                          <span className="border-2 border-[#0e7490] bg-cyan-950/50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#38bdf8]">
                             {classTypeLabel}
                           </span>
                         )}
@@ -280,7 +280,7 @@ export default function Timetable() {
                       )}
                     </div>
                     {classroom && (
-                      <span className="shrink-0 border-2 border-[#c2781a] bg-[#121215] px-3 py-1.5 font-mono text-xs font-bold text-[#fafafa]">
+                      <span className="shrink-0 border-2 border-[#0e7490] bg-[#121215] px-3 py-1.5 font-mono text-xs font-bold text-[#fafafa]">
                         {classroom}
                       </span>
                     )}

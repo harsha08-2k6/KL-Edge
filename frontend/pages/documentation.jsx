@@ -43,11 +43,11 @@ export default function Documentation() {
           <h2 className="text-base font-black text-white">Technology Stack</h2>
           <div className="mt-2 grid grid-cols-2 gap-3">
             <div className="rounded-2xl border border-white/10 bg-white/[0.05] p-3.5">
-              <p className="text-xs font-bold uppercase tracking-wider text-[#fbbf24]">Frontend</p>
+              <p className="text-xs font-bold uppercase tracking-wider text-[#38bdf8]">Frontend</p>
               <p className="mt-1 text-sm font-semibold text-white">React + Tailwind CSS</p>
             </div>
             <div className="rounded-2xl border border-white/10 bg-white/[0.05] p-3.5">
-              <p className="text-xs font-bold uppercase tracking-wider text-[#fbbf24]">Backend</p>
+              <p className="text-xs font-bold uppercase tracking-wider text-[#38bdf8]">Backend</p>
               <p className="mt-1 text-sm font-semibold text-white">FastAPI + Python</p>
             </div>
           </div>
@@ -66,7 +66,7 @@ export default function Documentation() {
         <section>
           <h2 className="text-base font-black text-white">Reporting Issues</h2>
           <p className="mt-1.5">
-            Email: <a href="mailto:tsivaharshavardhanreddy08@gmail.com" className="text-[#fbbf24] font-bold hover:underline">tsivaharshavardhanreddy08@gmail.com</a>
+            Email: <a href="mailto:tsivaharshavardhanreddy08@gmail.com" className="text-[#38bdf8] font-bold hover:underline">tsivaharshavardhanreddy08@gmail.com</a>
           </p>
           <p className="mt-2 font-semibold text-white">Please include:</p>
           <ul className="list-disc list-inside space-y-0.5 pl-2 text-slate-300">

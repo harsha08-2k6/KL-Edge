@@ -3,22 +3,22 @@
 </p>
 
 <p align="center">
-  <a href="https://kl-edge.vercel.app/"><img src="https://img.shields.io/badge/LIVE_APP-kl--edge.vercel.app-eab308?style=for-the-badge&labelColor=09090b" alt="Live Demo" /></a>
-  <a href="https://github.com/harsha08-2k6/KL-Edge"><img src="https://img.shields.io/badge/GITHUB-KL--Edge-18181b?style=for-the-badge&logo=github&logoColor=fbbf24&labelColor=09090b" alt="GitHub Repository" /></a>
-  <img src="https://img.shields.io/badge/VERSION-v2.1.0-f59e0b?style=for-the-badge&labelColor=09090b" alt="Version v2.1.0" />
-  <img src="https://img.shields.io/badge/UI-8bitcn%2Fui_PIXEL-eab308?style=for-the-badge&labelColor=09090b" alt="8bitcn/ui Pixel Aesthetic" />
+  <a href="https://kl-edge.vercel.app/"><img src="https://img.shields.io/badge/LIVE_APP-kl--edge.vercel.app-06b6d4?style=for-the-badge&labelColor=09090b" alt="Live Demo" /></a>
+  <a href="https://github.com/harsha08-2k6/KL-Edge"><img src="https://img.shields.io/badge/GITHUB-KL--Edge-18181b?style=for-the-badge&logo=github&logoColor=38bdf8&labelColor=09090b" alt="GitHub Repository" /></a>
+  <img src="https://img.shields.io/badge/VERSION-v2.3.0-22d3ee?style=for-the-badge&labelColor=09090b" alt="Version v2.3.0" />
+  <img src="https://img.shields.io/badge/UI-8bitcn%2Fui_PIXEL-06b6d4?style=for-the-badge&labelColor=09090b" alt="8bitcn/ui Pixel Aesthetic" />
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Backend-FastAPI-18181b?style=flat-square&logo=fastapi&logoColor=fbbf24&labelColor=09090b" alt="FastAPI" />
-  <img src="https://img.shields.io/badge/Frontend-React_19-18181b?style=flat-square&logo=react&logoColor=fbbf24&labelColor=09090b" alt="React 19" />
-  <img src="https://img.shields.io/badge/Bundler-Vite_5-18181b?style=flat-square&logo=vite&logoColor=fbbf24&labelColor=09090b" alt="Vite 5" />
-  <img src="https://img.shields.io/badge/Python-3.10%2B-18181b?style=flat-square&logo=python&logoColor=fbbf24&labelColor=09090b" alt="Python" />
-  <img src="https://img.shields.io/badge/Styling-Tailwind_CSS-18181b?style=flat-square&logo=tailwindcss&logoColor=fbbf24&labelColor=09090b" alt="Tailwind CSS" />
-  <img src="https://img.shields.io/badge/Cache-Redis-18181b?style=flat-square&logo=redis&logoColor=fbbf24&labelColor=09090b" alt="Redis" />
-  <img src="https://img.shields.io/badge/Database-Supabase-18181b?style=flat-square&logo=supabase&logoColor=fbbf24&labelColor=09090b" alt="Supabase" />
-  <img src="https://img.shields.io/badge/Maps-React_Leaflet-18181b?style=flat-square&logo=leaflet&logoColor=fbbf24&labelColor=09090b" alt="React Leaflet" />
-  <a href="https://kl-edge.onrender.com"><img src="https://img.shields.io/badge/Render-Deployed-18181b?style=flat-square&logo=render&logoColor=fbbf24&labelColor=09090b" alt="Render" /></a>
+  <img src="https://img.shields.io/badge/Backend-FastAPI-18181b?style=flat-square&logo=fastapi&logoColor=38bdf8&labelColor=09090b" alt="FastAPI" />
+  <img src="https://img.shields.io/badge/Frontend-React_19-18181b?style=flat-square&logo=react&logoColor=38bdf8&labelColor=09090b" alt="React 19" />
+  <img src="https://img.shields.io/badge/Bundler-Vite_5-18181b?style=flat-square&logo=vite&logoColor=38bdf8&labelColor=09090b" alt="Vite 5" />
+  <img src="https://img.shields.io/badge/Python-3.10%2B-18181b?style=flat-square&logo=python&logoColor=38bdf8&labelColor=09090b" alt="Python" />
+  <img src="https://img.shields.io/badge/Styling-Tailwind_CSS-18181b?style=flat-square&logo=tailwindcss&logoColor=38bdf8&labelColor=09090b" alt="Tailwind CSS" />
+  <img src="https://img.shields.io/badge/Cache-Redis-18181b?style=flat-square&logo=redis&logoColor=38bdf8&labelColor=09090b" alt="Redis" />
+  <img src="https://img.shields.io/badge/Database-Supabase-18181b?style=flat-square&logo=supabase&logoColor=38bdf8&labelColor=09090b" alt="Supabase" />
+  <img src="https://img.shields.io/badge/Maps-React_Leaflet-18181b?style=flat-square&logo=leaflet&logoColor=38bdf8&labelColor=09090b" alt="React Leaflet" />
+  <a href="https://kl-edge.onrender.com"><img src="https://img.shields.io/badge/Render-Deployed-18181b?style=flat-square&logo=render&logoColor=38bdf8&labelColor=09090b" alt="Render" /></a>
 </p>
 
 **Live Application:** [https://kl-edge.vercel.app/](https://kl-edge.vercel.app/)  
@@ -49,7 +49,7 @@ Unlike traditional ERP workflows that require students to navigate multiple cumb
 KL Edge uses a React-based frontend and a FastAPI backend to seamlessly connect student-facing features with university ERP data, academic processing services, caching layers, and external integrations.
 
 ```mermaid
-%%{init: {'theme': 'base', 'themeVariables': { 'primaryColor': '#18181b', 'primaryTextColor': '#fafafa', 'primaryBorderColor': '#c2781a', 'lineColor': '#eab308', 'secondaryColor': '#121215', 'tertiaryColor': '#09090b', 'background': '#09090b', 'mainBkg': '#121215', 'clusterBkg': '#121215', 'clusterBorder': '#78350f', 'fontFamily': 'monospace' }}}%%
+%%{init: {'theme': 'base', 'themeVariables': { 'primaryColor': '#18181b', 'primaryTextColor': '#fafafa', 'primaryBorderColor': '#0e7490', 'lineColor': '#06b6d4', 'secondaryColor': '#121215', 'tertiaryColor': '#09090b', 'background': '#09090b', 'mainBkg': '#121215', 'clusterBkg': '#121215', 'clusterBorder': '#164e63', 'fontFamily': 'monospace' }}}%%
 flowchart TD
     User([Student / Browser])
 
@@ -166,8 +166,9 @@ flowchart TD
 - **Auto-Syncing Progress:** Streak statistics sync automatically with secure persistent storage.
 - **Debounced Updates & Cooldowns:** Intelligent window-focus throttling prevents duplicate background requests.
 
-### 📱 Progressive Web App & 8bitcn/ui Retro Pixel Aesthetic (`v2.1.0`)
-- **8-Bit Retro Pixel Design:** Black and dark charcoal surfaces (`#09090b`, `#121215`, `#18181b`) paired with golden-yellow/amber accents (`#eab308`, `#f59e0b`, `#fbbf24`), stepped pixel borders, segmented 8-bit progress bars, `Jersey 20` pixel typography, and crisp pixelated icons.
+### 📱 Progressive Web App, Electric Cyan 8-Bit UI & Light/Dark Mode (`v2.3.0`)
+- **8-Bit Electric Cyan Pixel Design:** Night Arcade dark mode (`#09090b` / `#121215` / `#18181b` with `#06b6d4` / `#38bdf8` cyan) and Retro Paper light mode (`#f4f4f5` / `#ffffff` with `#0891b2` / `#0e7490` deep cyan), stepped pixel borders, segmented 8-bit progress bars, `Jersey 20` pixel typography, and crisp pixelated icons.
+- **Fluid Circular Reveal Theme Toggle:** Animated Moon/Sun button in the navbar using the View Transition API (`800ms` `cubic-bezier(0.22, 1, 0.36, 1)` `clip-path` circular expansion from button center, with `prefers-reduced-motion` and fallback support).
 - **Independent Mobile & Desktop Layouts:** Preserves dedicated desktop sidebar navigation and mobile bottom navigation bar without layout shifts.
 - **Cross-Platform PWA:** Installable on Android, iOS, Windows, macOS, and Linux with automatic service-worker updates.
 
@@ -239,8 +240,8 @@ KL-Edge/
 │   │   └── timetable.jsx        # Weekly class timetable & mappings
 │   ├── public/                  # Static assets, icons, manifest.json
 │   ├── styles/                  # Tailwind styles and custom CSS definitions
-│   ├── tests/                   # Frontend Node unit & simulated-timer sync tests
-│   ├── utils/                   # Client utilities (api.js, autoSync.js, syncPolicy.js, attendance.js, timetable.js)
+│   ├── tests/                   # Frontend Node unit & simulated-timer sync/theme tests
+│   ├── utils/                   # Client utilities (api.js, autoSync.js, syncPolicy.js, theme.js, attendance.js, timetable.js)
 │   ├── App.jsx                  # Main application routing and state shell
 │   ├── main.jsx                 # Frontend entry point
 │   ├── package.json             # Frontend dependencies and build scripts
@@ -524,5 +525,5 @@ If KL Edge makes your campus life or academic management easier, please give the
 <img src="./docs/divider-pixel.svg" alt="Pixel Divider" width="100%" />
 
 <p align="center">
-  <img src="https://img.shields.io/badge/KL_EDGE-v2.1.0_8BIT_EDITION-eab308?style=for-the-badge&labelColor=09090b" alt="KL Edge v2.1.0" />
+  <img src="https://img.shields.io/badge/KL_EDGE-v2.3.0_8BIT_EDITION-06b6d4?style=for-the-badge&labelColor=09090b" alt="KL Edge v2.3.0" />
 </p>

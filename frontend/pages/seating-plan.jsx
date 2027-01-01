@@ -309,7 +309,7 @@ export default function SeatingPlan() {
     >
       <div className="space-y-5">
         {refreshMessage && (
-          <div className="rounded-2xl border border-white/[0.15] bg-white/[0.08] px-4 py-3 text-xs font-bold text-[#fbbf24] backdrop-blur-xl">
+          <div className="rounded-2xl border border-white/[0.15] bg-white/[0.08] px-4 py-3 text-xs font-bold text-[#38bdf8] backdrop-blur-xl">
             {refreshMessage}
           </div>
         )}
@@ -321,7 +321,7 @@ export default function SeatingPlan() {
               Active Session from Login Settings
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-[#fbbf24] px-3 py-1 text-xs font-black text-[#09090b]">
+              <span className="rounded-full bg-[#38bdf8] px-3 py-1 text-xs font-black text-[#09090b]">
                 {syncOptions.academicYear || "Academic Year Not Set"}
               </span>
               <span className="rounded-full border border-white/[0.14] bg-white/[0.08] px-3 py-1 text-xs font-bold text-white">
@@ -380,10 +380,10 @@ export default function SeatingPlan() {
               <div key={group.id} className="space-y-3">
                 <div className="flex items-center justify-between border-b border-white/[0.10] pb-2">
                   <div className="flex items-center gap-2.5">
-                    <span className="h-2 w-2 rounded-full bg-[#fbbf24]" />
+                    <span className="h-2 w-2 rounded-full bg-[#38bdf8]" />
                     <h2 className="text-sm font-black text-white tracking-wide uppercase">{group.label}</h2>
                   </div>
-                  <span className="rounded-full border border-white/10 bg-white/[0.07] px-3 py-0.5 text-[10px] font-bold text-[#fbbf24]">
+                  <span className="rounded-full border border-white/10 bg-white/[0.07] px-3 py-0.5 text-[10px] font-bold text-[#38bdf8]">
                     {group.items.length} exam{group.items.length === 1 ? "" : "s"}
                   </span>
                 </div>
@@ -417,7 +417,7 @@ export default function SeatingPlan() {
                               </span>
                             )}
                             {examTypeLabel && (
-                              <span className="rounded-full border border-white/10 bg-white/[0.07] px-2 py-0.5 text-[9px] font-bold uppercase text-[#fbbf24]">
+                              <span className="rounded-full border border-white/10 bg-white/[0.07] px-2 py-0.5 text-[9px] font-bold uppercase text-[#38bdf8]">
                                 {examTypeLabel}
                               </span>
                             )}
@@ -428,7 +428,7 @@ export default function SeatingPlan() {
                         {/* Room and Seat Highlights */}
                         <div className="mt-3.5 flex flex-wrap items-center gap-2 pt-3 border-t border-white/[0.08] text-xs font-bold">
                           {entry.room && (
-                            <span className="inline-flex items-center gap-1.5 rounded-xl border border-[#fbbf24]/25 bg-[#fbbf24]/10 px-2.5 py-1 text-[#fbbf24]">
+                            <span className="inline-flex items-center gap-1.5 rounded-xl border border-[#38bdf8]/25 bg-[#38bdf8]/10 px-2.5 py-1 text-[#38bdf8]">
                               <MapPin size={12} />
                               <span>Room {entry.room}</span>
                             </span>

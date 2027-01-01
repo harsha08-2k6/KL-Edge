@@ -414,7 +414,7 @@ export default function Home() {
     const diffDays = Math.ceil((due - now) / (1000 * 60 * 60 * 24));
     if (diffDays <= 1) return { color: "border-rose-400/25 bg-rose-500/[0.08]", text: "text-rose-300 font-bold", label: diffDays <= 0 ? "Due today" : "Due tomorrow", dot: "●" };
     if (diffDays <= 3) return { color: "border-amber-400/25 bg-amber-500/[0.08]", text: "text-amber-300 font-bold", label: `Due in ${diffDays} days`, dot: "●" };
-    if (diffDays <= 7) return { color: "border-[#fbbf24]/20 bg-white/[0.06]", text: "text-[#fbbf24] font-bold", label: `Due in ${diffDays} days`, dot: "○" };
+    if (diffDays <= 7) return { color: "border-[#38bdf8]/20 bg-white/[0.06]", text: "text-[#38bdf8] font-bold", label: `Due in ${diffDays} days`, dot: "○" };
     return { color: "border-white/12 bg-white/[0.05]", text: "text-slate-300 font-semibold", label: `Due in ${diffDays} days`, dot: "○" };
   };
 
@@ -457,7 +457,7 @@ export default function Home() {
           {streakStats.streak > 0 && (
             <Link
               to="/streak"
-              className="tap flex h-10 items-center gap-1.5 border-2 border-[#c2781a] bg-[#18181b] px-3 font-display text-xs font-bold text-[#fbbf24] transition-colors hover:border-[#facc15] hover:bg-[#232329] shadow-[2px_2px_0_0_#000]"
+              className="tap flex h-10 items-center gap-1.5 border-2 border-[#0e7490] bg-[#18181b] px-3 font-display text-xs font-bold text-[#38bdf8] transition-colors hover:border-[#22d3ee] hover:bg-[#232329] shadow-[2px_2px_0_0_#000]"
               title={`${streakStats.streak} Day Streak`}
             >
               <Flame size={15} className="text-amber-400" />
@@ -490,13 +490,13 @@ export default function Home() {
             const timeStr = ch.slot ? getSlotTimeText(ch.slot) : (ch.newSlot ? getSlotTimeText(ch.newSlot) : "");
             return (
               <div className="space-y-3">
-                <div className="font-display text-xs font-bold uppercase tracking-wider text-[#fbbf24] flex items-center gap-1.5">
+                <div className="font-display text-xs font-bold uppercase tracking-wider text-[#38bdf8] flex items-center gap-1.5">
                   <Calendar size={13} /> {relativeDay}{timeStr ? `, ${timeStr}` : ""}
                 </div>
                 <div className="text-lg font-bold text-[#fafafa] leading-tight">
                   {ch.subject || ch.newSubject || ch.courseCode}
                 </div>
-                <div className="border-2 border-[#78350f] bg-[#18181b] p-3.5 text-xs font-semibold text-zinc-200 space-y-1.5">
+                <div className="border-2 border-[#164e63] bg-[#18181b] p-3.5 text-xs font-semibold text-zinc-200 space-y-1.5">
                   {ch.type === "room_changed" && (
                     <div>Room: <span className="line-through text-rose-300">{ch.oldRoom}</span> → <span className="text-emerald-300 font-bold">{ch.newRoom}</span></div>
                   )}
@@ -533,10 +533,10 @@ export default function Home() {
                 else if (ch.type === "faculty_changed") changeDesc = "Faculty changed";
 
                 return (
-                  <div key={idx} className="border-2 border-[#78350f] bg-[#18181b] p-3 text-xs font-semibold text-zinc-200">
+                  <div key={idx} className="border-2 border-[#164e63] bg-[#18181b] p-3 text-xs font-semibold text-zinc-200">
                     <div className="flex justify-between items-start gap-2">
                       <span className="text-[10px] text-zinc-400 font-bold uppercase tracking-wider">{relativeDay}</span>
-                      <span className="text-[10px] text-[#fbbf24] font-bold">{changeDesc}</span>
+                      <span className="text-[10px] text-[#38bdf8] font-bold">{changeDesc}</span>
                     </div>
                     <h4 className="mt-1 text-sm font-bold text-[#fafafa] leading-tight">
                       {ch.subject || ch.newSubject || ch.courseCode}
@@ -656,7 +656,7 @@ export default function Home() {
       </GlassModal>
 
       {/* Subtle Sync Status Bar */}
-      <div className="mb-4 flex items-center justify-between border-2 border-[#78350f] bg-[#121215] px-4 py-2.5 text-xs font-semibold text-zinc-300 shadow-[3px_3px_0_0_#000]">
+      <div className="mb-4 flex items-center justify-between border-2 border-[#164e63] bg-[#121215] px-4 py-2.5 text-xs font-semibold text-zinc-300 shadow-[3px_3px_0_0_#000]">
         <div className="flex items-center gap-2">
           <span
             className={`inline-block h-2.5 w-2.5 ${
@@ -670,7 +670,7 @@ export default function Home() {
                 ? "bg-sky-400"
                 : syncStatus === "FAILED"
                 ? "bg-rose-400"
-                : "bg-[#f59e0b]"
+                : "bg-[#06b6d4]"
             }`}
           />
           <span>
@@ -688,7 +688,7 @@ export default function Home() {
       </div>
 
       {message && (
-        <div className="mb-4 border-2 border-[#f59e0b] bg-amber-950/50 px-4 py-2.5 text-xs font-bold text-amber-200">
+        <div className="mb-4 border-2 border-[#06b6d4] bg-cyan-950/50 px-4 py-2.5 text-xs font-bold text-amber-200">
           {message}
         </div>
       )}
@@ -700,13 +700,13 @@ export default function Home() {
           {/* Primary Attendance Hero Card */}
           <GlassCard strong className="col-span-2 lg:col-span-5 p-5 md:p-6 flex flex-col justify-between">
             <div className="flex items-center justify-between gap-2">
-              <p className="font-display text-[11px] font-bold uppercase tracking-[0.16em] text-[#fbbf24]">
+              <p className="font-display text-[11px] font-bold uppercase tracking-[0.16em] text-[#38bdf8]">
                 ATTENDANCE
               </p>
               <Link
                 to="/subjects"
                 aria-label="Manage Attendance"
-                className="flex h-9 w-9 items-center justify-center border-2 border-[#c2781a] bg-[#18181b] text-[#fbbf24] transition-colors hover:border-[#facc15] hover:bg-[#232329]"
+                className="flex h-9 w-9 items-center justify-center border-2 border-[#0e7490] bg-[#18181b] text-[#38bdf8] transition-colors hover:border-[#22d3ee] hover:bg-[#232329]"
               >
                 <Zap size={16} />
               </Link>
@@ -723,7 +723,7 @@ export default function Home() {
 
             <div className="mt-4 flex items-center justify-between font-display text-[10px] font-bold tracking-wider">
               <span className="text-zinc-400 uppercase">TARGET: {targetAttendance}%</span>
-              <Link to="/subjects" className="inline-flex items-center gap-1 text-[#fbbf24] hover:underline uppercase">
+              <Link to="/subjects" className="inline-flex items-center gap-1 text-[#38bdf8] hover:underline uppercase">
                 MANAGE <ChevronRight size={13} />
               </Link>
             </div>
@@ -732,7 +732,7 @@ export default function Home() {
           {/* Next / Ongoing Class Card */}
           <GlassCard className="col-span-1 lg:col-span-4 p-4 md:p-6 flex flex-col justify-between">
             <div className="flex items-center gap-2 text-zinc-400">
-              <BookOpen size={14} className="shrink-0 text-[#fbbf24]" />
+              <BookOpen size={14} className="shrink-0 text-[#38bdf8]" />
               <p className="font-display text-[10px] font-bold uppercase tracking-[0.14em]">
                 {presentClass ? "ONGOING" : "NEXT"}
               </p>
@@ -743,7 +743,7 @@ export default function Home() {
                 <p className="text-base md:text-lg font-bold text-[#fafafa] leading-tight line-clamp-2">
                   {todayHoliday.name}
                 </p>
-                <p className="mt-1.5 text-xs font-bold text-[#fbbf24]">Holiday • No classes</p>
+                <p className="mt-1.5 text-xs font-bold text-[#38bdf8]">Holiday • No classes</p>
               </div>
             ) : activeFocusClass ? (
               <div className="my-3">
@@ -753,15 +753,15 @@ export default function Home() {
                 <p className="mt-1 text-xs font-medium text-zinc-300 truncate">
                   {activeFocusClass.subjectName}
                 </p>
-                <div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-bold text-[#fbbf24]">
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-bold text-[#38bdf8]">
                   <span>{activeFocusClass.timeString || activeFocusClass.slot}</span>
                   {activeFocusClass.classTypeLabel && (
-                    <span className="border-2 border-[#c2781a] bg-amber-950/50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#fbbf24]">
+                    <span className="border-2 border-[#0e7490] bg-cyan-950/50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#38bdf8]">
                       {activeFocusClass.classTypeLabel}
                     </span>
                   )}
                   {activeFocusClass.classroom && (
-                    <span className="border-2 border-[#78350f] bg-[#18181b] px-2 py-0.5 text-[11px] text-[#fafafa]">
+                    <span className="border-2 border-[#164e63] bg-[#18181b] px-2 py-0.5 text-[11px] text-[#fafafa]">
                       {activeFocusClass.classroom}
                     </span>
                   )}
@@ -774,7 +774,7 @@ export default function Home() {
               </div>
             )}
 
-            <Link to="/timetable" className="font-display text-[10px] font-bold uppercase tracking-wider text-zinc-400 hover:text-[#fbbf24]">
+            <Link to="/timetable" className="font-display text-[10px] font-bold uppercase tracking-wider text-zinc-400 hover:text-[#38bdf8]">
               {classesRemaining > 0 ? `${classesRemaining} remaining today` : "View schedule →"}
             </Link>
           </GlassCard>
@@ -782,7 +782,7 @@ export default function Home() {
           {/* Academic Snapshot Card (CGPA & Streak / Assignments) */}
           <GlassCard className="col-span-1 lg:col-span-3 p-4 md:p-6 flex flex-col justify-between">
             <div className="flex items-center gap-2 text-zinc-400">
-              <Award size={14} className="shrink-0 text-[#fbbf24]" />
+              <Award size={14} className="shrink-0 text-[#38bdf8]" />
               <p className="font-display text-[10px] font-bold uppercase tracking-[0.14em]">ACADEMICS</p>
             </div>
 
@@ -790,7 +790,7 @@ export default function Home() {
               <p className="font-display text-lg md:text-2xl font-bold text-[#fafafa] leading-tight">
                 {cgpaValue != null ? `${cgpaValue} CGPA` : `${rawSubjects.length} Courses`}
               </p>
-              <p className="mt-1.5 text-xs font-bold text-[#fbbf24]">
+              <p className="mt-1.5 text-xs font-bold text-[#38bdf8]">
                 {lmsToken
                   ? urgentAssignmentsCount > 0
                     ? `${urgentAssignmentsCount} urgent due`
@@ -799,7 +799,7 @@ export default function Home() {
               </p>
             </div>
 
-            <Link to="/cgpa" className="font-display text-[10px] font-bold uppercase tracking-wider text-zinc-400 hover:text-[#fbbf24]">
+            <Link to="/cgpa" className="font-display text-[10px] font-bold uppercase tracking-wider text-zinc-400 hover:text-[#38bdf8]">
               View results →
             </Link>
           </GlassCard>
@@ -813,7 +813,7 @@ export default function Home() {
               title="TODAY'S SCHEDULE"
               icon={Calendar}
               right={
-                <span className="border-2 border-[#c2781a] bg-[#18181b] px-3 py-1 font-display text-[10px] font-bold text-[#fbbf24]">
+                <span className="border-2 border-[#0e7490] bg-[#18181b] px-3 py-1 font-display text-[10px] font-bold text-[#38bdf8]">
                   {todayName}
                 </span>
               }
@@ -821,17 +821,17 @@ export default function Home() {
             />
 
             {isTodayHoliday && todayHoliday ? (
-              <div className="border-2 border-[#c2781a] bg-[#18181b] p-5">
-                <p className="font-display text-xs font-bold uppercase tracking-wider text-[#fbbf24]">
+              <div className="border-2 border-[#0e7490] bg-[#18181b] p-5">
+                <p className="font-display text-xs font-bold uppercase tracking-wider text-[#38bdf8]">
                   {todayHoliday.isSocialService ? "Social Service Activity" : "University Holiday"}
                 </p>
                 <h3 className="mt-1.5 text-lg font-bold text-[#fafafa]">{todayHoliday.name}</h3>
                 {todayHoliday.subEvent && (
                   <p className="mt-1 text-xs font-semibold text-zinc-300">{todayHoliday.subEvent}</p>
                 )}
-                <div className="mt-4 flex items-center justify-between border-t-2 border-[#78350f] pt-3">
+                <div className="mt-4 flex items-center justify-between border-t-2 border-[#164e63] pt-3">
                   <span className="text-xs text-zinc-400">Timetable suspended today</span>
-                  <Link to="/calendar" className="text-xs font-bold text-[#fbbf24] hover:underline">
+                  <Link to="/calendar" className="text-xs font-bold text-[#38bdf8] hover:underline">
                     Academic Calendar →
                   </Link>
                 </div>
@@ -845,21 +845,21 @@ export default function Home() {
                   return (
                     <div
                       key={`${cls.slot}-${idx}`}
-                      className="flex items-center gap-4 border-2 border-[#78350f] bg-[#18181b] px-4 py-3.5 transition-colors hover:border-[#c2781a] hover:bg-[#1f1f25]"
+                      className="flex items-center gap-4 border-2 border-[#164e63] bg-[#18181b] px-4 py-3.5 transition-colors hover:border-[#0e7490] hover:bg-[#1f1f25]"
                     >
                       <div className="w-16 shrink-0 text-center">
                         <p className="font-mono text-sm font-bold text-[#fafafa] leading-tight">{mainTime}</p>
                         {meridiem && <p className="text-[10px] font-bold text-zinc-400">{meridiem}</p>}
                       </div>
-                      <div className="h-8 w-0.5 shrink-0 bg-[#78350f]" />
+                      <div className="h-8 w-0.5 shrink-0 bg-[#164e63]" />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm md:text-base font-bold text-[#fafafa]">{cls.title}</p>
                         <p className="mt-0.5 truncate text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
                           {cls.classroom ? `RM-${cls.classroom}` : cls.courseCode || "Class"}{" "}
                           {cls.classTypeLabel && (
-                            <span className="text-[#fbbf24]">• {cls.classTypeLabel} </span>
+                            <span className="text-[#38bdf8]">• {cls.classTypeLabel} </span>
                           )}
-                          <span className="text-[#f59e0b]">• {cls.slot}</span>
+                          <span className="text-[#06b6d4]">• {cls.slot}</span>
                         </p>
                       </div>
                     </div>
@@ -867,7 +867,7 @@ export default function Home() {
                 })}
               </div>
             ) : (
-              <div className="border-2 border-dashed border-[#78350f] bg-[#18181b] py-10 text-center">
+              <div className="border-2 border-dashed border-[#164e63] bg-[#18181b] py-10 text-center">
                 <Clock size={26} className="mx-auto text-zinc-500" />
                 <p className="mt-2.5 text-sm font-bold text-zinc-300">
                   {timetableGrid.length === 0 ? "No timetable synced yet" : "No classes scheduled today"}
@@ -896,9 +896,9 @@ export default function Home() {
                   <Link
                     key={item.to}
                     to={item.to}
-                    className="tap group flex flex-col items-center justify-center gap-2.5 border-2 border-[#78350f] bg-[#18181b] p-3.5 text-center transition-colors duration-100 hover:border-[#f59e0b] hover:bg-[#232329] shadow-[2px_2px_0_0_#000]"
+                    className="tap group flex flex-col items-center justify-center gap-2.5 border-2 border-[#164e63] bg-[#18181b] p-3.5 text-center transition-colors duration-100 hover:border-[#06b6d4] hover:bg-[#232329] shadow-[2px_2px_0_0_#000]"
                   >
-                    <Icon size={20} className="text-[#fbbf24] transition-transform group-hover:scale-110" />
+                    <Icon size={20} className="text-[#38bdf8] transition-transform group-hover:scale-110" />
                     <span className="font-display text-[11px] font-bold text-zinc-200 group-hover:text-[#fafafa]">{item.label}</span>
                   </Link>
                 );
@@ -917,12 +917,12 @@ export default function Home() {
           >
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div className="flex items-start sm:items-center gap-4 min-w-0">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center border-2 border-[#f59e0b] bg-amber-950/50 text-[#fbbf24]">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center border-2 border-[#06b6d4] bg-cyan-950/50 text-[#38bdf8]">
                   <Gamepad2 size={24} />
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="border-2 border-[#f59e0b] bg-amber-950/60 px-2.5 py-0.5 font-display text-[9px] font-bold uppercase tracking-[0.14em] text-[#fbbf24]">
+                    <span className="border-2 border-[#06b6d4] bg-cyan-950/60 px-2.5 py-0.5 font-display text-[9px] font-bold uppercase tracking-[0.14em] text-[#38bdf8]">
                       Featured Game
                     </span>
                   </div>
@@ -959,12 +959,12 @@ export default function Home() {
             </GlassPanel>
           ) : (
             <GlassPanel className="p-5 md:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#78350f] pb-4 mb-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#164e63] pb-4 mb-4">
                 <div>
                   <h3 className="font-display text-base md:text-lg font-bold text-[#fafafa] flex items-center gap-2">
                     Moodle Assignments
                     {urgentAssignmentsCount > 0 && (
-                      <span className="border-2 border-[#f59e0b] bg-amber-950/60 px-2.5 py-0.5 font-display text-[10px] font-bold text-[#fbbf24]">
+                      <span className="border-2 border-[#06b6d4] bg-cyan-950/60 px-2.5 py-0.5 font-display text-[10px] font-bold text-[#38bdf8]">
                         {urgentAssignmentsCount} need attention
                       </span>
                     )}
@@ -1022,7 +1022,7 @@ export default function Home() {
                           href={assignment.lmsLink}
                           target="_blank"
                           rel="noreferrer"
-                          className="tap mt-auto flex items-center justify-center border-2 border-[#c2781a] bg-[#18181b] px-4 py-2 text-xs font-bold text-[#fafafa] transition-colors hover:border-[#facc15] hover:text-[#fbbf24]"
+                          className="tap mt-auto flex items-center justify-center border-2 border-[#0e7490] bg-[#18181b] px-4 py-2 text-xs font-bold text-[#fafafa] transition-colors hover:border-[#22d3ee] hover:text-[#38bdf8]"
                         >
                           Open LMS
                         </a>
@@ -1034,7 +1034,7 @@ export default function Home() {
 
               {lmsAssignments.length > 3 && (
                 <div className="mt-4 text-center">
-                  <Link to="/assignments" className="text-xs font-bold text-[#fbbf24] hover:underline">
+                  <Link to="/assignments" className="text-xs font-bold text-[#38bdf8] hover:underline">
                     View all {lmsAssignments.length} assignments →
                   </Link>
                 </div>
@@ -1056,12 +1056,12 @@ export default function Home() {
         maxWidth="max-w-[300px]"
       >
         <div className="flex flex-col items-center py-4 text-center">
-          <div className="mb-5 flex items-center justify-center gap-2 font-display text-xs font-bold tracking-[0.2em] text-[#fbbf24] uppercase">
+          <div className="mb-5 flex items-center justify-center gap-2 font-display text-xs font-bold tracking-[0.2em] text-[#38bdf8] uppercase">
             <Flame size={16} className="text-amber-400" /> STREAK
           </div>
           <span className="text-[72px] leading-none font-black text-white">{streakStats?.streak || 0}</span>
           <span className="mt-2 text-xs font-black tracking-[0.3em] text-slate-400 uppercase">DAYS</span>
-          <div className="mt-6 rounded-full border border-[#fbbf24]/25 bg-[#fbbf24]/10 px-5 py-2 text-xs font-bold text-[#fbbf24]">
+          <div className="mt-6 rounded-full border border-[#38bdf8]/25 bg-[#38bdf8]/10 px-5 py-2 text-xs font-bold text-[#38bdf8]">
             {streakMessage || "Keep your streak going!"}
           </div>
         </div>

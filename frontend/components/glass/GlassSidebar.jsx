@@ -53,11 +53,11 @@ export function GlassSidebar({ collapsed = false, onToggleCollapse }) {
       <div className={`flex items-center ${collapsed ? "justify-center" : "justify-between"} gap-2 mb-5 px-1`}>
         <Link to="/" className="flex items-center min-w-0 group">
           {collapsed ? (
-            <span className="font-display text-sm font-bold tracking-wider text-[#fbbf24]">KL</span>
+            <span className="font-display text-sm font-bold tracking-wider text-[#38bdf8]">KL</span>
           ) : (
             <div className="min-w-0">
               <p className="font-display text-base font-bold tracking-wide text-[#fafafa] leading-tight">KL EDGE</p>
-              <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#f59e0b] truncate mt-0.5">
+              <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#06b6d4] truncate mt-0.5">
                 CAMPUS COMPANION
               </p>
             </div>
@@ -70,7 +70,7 @@ export function GlassSidebar({ collapsed = false, onToggleCollapse }) {
             onClick={onToggleCollapse}
             title="Collapse sidebar"
             aria-label="Collapse sidebar"
-            className="flex h-8 w-8 shrink-0 items-center justify-center border-2 border-[#78350f] bg-[#18181b] text-zinc-400 transition-colors hover:border-[#f59e0b] hover:text-[#fbbf24]"
+            className="flex h-8 w-8 shrink-0 items-center justify-center border-2 border-[#164e63] bg-[#18181b] text-zinc-400 transition-colors hover:border-[#06b6d4] hover:text-[#38bdf8]"
           >
             <PanelLeftClose size={16} />
           </button>
@@ -83,7 +83,7 @@ export function GlassSidebar({ collapsed = false, onToggleCollapse }) {
           onClick={onToggleCollapse}
           title="Expand sidebar"
           aria-label="Expand sidebar"
-          className="mx-auto mb-4 flex h-8 w-8 items-center justify-center border-2 border-[#78350f] bg-[#18181b] text-zinc-400 transition-colors hover:border-[#f59e0b] hover:text-[#fbbf24]"
+          className="mx-auto mb-4 flex h-8 w-8 items-center justify-center border-2 border-[#164e63] bg-[#18181b] text-zinc-400 transition-colors hover:border-[#06b6d4] hover:text-[#38bdf8]"
         >
           <PanelLeftOpen size={16} />
         </button>
@@ -98,10 +98,10 @@ export function GlassSidebar({ collapsed = false, onToggleCollapse }) {
             collapsed ? "justify-center px-0" : ""
           } ${
             active
-              ? "border-2 border-[#f59e0b] bg-[#eab308] text-[#09090b] shadow-[2px_2px_0_0_#000]"
+              ? "border-2 border-[#06b6d4] bg-[#06b6d4] text-[#09090b] shadow-[2px_2px_0_0_#000]"
               : item.external
-              ? "border-2 border-[#c2781a] bg-[#18181b] text-[#fbbf24] hover:border-[#facc15] hover:bg-[#232329]"
-              : "border-2 border-transparent text-zinc-300 hover:border-[#78350f] hover:bg-[#18181b] hover:text-[#fbbf24]"
+              ? "border-2 border-[#0e7490] bg-[#18181b] text-[#38bdf8] hover:border-[#22d3ee] hover:bg-[#232329]"
+              : "border-2 border-transparent text-zinc-300 hover:border-[#164e63] hover:bg-[#18181b] hover:text-[#38bdf8]"
           }`;
 
           if (item.external) {
@@ -114,7 +114,7 @@ export function GlassSidebar({ collapsed = false, onToggleCollapse }) {
                 title={collapsed ? item.label : undefined}
                 className={itemClass}
               >
-                <Icon size={18} className="shrink-0 text-[#fbbf24]" />
+                <Icon size={18} className="shrink-0 text-[#38bdf8]" />
                 {!collapsed && (
                   <>
                     <span className="truncate flex-1">{item.label}</span>
@@ -135,7 +135,7 @@ export function GlassSidebar({ collapsed = false, onToggleCollapse }) {
               <Icon
                 size={18}
                 className={`shrink-0 transition-colors ${
-                  active ? "text-[#09090b]" : "text-zinc-400 group-hover:text-[#fbbf24]"
+                  active ? "text-[#09090b]" : "text-zinc-400 group-hover:text-[#38bdf8]"
                 }`}
               />
               {!collapsed && <span className="truncate">{item.label}</span>}
@@ -145,7 +145,7 @@ export function GlassSidebar({ collapsed = false, onToggleCollapse }) {
       </nav>
 
       {/* Bottom Settings */}
-      <div className="mt-4 pt-3 border-t-2 border-[#78350f]">
+      <div className="mt-4 pt-3 border-t-2 border-[#164e63]">
         <Link
           to="/settings"
           title={collapsed ? "Settings" : undefined}
@@ -153,8 +153,8 @@ export function GlassSidebar({ collapsed = false, onToggleCollapse }) {
             collapsed ? "justify-center px-0" : ""
           } ${
             location.pathname === "/settings"
-              ? "border-2 border-[#f59e0b] bg-[#eab308] text-[#09090b] shadow-[2px_2px_0_0_#000]"
-              : "border-2 border-transparent text-zinc-300 hover:border-[#78350f] hover:bg-[#18181b] hover:text-[#fbbf24]"
+              ? "border-2 border-[#06b6d4] bg-[#06b6d4] text-[#09090b] shadow-[2px_2px_0_0_#000]"
+              : "border-2 border-transparent text-zinc-300 hover:border-[#164e63] hover:bg-[#18181b] hover:text-[#38bdf8]"
           }`}
         >
           <Settings
@@ -162,7 +162,7 @@ export function GlassSidebar({ collapsed = false, onToggleCollapse }) {
             className={`shrink-0 transition-colors ${
               location.pathname === "/settings"
                 ? "text-[#09090b]"
-                : "text-zinc-400 group-hover:text-[#fbbf24]"
+                : "text-zinc-400 group-hover:text-[#38bdf8]"
             }`}
           />
           {!collapsed && <span className="truncate">Settings</span>}
