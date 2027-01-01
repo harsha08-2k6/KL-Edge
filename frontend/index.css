@@ -227,6 +227,27 @@ html[data-theme="light"] .bg-\[\#232329\] { background-color: #e2e8f0 !important
 html[data-theme="light"] .bg-cyan-950\/40,
 html[data-theme="light"] .bg-cyan-950\/50,
 html[data-theme="light"] .bg-cyan-950\/60 { background-color: #ecfeff !important; }
+html[data-theme="light"] .bg-rose-950\/30,
+html[data-theme="light"] .bg-rose-950\/40,
+html[data-theme="light"] .bg-rose-950\/50,
+html[data-theme="light"] .bg-rose-950\/60,
+html[data-theme="light"] .bg-rose-950\/70,
+html[data-theme="light"] .bg-rose-900\/70,
+html[data-theme="light"] .bg-rose-500\/10,
+html[data-theme="light"] .bg-rose-500\/15,
+html[data-theme="light"] .bg-rose-500\/\[0\.08\] { background-color: #ffe4e6 !important; }
+html[data-theme="light"] .bg-emerald-950\/30,
+html[data-theme="light"] .bg-emerald-950\/40,
+html[data-theme="light"] .bg-emerald-950\/70,
+html[data-theme="light"] .bg-emerald-500\/10,
+html[data-theme="light"] .bg-emerald-500\/\[0\.06\],
+html[data-theme="light"] .bg-emerald-500\/\[0\.08\] { background-color: #dcfce7 !important; }
+html[data-theme="light"] .bg-amber-950\/40,
+html[data-theme="light"] .bg-amber-950\/50,
+html[data-theme="light"] .bg-amber-950\/60,
+html[data-theme="light"] .bg-amber-500\/10,
+html[data-theme="light"] .bg-amber-500\/15,
+html[data-theme="light"] .bg-amber-500\/\[0\.08\] { background-color: #fef3c7 !important; }
 
 /* Active Cyan Buttons */
 html[data-theme="light"] .bg-\[\#06b6d4\] {
@@ -249,9 +270,11 @@ html[data-theme="light"] .text-\[\#06b6d4\] { color: #0e7490 !important; }
 html[data-theme="light"] .text-emerald-400,
 html[data-theme="light"] .text-emerald-300 { color: #059669 !important; }
 html[data-theme="light"] .text-rose-400,
-html[data-theme="light"] .text-rose-300 { color: #e11d48 !important; }
+html[data-theme="light"] .text-rose-300,
+html[data-theme="light"] .text-rose-200 { color: #be123c !important; }
 html[data-theme="light"] .text-amber-400,
-html[data-theme="light"] .text-amber-300 { color: #d97706 !important; }
+html[data-theme="light"] .text-amber-300,
+html[data-theme="light"] .text-amber-200 { color: #b45309 !important; }
 
 /* Keep white text inside active cyan buttons */
 html[data-theme="light"] .bg-\[\#06b6d4\] *,
